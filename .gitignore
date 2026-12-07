@@ -6,6 +6,7 @@ _backup/
 _incoming/
 _progress/
 _to_delete/
+case-study-shots/
 *.tgz
 
 # Local test pages
