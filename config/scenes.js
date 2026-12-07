@@ -712,9 +712,10 @@ function onMeadow(l) {
   // Cloudy stops at the big tree: there the creature is out on the lawn in front of the tree, every pose (designer,
   // 2026-12-07: a nicer day, it comes out to roll in the grass). On the picture's plane, in front of the tree; clear
   // of the line of text at the bottom (desktop: left of it; phones: above it). A button, like the others.
+  // (2026-12-07: 1.6× bigger, 105 → 170 — it's nearer the camera than the hollow, designer)
   m.splice(at + BY_TREE.length, 0, PORTRAIT
-    ? creature('creature_cloudy', 1204, 124, 105, { weather: 'cloudy', image: 'creature/web/creature_rest' })
-    : creature('creature_cloudy', 1005, 254, 105, { weather: 'cloudy', image: 'creature/web/creature_rest' }));
+    ? creature('creature_cloudy', 1204, 124, 170, { weather: 'cloudy', image: 'creature/web/creature_rest' })
+    : creature('creature_cloudy', 1005, 254, 170, { weather: 'cloudy', image: 'creature/web/creature_rest' }));
   // where each creature cutout goes for each pose (js/creature.js moves it when the pose changes)
   for (const [pose, spot] of Object.entries(SPOTS4)) {
     const big = { ...CREATURE4, ...box(spot) };
