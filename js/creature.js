@@ -50,8 +50,8 @@ let startleTimer = 0;
 let placed = 'frizzy'; // the pose whose spot it's in (startled stays where it was)
 let startledPic = 'startled_b'; // the two startle pictures take turns
 let reaction = null;      // { pose, timer }: a reaction to what you did (below)
-let idlePose = null;      // Rainy, once warm: what it's busy with on its own
-let warmingUntil = 0;     // Rainy: warming itself by the fire for a little while after a twig / a finished task
+const idleOf = {};        // weather → what it's busy with on its own right now (IDLE below; undefined = its base pose)
+let warmingUntil = 0;     // fire days: warming itself by the fire for a little while after a twig / a finished task
 let lastPointer = null;   // where the last tap was: it startles away from it
 
 // The poses with no spot of their own on layer 4 borrow one; the reactions and the startle stay where it is.
@@ -66,12 +66,13 @@ function pose() {
   if (reaction) return reaction.pose;
   if (objects[`${w}:pillow`]?.status === 'resting') return 'rest';
   if (drinking === w) return 'cup';
-  // Rainy, once dry: it warms itself by the fire for a little while after each twig (or finished task), then goes
-  // back to its own things (designer, 2026-12-07: not warming itself forever)
-  if (w === 'rainy' && warmed.has(w)) return performance.now() < warmingUntil || !idlePose ? 'warm' : idlePose;
-  if (w === 'rainy' || w === 'stormy') return warmed.has(w) ? 'warm' : 'frizzy'; // Stormy: the wind does the same to its fur
-  if (w === 'foggy') return warmed.has(w) ? 'warm' : 'rest'; // a foggy day: lying flat is the point
   if (w === 'sunny') return walk.pose;
+  // fire days: it warms itself by the fire for a little while after each twig (or finished task), then goes back
+  // to its own things (designer, 2026-12-07: not warming itself forever)
+  if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return 'warm';
+  if (idleOf[w]) return idleOf[w];
+  // its base pose until the first idle: Rainy / Stormy arrive frizzy (damp, windblown); Foggy and Cloudy rest
+  if (w === 'rainy' || w === 'stormy') return warmed.has(w) ? 'warm' : 'frizzy';
   return 'rest';
 }
 
@@ -189,11 +190,11 @@ export function warmUp() {
   if (w === 'sunny') return; // (2026-12-07) a flower done: the Content reaction instead (js/steps/home.js)
   if (!FIRE_DAYS.has(w)) return; // the days with a campfire (Cloudy: no fire, nothing changes)
   warmed.add(w);
-  if (w === 'rainy') {
+  {
     // warm for a little while, then off to one of its own things
     warmingUntil = performance.now() + WARM_SECS * 1000;
     clearTimeout(warmTimer);
-    warmTimer = setTimeout(() => { idlePose = pickIdle(idlePose); restartIdle(); apply(); }, WARM_SECS * 1000);
+    warmTimer = setTimeout(() => { idleOf[w] = pickIdle(w); restartIdle(); apply(); }, WARM_SECS * 1000); // back to the idle cycle
   }
   restartIdle();
   apply();
@@ -209,12 +210,27 @@ export function tappedObject() {
 }
 
 // ─── IDLE: left alone, it finds things to do (decision log "Idle", 2026-12-07) ───────────────────────────────────
-// Rainy, once it has warmed up (and its few seconds by the fire are over): every 15–30 s it switches to something
-// of its own (flops flat, spins the cup with its feet, chews its tail, watches the weather like an old man); never the
-// same twice in a row. Warming itself again only after the next twig. Only when nothing is going on: not while a question is open, not mid-reaction, not holding its tea, not
-// resting; any tap restarts the wait. Not in reduced motion. (Sunny's roaming is its idle; other weathers later.)
-const IDLES = ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'];
-const pickIdle = (now) => { const c = IDLES.filter((x) => x !== now); return c[Math.floor(Math.random() * c.length)]; };
+// Every 15–30 s it switches to something of its own, never the same twice in a row; from the moment it arrives
+// (designer, 2026-12-07: any time, not only once it's warm). After a twig it warms itself for a few seconds, then
+// goes back to this cycle. Only when nothing is going on: not while a question is open, not mid-reaction, not
+// holding its tea, not resting on the pillow; any tap restarts the wait. Not in reduced motion.
+// One set per weather (the day's pace, principle 6; designer, 2026-12-07):
+//   Rainy, Stormy – flop flat, spin the cup with its feet, chew its tail, watch the weather (Stormy keeps the
+//                   flop: the face is too funny)
+//   Foggy         – only lying down: flop, cup, tail, curled up resting (no standing to watch the weather)
+//   Cloudy        – the same as Rainy plus resting, out on the lawn in front of the tree (a nicer day)
+//   Sunny         – its roaming is its idle (below)
+const IDLE_SETS = {
+  rainy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
+  stormy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
+  foggy: ['idle_flop', 'idle_cup', 'idle_tail', 'rest'],
+  cloudy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch', 'rest'],
+};
+const pickIdle = (w) => {
+  const set = IDLE_SETS[w] ?? [];
+  const c = set.filter((x) => x !== idleOf[w]);
+  return c[Math.floor(Math.random() * c.length)];
+};
 let idleTimer = 0;
 function restartIdle() {
   clearTimeout(idleTimer);
@@ -223,11 +239,11 @@ function restartIdle() {
 function idleStep() {
   restartIdle();
   const { weather: w, step, objects } = getState();
-  if (w !== 'rainy' || step !== 'home' || !warmed.has(w) || reducedMotion()) return;
+  if (!IDLE_SETS[w] || (step !== 'home' && step !== 'notyet') || reducedMotion()) return; // notyet: a weather not built yet
   if (startled || reaction || drinking === w || objects[`${w}:pillow`]?.status === 'resting') return;
   if (document.body.classList.contains('obj-open')) return; // a question or a line is open
-  if (performance.now() < warmingUntil) return;           // still by the fire
-  idlePose = pickIdle(idlePose);
+  if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return; // still by the fire
+  idleOf[w] = pickIdle(w);
   apply();
 }
 
@@ -418,6 +434,8 @@ subscribe((s, prev) => {
     startled = false;
     clearTimeout(startleTimer);
   }
+  // arriving in a scene (or changing weather there): the idle countdown starts
+  if (s.step !== prev.step || s.weather !== prev.weather) restartIdle();
   const sunnyHome = s.step === 'home' && s.weather === 'sunny';
   const wasSunnyHome = prev.step === 'home' && prev.weather === 'sunny';
   if (!sunnyHome && wasSunnyHome) stopWalking();

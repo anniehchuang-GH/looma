@@ -674,7 +674,7 @@ function onMeadow(l) {
   // The small copies are buttons too (2026-12-07): Cloudy stops at the big tree, where they're the ones you tap.
   // Only the ones Cloudy uses keep their `tap` (mailbox, pillow, mushrooms); on layer 4 those copies are hidden once
   // the big ones take over, and js/stage.js tapPapers skips hidden cutouts. The creature's copy stays a picture
-  // (Cloudy has its own creature_tree), and so do the twigs and the fire (no copies to toss or tap by mistake).
+  // (Cloudy has its own creature_cloudy), and so do the twigs and the fire (no copies to toss or tap by mistake).
   const { withPicture, ...rest } = l;
   if (l.creature || (l.weather && !l.weather.split(' ').includes('cloudy'))) delete rest.tap; // only what Cloudy uses
   return { ...rest, id: `m_${l.id}`, x: +x.toFixed(2), y: +(WORLD.h - top).toFixed(2), w: +(l.w / k).toFixed(2), h: +(l.h / k).toFixed(2) };
@@ -709,7 +709,12 @@ function onMeadow(l) {
   }
   m.splice(at, 0, ...BY_TREE.map(onMeadow));                  // on the meadow picture, under the hills in front
   // Cloudy stops at the big tree: there the creature by the tree is a button too (the small copies aren't)
-  m.splice(at + BY_TREE.length, 0, { ...onMeadow({ ...CREATURE4, ...box(SPOTS4.rest) }), id: 'creature_tree', weather: 'cloudy', tap: 'creature', image: 'creature/web/creature_rest' });
+  // Cloudy stops at the big tree: there the creature is out on the lawn in front of the tree, every pose (designer,
+  // 2026-12-07: a nicer day, it comes out to roll in the grass). On the picture's plane, in front of the tree; clear
+  // of the line of text at the bottom (desktop: left of it; phones: above it). A button, like the others.
+  m.splice(at + BY_TREE.length, 0, PORTRAIT
+    ? creature('creature_cloudy', 1204, 124, 105, { weather: 'cloudy', image: 'creature/web/creature_rest' })
+    : creature('creature_cloudy', 1005, 254, 105, { weather: 'cloudy', image: 'creature/web/creature_rest' }));
   // where each creature cutout goes for each pose (js/creature.js moves it when the pose changes)
   for (const [pose, spot] of Object.entries(SPOTS4)) {
     const big = { ...CREATURE4, ...box(spot) };
