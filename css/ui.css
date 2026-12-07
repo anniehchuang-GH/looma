@@ -220,8 +220,9 @@ body.browsing .ui {
 .card-browse .line { min-height: 1.4em; margin: 10px 0 0; font-size: 0.95rem; opacity: 0; transition: opacity 0.9s ease-in-out; }
 /* the weather's line fades in slowly once a name is chosen, and out slowly when you look away
    (2026-12-06: a quick left-to-right reveal felt hurried) */
-.card-browse .line.shown { opacity: 0.9; transition: opacity 1.6s ease-in-out; }
+.card-browse .line.shown { opacity: 0.9; transition: opacity 0.6s ease-in-out; }   /* on hover / the name in the middle (2026-12-07; was 1.6 s after choosing) */
 .card-browse .line.quick { transition: opacity 0.4s ease-out; }  /* switching to another chosen name */
+.card-browse .line.now { opacity: 1; transition: opacity 0.35s ease-out; }  /* one click chose it: read on the way in (2026-12-07) */
 .card-browse .hint { min-height: 1.3em; margin: 14px 0 0; font-size: 0.82rem; opacity: 0.7; transition: opacity 1s ease-in-out; }
 .card-browse .hint.gone { opacity: 0; transition: opacity 0.4s ease-out; }
 
@@ -324,7 +325,7 @@ body.browsing .ui {
   display: flex; flex-direction: column; align-items: center;
   max-width: 300px; min-height: 64px; padding: 12px 16px;
   font-family: var(--story-font); font-size: 26px; line-height: 1.8; letter-spacing: 0.015em;
-  opacity: 0.55; transition: opacity 0.3s, transform 0.3s;
+  opacity: 0.78;   /* was 0.55 (2026-12-07, contrast) */ transition: opacity 0.3s, transform 0.3s;
   pointer-events: auto; user-select: none; -webkit-user-select: none;
 }
 .story-opt.is-on { opacity: 1; transform: scale(1.06); }
@@ -353,3 +354,16 @@ body.browsing .ui {
   .story-line { font-size: 19px; }
   .story-choice { font-size: 26px; }
 }
+
+/* ─── Readable words over the picture (feedback 2026-12-07: answers sat on the mailbox and the creature, and the
+   weather words were faint) ───
+   Each piece of text gets its own soft shade, a pill whose edge is a long blur, so it reads as shadow in the
+   picture rather than a box (the storybook look stays frameless). Target: WCAG AA (4.5:1) on the brightest
+   spot behind the words, checked on Sunny, Rainy with the spotlight, and both screen sizes. */
+:root { --scrim: rgba(22, 18, 16, 0.5); }
+.story-label, .story-note { position: relative; }
+.story-label::before, .story-note:not(:empty)::before {
+  content: ''; position: absolute; inset: 0 -6px; z-index: -1; pointer-events: none;
+  border-radius: 999px; background: var(--scrim); box-shadow: 0 0 18px 12px var(--scrim);
+}
+@media (prefers-reduced-transparency: reduce) { :root { --scrim: rgba(22, 18, 16, 0.75); } }

@@ -26,12 +26,14 @@
 //   storyOpen()
 //
 // Computers (a mouse, no touch; 2026-12-07): the answers sit in one row, like the weather names — point at one
-// to look (it brightens, the others step back), click it to choose (a dot appears), click it again to send.
-// No arrows or dots there: the row already shows how many. Phones and touch screens keep one at a time.
+// to look (it brightens, the others step back), click it to send. No arrows or dots there: the row already
+// shows how many. Phones and touch screens keep one at a time.
 //
 // Sending (all three play the same animation):
-//   swipe up on the answer · press and hold it (a line fills) · tap it, then tap again (like the weather)
-//   keyboard: ← → to look, Enter (twice) to send
+//   swipe up on the answer · press and hold it (a line fills) · one tap or click (like the weather)
+//   keyboard: ← → to look, Enter to send
+// One tap / click sends (feedback 2026-12-07; was tap once to arm, again to send): the first tap read as
+// "nothing happened". An answer can be changed by tapping the object again (decision log, 主畫面).
 // Gestures only work on the answer itself (bigger invisible hit area, never the whole grass), so they don't
 // fight the phone's own edge swipes (home bar, Safari back).
 // Position: phones, in the grass near the bottom (thumb); computers, in the middle of the screen (eyes). "Reduce motion": sending fades instead of flying up.
@@ -303,29 +305,21 @@ function move(dir) {
 const verbHint = () => ({ start: 'to start', done: "when it's done" }[opts?.verb] ?? 'to choose');
 function howText() {
   const many = (opts?.choices?.length ?? 0) > 1;
-  return `${many ? 'Left and right arrows to look. ' : ''}Press Enter twice ${verbHint()}.`; // same words for the row
+  return `${many ? 'Left and right arrows to look. ' : ''}Press Enter ${verbHint()}.`; // same words for the row
 }
 
 // The first few times: how to send, in the bottom line (then it fades for good).
 function teach() {
   if (!bottom || !opts?.choices?.length) return bottom?.setHint(null);
   if (sends >= TEACH) return bottom.setHint(null);
-  bottom.setHint(touch() ? `Swipe up ${verbHint()}` : `Click ${verbHint()}`);
-}
-
-function arm() {
-  const c = opts.choices[index];
-  if (c.disabled) return;
-  armed = true;
-  currentBtn()?.classList.add('is-armed');
-  bottom?.setHint(touch() ? `Tap again ${verbHint()}` : `Click again ${verbHint()}`);
+  bottom.setHint(touch() ? `Tap or swipe up ${verbHint()}` : `Click ${verbHint()}`); // tap on touch, click with a mouse
 }
 function disarm() {
   armed = false;
   layer?.querySelectorAll('.story-choice, .story-opt').forEach((b) => b.classList.remove('is-armed'));
   if (layer) teach();
 }
-const tapped = () => (armed ? send() : arm());
+const tapped = () => send(); // one tap / click (2026-12-07)
 
 function send() {
   if (sending || !opts) return;
@@ -421,7 +415,7 @@ function wire() {
   });
 }
 
-// The row (computers): point to look, click to choose, click again to send; press and hold also sends.
+// The row (computers): point to look, click to send; press and hold also sends.
 let holdSentAt = 0;
 function wireRow() {
   layer.querySelectorAll('.story-opt').forEach((b) => {

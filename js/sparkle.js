@@ -79,6 +79,14 @@ export function createSparkleLayer(canvas, host = canvas.parentElement) {
   let bursts = [], dirty = false;
   let W = 0, H = 0, dim = false, last = performance.now(), running = true, time = 0, mult = SCALE;
   let boost = 1; // star size only (phones: a little larger, without spreading them further out)
+  // "Look here" (feedback 2026-12-07: in screenshots the sparkles were hard to spot, and the hint says to tap
+  // one): until the first tap, the object stars are larger (never under ATTN_MIN px), a couple more of them and
+  // twice as frequent. After that they go back to the lab-tuned values. Twinkle objects only (not the twigs).
+  let attn = false;
+  const ATTN = { size: 1.6, more: 2, pace: 0.5 }, ATTN_MIN = 7;
+  // A floor on star size at all times (designer, 2026-12-07): scaled to the object, the mailbox's stars came out
+  // about 4 px on a computer, too small to notice. CSS px, before the twinkle's own grow / shrink.
+  const MIN_SIZE = 5;
   // Twinkle: a random spot around the object (same distribution as the lab)
   const spot = (S) => {
     const inner = S.inner ?? 0.35;
@@ -126,6 +134,12 @@ export function createSparkleLayer(canvas, host = canvas.parentElement) {
     }
     for (const t of targets.values()) {
       const h = head(t), S = { ...t.s, size: t.s.size * h.k * boost, radius: t.s.radius * h.k }, flat = S.flat ?? 1, A = S.bright * (dim && !t.keepBright ? 0.3 : 1);
+      S.size = Math.max(S.size, MIN_SIZE);
+      if (attn && S.effect === 'twinkle') {
+        S.size = Math.max(S.size * ATTN.size, ATTN_MIN);
+        S.count += ATTN.more;
+        S.interval *= ATTN.pace;
+      }
       if (reduced()) {
         // Still stars instead of moving ones
         [[-0.6, -0.5], [0.7, -0.2], [-0.1, 0.7]].slice(0, Math.min(S.count, 3)).forEach(([u, v]) =>
@@ -135,6 +149,7 @@ export function createSparkleLayer(canvas, host = canvas.parentElement) {
       if (S.effect === 'twinkle') {
         if (!t.parts) t.parts = [];
         while (t.parts.length < S.count) t.parts.push({ ...spot(S), start: time + rnd(0, S.interval), dur: S.interval * 0.45, rot: rnd(0, 1) });
+        if (t.parts.length > S.count) t.parts = t.parts.filter((p, i) => i < S.count || (time >= p.start && time <= p.start + p.dur)); // back from "look here": extras finish, then go
         for (const p of t.parts) {
           if (time > p.start + p.dur) Object.assign(p, spot(S), { start: time + rnd(0.3, 1.1) * S.interval, dur: S.interval * 0.45, rot: rnd(0, 1) });
           if (time >= p.start) {
@@ -179,6 +194,7 @@ export function createSparkleLayer(canvas, host = canvas.parentElement) {
     },
     setScale(v) { mult = v; },   // testing: overrides SCALE
     setSizeBoost(v) { boost = v; },
+    setAttention(v) { attn = !!v; },
     stop() { running = false; },
   };
 }

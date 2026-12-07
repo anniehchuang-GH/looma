@@ -20,7 +20,7 @@ import { getState, setState, subscribe, go } from '../state.js';
 import { reducedMotion } from '../motion.js';
 import { fireTalk, closeTalk } from './talk.js';
 import { arrival } from '../arrival.js';
-import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle } from '../hotspots.js';
+import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention } from '../hotspots.js';
 import { tossToFire, tossToBasket, setGone, setBasketFill } from '../stage.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
@@ -295,6 +295,7 @@ function drawObjects() {
   if (!home) return;
   const { intent, hinted } = getState();
   home.querySelector('[data-hint]').hidden = hinted || storyOpen();
+  setAttention(!hinted); // until the first tap, the sparkles say "look here" a little louder (2026-12-07)
   syncGone();
   if (!showing) return;
   const list = objectsFor(getState().weather);
@@ -335,7 +336,7 @@ export const homeStep = {
     card.innerHTML = `
       <h1 class="sr-only" tabindex="-1">Today's scene</h1>
       <div data-after-arrival hidden>
-        <p class="home-hint" data-hint>Tap something that sparkles.</p>
+        <p class="home-hint" data-hint>${matchMedia('(hover: none), (pointer: coarse)').matches ? 'Tap' : 'Click'} something that sparkles.</p>
         <p class="home-hint home-how" data-how hidden></p>
         <p class="home-toast" data-toast aria-hidden="true"></p>
       </div>

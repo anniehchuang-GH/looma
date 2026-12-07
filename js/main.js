@@ -90,7 +90,7 @@ function showSkip(travel) {
   });
   document.body.appendChild(b);
   skipBtn = b;
-  gsap.fromTo(b, { opacity: 0 }, { opacity: 1, duration: 0.6, delay: 0.4 });
+  gsap.fromTo(b, { opacity: 0 }, { opacity: 1, duration: 0.2 }); // at once (feedback 2026-12-07; was a 0.4 s wait + 0.6 s fade)
   const done = () => {
     gsap.globalTimeline.timeScale(1);
     if (skipBtn !== b) return;
@@ -123,10 +123,10 @@ startDev();
 // and so does #nointro. First visit → define the big event goes here once that step exists.
 const noIntro = jump.step || new URLSearchParams(location.hash.slice(1)).has('nointro');
 if (noIntro) showStep(getState().step);
-else playIntro(() => {
-  // first screen comes up slowly under the logo, instead of the usual quick rise
+else playIntro(({ quick } = {}) => {
+  // first screen comes up slowly under the logo, instead of the usual quick rise (skipped: quickly)
   showStep(getState().step);
   const c = ui.lastElementChild;
   window.gsap.killTweensOf(c);
-  window.gsap.fromTo(c, { autoAlpha: 0, y: 0 }, { autoAlpha: 1, duration: 1.6, ease: 'sine.inOut' });
+  window.gsap.fromTo(c, { autoAlpha: 0, y: 0 }, { autoAlpha: 1, duration: quick ? 0.4 : 1.6, ease: 'sine.inOut' });
 });

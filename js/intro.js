@@ -5,7 +5,7 @@
 //   'font' – pen strokes of the single-line font EMS Allure (js/logo-path.js, made by tools/logo_path.py).
 // Compare with #logo=font. The real logo (the new creature in the "o") comes later — see decision-log.md.
 // Flow: first visit → logo → define the big event (not built yet); every visit after → logo → weather.
-// Under the word, one line says what it's for (2026-12-07). Tap, click or any key skips to the end. Reduce motion: no writing, the logo just shows and fades.
+// Under the word, one line says what it's for (2026-12-07). A corner Skip from the first frame, tap, click or any key skips it (2026-12-07). Reduce motion: no writing, the logo just shows and fades.
 
 import { reducedMotion } from './motion.js';
 import { LOGO_VIEWBOX, LOGO_STROKES } from './logo-path.js';
@@ -123,14 +123,44 @@ function buildFont() {
 }
 
 // onStart runs once the pen is moving: the weather choice fades in slowly while the word is written.
+// onStart({ quick: true }) means the intro was skipped: bring the weather up fast.
+//
+// Skip (feedback 2026-12-07: people waited ~25 s before they could choose anything): a "Skip ›" in the top-right
+// corner from the very first frame, the same button the camera push uses, so it's one control in one place.
+// It skips the whole logo, even while the ink map is still loading. Tapping anywhere or any key also skips, as before.
+// The ink map is preloaded first (index.html), and if it still isn't here after LOAD_WAIT the font strokes
+// are written instead, so the logo never holds the weather back.
+const LOAD_WAIT = 1200; // ms
+const SKIP_FADE = 0.35; // s: the logo's fade when skipped (the usual FADE feels like waiting again)
 export async function playIntro(onStart) {
   const gsap = window.gsap;
+  let started = false;
+  const start = (quick = false) => { if (!started) { started = true; onStart?.({ quick }); } };
+
+  // the corner Skip, shown at once
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'corner-btn corner-skip intro-skip';
+  btn.setAttribute('aria-label', 'Skip the intro');
+  btn.innerHTML = 'Skip <span aria-hidden="true">›</span>';
+  document.body.appendChild(btn);
+  const dropBtn = () => { btn.disabled = true; gsap.to(btn, { opacity: 0, duration: 0.2, onComplete: () => btn.remove() }); };
+
+  // skipping before the logo is even on screen: no logo at all
+  let skipNow = null; // set once the logo is up
+  let skippedEarly = false;
+  const skip = () => { if (skipNow) skipNow(); else skippedEarly = true; };
+  window.addEventListener('pointerdown', skip, { once: true });
+  window.addEventListener('keydown', skip, { once: true });
+  const unlisten = () => { window.removeEventListener('pointerdown', skip); window.removeEventListener('keydown', skip); };
+
   let logo;
-  try {
-    logo = SOURCE === 'hand' ? buildHand(await loadHand()) : buildFont();
-  } catch {
-    logo = buildFont(); // recording missing: fall back to the font
-  }
+  if (SOURCE === 'hand') {
+    const d = await Promise.race([loadHand().catch(() => null), new Promise((r) => setTimeout(() => r(null), LOAD_WAIT))]);
+    logo = d ? buildHand(d) : buildFont(); // late or missing recording: the font strokes
+  } else logo = buildFont();
+  if (skippedEarly) { unlisten(); dropBtn(); start(true); return; }
+
   const el = document.createElement('div');
   el.className = 'intro';
   el.appendChild(logo.el);
@@ -149,16 +179,16 @@ export async function playIntro(onStart) {
 
   return new Promise((resolve) => {
     let fading = false;
-    let started = false;
-    const start = () => { if (!started) { started = true; onStart?.(); } };
     const tl = gsap.timeline();
 
-    const fade = () => {
+    const fade = (quick = false) => {
       if (fading) return;
       fading = true;
       tl.kill();
-      start();
-      gsap.to(el, { autoAlpha: 0, duration: FADE, ease: 'sine.inOut', onComplete: () => { el.remove(); resolve(); } });
+      unlisten();
+      dropBtn();
+      start(quick);
+      gsap.to(el, { autoAlpha: 0, duration: quick ? SKIP_FADE : FADE, ease: 'sine.inOut', onComplete: () => { el.remove(); resolve(); } });
     };
 
     if (reducedMotion()) {
@@ -171,13 +201,6 @@ export async function playIntro(onStart) {
         .call(fade, null, 0.2 + WRITE + HOLD);
     }
 
-    const skip = () => {
-      if (fading) return;
-      window.gsap.set(tag, { autoAlpha: 1, y: 0 });
-      pen.at = logo.total; draw();
-      fade();
-    };
-    window.addEventListener('pointerdown', skip, { once: true });
-    window.addEventListener('keydown', skip, { once: true });
+    skipNow = () => fade(true);
   });
 }

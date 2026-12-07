@@ -12,6 +12,7 @@
 //   setRestDim(on)               pillow rest: the other sparkles fade to about a third
 //   sparksAt(rect)               a spray of sparks from the middle of a rectangle (the fire)
 //   focusSparkle(id)             while a question is open: only this object's sparkle stays (null: all back)
+//   setAttention(on)             before the first tap: larger, busier sparkles (2026-12-07)
 //   hideHotspots()
 //
 // Buttons are at least 44 × 44 px (touch target), centred on the cutout when it's smaller than that.
@@ -41,7 +42,7 @@ function ensure() {
   box = document.createElement('div');
   box.className = 'hotspots';
   box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Things you can tap in the scene');
+  box.setAttribute('aria-label', 'Things in the scene you can choose'); // no "tap": also read with a mouse or keyboard
   document.getElementById('ui').before(box); // Tab order: the scene's objects, then the card
   canvas = document.createElement('canvas');
   canvas.className = 'sparkle-layer';
@@ -53,6 +54,7 @@ function ensure() {
   const scale = () => sparkle.setSizeBoost(phone.matches ? 1.35 : 1); // bigger stars, same spread
   phone.addEventListener('change', scale);
   scale();
+  sparkle.setAttention(attention);
   let swallowClick = false; // a swipe just ended on this button: its click isn't a tap
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-obj]');
@@ -159,6 +161,13 @@ function follow() {
       sparkle.add(main, { preset, anchor: h.item.anchor, keepBright: h.item.keepBright });
       h.el = main;
       h.preset = preset;
+      // first time this object sparkles while nobody has tapped yet: a small "hello" puff of its stars
+      if (attention && !h.hello && !reducedMotion()) {
+        h.hello = true;
+        const q = main.getBoundingClientRect();
+        sparkle.burst(q.left + q.width * (h.item.anchor?.[0] ?? 0.5), q.top + q.height * (h.item.anchor?.[1] ?? 0.4),
+          { count: 9, size: Math.max(5, Math.min(9, q.height * 0.07)), speed: 90, color: '#fff6dc' });
+      }
     }
   }
 }
@@ -218,6 +227,14 @@ function placeSpot(r) {
   veil.style.setProperty('--x', `${x.toFixed(0)}px`);
   veil.style.setProperty('--y', `${y.toFixed(0)}px`);
   veil.style.setProperty('--r', `${rad.toFixed(0)}px`);
+}
+
+// "Look here" until the first tap (2026-12-07): larger, busier sparkles and a hello puff as each one starts
+// (js/sparkle.js setAttention). home.js turns it off with the "Tap something that sparkles" hint.
+let attention = false;
+export function setAttention(on) {
+  attention = !!on;
+  sparkle?.setAttention(attention);
 }
 
 export function setRestDim(on) {

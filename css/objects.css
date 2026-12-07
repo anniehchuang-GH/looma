@@ -24,10 +24,17 @@
 
 .home-hint {
   margin: 0 0 10px;
-  font-size: 0.92rem;
-  opacity: 0.92;
+  font-size: 1rem;   /* was 0.92rem at 0.92 (2026-12-07: hard to read on the grass) */
 }
-.home-how { font-size: 0.82rem; opacity: 0.75; }
+.home-how { font-size: 0.9rem; }   /* was 0.82rem at 0.75 */
+@media (min-width: 720px) { .home-hint { font-size: 1.05rem; } }
+/* each line at the bottom gets a soft shade of its own (same as the story words, css/ui.css) */
+.home-hint, .home-toast, .notyet-title, .notyet-line { position: relative; width: fit-content; margin-left: auto; margin-right: auto; }
+.home-hint::before, .home-toast:not(:empty)::before, .notyet-title::before, .notyet-line::before {
+  content: ''; position: absolute; inset: 0 -6px; z-index: -1; pointer-events: none;
+  border-radius: 999px; background: var(--scrim); box-shadow: 0 0 16px 10px var(--scrim);
+}
+.notyet-line::before { border-radius: 24px; }   /* two lines on a phone */
 .home-toast {
   min-height: 1.4em;
   margin: 0 0 8px;
@@ -99,7 +106,7 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
   isolation: isolate;
   appearance: none; border: 0; background: none; cursor: pointer;
   min-width: 48px; min-height: 52px; padding: 14px 18px;
-  font: inherit; font-size: 1.15rem; font-weight: 500; letter-spacing: 0.02em;
+  font: inherit; font-size: 1.2rem; font-weight: 600; letter-spacing: 0.02em;   /* 19.2px bold = WCAG large text (was 1.15rem / 500) */
   color: #fff; opacity: 0.85;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 10px rgba(0, 0, 0, 0.5), 0 0 22px rgba(0, 0, 0, 0.3);
   pointer-events: auto;
@@ -111,7 +118,8 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
 .corner-btn::before {
   content: ''; position: absolute; inset: -18px -40px; z-index: -1; pointer-events: none;
   /* closest-side: fades all the way to nothing before the edge, so there's no ring (2026-12-06) */
-  background: radial-gradient(closest-side, rgba(22, 18, 16, 0.26), rgba(22, 18, 16, 0.16) 35%, rgba(22, 18, 16, 0.07) 65%, rgba(22, 18, 16, 0.02) 85%, rgba(22, 18, 16, 0));
+  /* deeper in the middle (2026-12-07: Return over the white cloud fell under AA); still no ring */
+  background: radial-gradient(closest-side, rgba(22, 18, 16, 0.5), rgba(22, 18, 16, 0.42) 45%, rgba(22, 18, 16, 0.16) 75%, rgba(22, 18, 16, 0.03) 92%, rgba(22, 18, 16, 0));
 }
 .corner-btn:hover, .corner-btn:focus-visible { opacity: 1 !important; }
 .corner-btn:focus-visible { outline: 2px solid #fff; border-radius: 10px; }
@@ -128,7 +136,7 @@ body.story-open .corner-return { display: none; }   /* answer or close the quest
 
 /* The "still being built" weathers (Cloudy / Stormy / Foggy), frameless like the main scene: two lines on
    the scene at the bottom (js/steps/checkin.js notyetStep). They step back while the small talk is open. */
-.notyet-title { margin: 0 0 6px; font-family: var(--story-font); font-size: 1.3rem; line-height: 1.4; }
+.notyet-title { margin: 0 auto 6px; font-family: var(--story-font); font-size: 1.3rem; line-height: 1.4; }
 .notyet-title:focus { outline: none; }
 .notyet-line { margin: 0 auto 10px; max-width: 360px; font-size: 0.9rem; line-height: 1.5; opacity: 0.85; }
 body.story-open .notyet-title, body.story-open .notyet-line { display: none; }

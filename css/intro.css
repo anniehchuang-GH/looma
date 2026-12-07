@@ -29,3 +29,5 @@
   text-align: center;
   padding: 0 24px;
 }
+/* "Skip ›" in the top-right from the first frame (js/intro.js, 2026-12-07): above the logo layer */
+.intro-skip { z-index: 51; }

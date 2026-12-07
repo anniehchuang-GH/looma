@@ -1,7 +1,7 @@
 // Check-in:
 //   feelingStep – "How are you feeling today?" (worded differently each time, config/asks.js). No question card: the sky is the control (2026-12-05).
-//                 Browsing is free, staying is one more tap on the same name (see the comment below), or
-//                 send a name up with a swipe / press and hold, like the answers in the world (2026-12-06).
+//                 Browsing is free (point / swipe); one click or tap on a name chooses it and goes in (2026-12-07),
+//                 or send a name up with a swipe / press and hold, like the answers in the world (2026-12-06).
 //   mindStep    – "What's on your mind?" (answers depend on the weather) — off for now (2026-12-05 late)
 //   notyetStep  – for weathers that aren't built yet
 // Small talk lives in the scene: tapping the campfire opens it (js/steps/talk.js, 2026-12-06).
@@ -81,13 +81,17 @@ function question(card, { title, name, options, selected, onPick, next, back, sk
 // ─── feeling: browse the weather ─────────────────────────────────────────────
 // Came from the designer's test page (test-weather.html), where it was tried on a phone and a Mac.
 //   Phone: drag the names, or swipe anywhere on the sky — the names follow the finger like a dial and
-//          snap to the nearest one. Tap a name to choose it, tap it again to stay.
-//   Computer: point at a name to try it on (short delay so passing over doesn't flash). Click once to
-//          choose it, click it again to stay. Dragging the sky with the mouse steps one weather per ~70px.
-//   Keyboard: ← / → to try weathers on, Enter to choose, Enter again to stay.
-// Choosing, not looking, shows the dot and the weather's line ("ready to move"), fading in slowly. While browsing there's only the sky and the name: you read the weather by how it feels to you,
-// not by the words; the line then puts that feeling into words before you step in (2026-12-06: one click
-// went straight in and the designer kept landing in a weather while still browsing).
+//          snap to the nearest one. Tap a name to choose it.
+//   Computer: point at a name to try it on (short delay so passing over doesn't flash). Click to choose it.
+//          Dragging the sky with the mouse steps one weather per ~70px.
+//   Keyboard: ← / → to try weathers on, Enter to choose.
+// One click / tap chooses (feedback 2026-12-07; was click to pick, click again to stay). The two-step had been
+// added on 12-06 so a stray click while browsing wouldn't drop you into a weather, but it read as "nothing
+// happened" to first-time users, and Return (top-left in the world) makes a wrong pick cheap to undo.
+// The weather's line ("ready to move") shows for the name you're looking at: on hover, on the name in the middle
+// of the phone dial, or the one the arrow keys reach (designer, 2026-12-07). The 12-06 idea was "feel first, words
+// after", but the line only showed after a click and was gone a second later; a recruiter skimming needs it up
+// front. It stays while the chosen name rises.
 // While a finger is moving, the sky waits until a name has stayed in the middle for a moment, so
 // sweeping past three weathers doesn't rebuild all three animations; letting go catches it up at once.
 const SLOT = 128;   // width of one name on the phone dial (matches .card-browse.touch .names li in ui.css)
@@ -105,17 +109,17 @@ export const feelingStep = {
     let dragEndedAt = 0; // a drag that ends on a name must not count as a tap
     let skyTimer = 0;
     let hoverTimer = 0;
-    let picked = -1; // the name chosen once (dot + line showing); choosing it again stays
+    let picked = -1; // the name just chosen (its dot shows while it rises)
 
     card.classList.add('card-browse');
     card.classList.toggle('touch', touch);
     document.body.classList.add('browsing');
 
+    // Tap on phones and touch screens, click with a mouse (feedback 2026-12-07: one word per device).
     const hintText = () => {
-      if (!touch) return picked >= 0 ? `Click ${weathers[picked].label} again to stay` : 'Point at one to look. Click to choose.';
-      if (picked >= 0) return 'Swipe up, or tap again to stay';
-      if (cur < 0) return 'Swipe to look around';
-      return `Swipe up to choose ${weathers[cur].label}`;
+      if (!touch) return 'Point at one to look. Click to choose.';
+      if (cur < 0) return 'Swipe to look around. Tap one to choose.';
+      return `Tap ${weathers[cur].label} to choose`;
     };
 
     const ask = pickAsk();
@@ -154,8 +158,8 @@ export const feelingStep = {
         b.classList.toggle('near', cur >= 0 && Math.abs(i - cur) === 1);
         b.classList.toggle('picked', i === picked);
       });
-      const lineAt = showLine(picked < 0 ? '' : weathers[picked].line);
-      showHint(lineAt);
+      showLine(cur < 0 ? '' : weathers[cur].line); // the line shows for the name you're looking at (2026-12-07)
+      showHint();
       // phone dial: center the weather being tried on (not while a finger is moving it)
       if (touch && !drag?.locked) {
         track.style.transition = '';
@@ -185,23 +189,9 @@ export const feelingStep = {
       return 0;
     }
 
-    // "Click Sunny again to stay" waits until the weather's line is well on its way: first the words for
-    // the feeling, then the way in. Looking away hides it again at once.
-    const HINT_AFTER = 600;  // ms after the line starts to fade in (it takes 1.6 s; the hint needn't wait for all of it)
-    let hintTimer = 0;
-    function showHint(lineAt) {
+    // The hint: on a computer it steps aside while you point at a name; on a phone it names the one in the middle.
+    function showHint() {
       const hint = card.querySelector('[data-hint]');
-      if (picked >= 0) {
-        if (lineAt < 0) return; // same choice, nothing new
-        clearTimeout(hintTimer);
-        hint.classList.add('gone');
-        hintTimer = setTimeout(() => {
-          hint.textContent = hintText();
-          hint.classList.remove('gone');
-        }, reduce() ? 0 : lineAt + HINT_AFTER);
-        return;
-      }
-      clearTimeout(hintTimer);
       const hide = !touch && cur >= 0;
       if (hide) hint.classList.add('gone');
       else { hint.textContent = hintText(); hint.classList.remove('gone'); }
@@ -227,13 +217,14 @@ export const feelingStep = {
     }
     const focusCur = () => btns[cur]?.focus({ preventScroll: true });
 
-    // Choose a name: the dot and its line appear. Choosing it again (it's already chosen) stays.
+    // Choose a name: one click / tap goes in (2026-12-07). The name rises like a swipe up (sendUp), with its
+    // dot and its line showing on the way.
     function choose(i) {
       if (stayed) return;
-      if (picked === i && cur === i) { stay(); return; }
-      picked = i; // before tryOn, so the old line goes straight into the switch fade
-      tryOn(i);
+      picked = i;
+      if (cur !== i) tryOn(i);
       update();
+      sendUp();
     }
 
     btns.forEach((b) => {
@@ -317,7 +308,7 @@ export const feelingStep = {
 
     // Send it up, like the answers in the world (js/choice.js; designer, 2026-12-06): on the names only
     // (never the whole sky, so the phone's own edge swipes stay free). Swipe up on a name, or press and hold
-    // it, and that weather is chosen straight away. Tapping twice still works too.
+    // it, and that weather is chosen straight away. One tap / click does the same (choose()).
     const HOLD = 0.65, UP = 48;
     let up = null;
     let holdTween = null;
@@ -331,9 +322,15 @@ export const feelingStep = {
       if (reduce()) { gsap.to(b, { opacity: 0, duration: 0.2, onComplete: stay }); return; }
       // the question and the other names step back; the chosen name rises over everything, sent off
       b.closest('li').classList.add('sending');
-      gsap.to([card.querySelector('.ask'), card.querySelector('[data-line]'), card.querySelector('[data-hint]'), ...btns.filter((x) => x !== b)],
+      // the weather's line stays: it's read as the name goes in (2026-12-07)
+      const line = card.querySelector('[data-line]');
+      line.textContent = weathers[cur].line;
+      line.classList.remove('quick');
+      line.classList.add('shown', 'now');
+      gsap.to([card.querySelector('.ask'), card.querySelector('[data-hint]'), ...btns.filter((x) => x !== b)],
         { opacity: 0, duration: 0.3, ease: 'power1.out' });
-      gsap.to(b, { y: -80, opacity: 0, scale: 1.4, duration: 0.6, ease: 'power2.in', onComplete: stay });
+      gsap.to(b, { y: -80, opacity: 0, scale: 1.4, duration: 0.6, ease: 'power2.in' });
+      gsap.delayedCall(0.9, stay); // a beat longer than the rise, so the line can be read
     }
     wrap.addEventListener('pointerdown', (e) => {
       if (stayed || e.button > 0) return;
@@ -407,7 +404,6 @@ export const feelingStep = {
       clearTimeout(skyTimer);
       clearTimeout(hoverTimer);
       clearTimeout(lineTimer);
-      clearTimeout(hintTimer);
       sky.remove();
       document.removeEventListener('keydown', onKey);
       removeEventListener('resize', onResize);
