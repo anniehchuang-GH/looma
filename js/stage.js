@@ -627,9 +627,22 @@ export function tossToFire(id, { onFlare } = {}) {
 // Flower → basket (Sunny, 2026-12-07): a finished flower is picked and tossed into the basket by the tree, like a
 // twig into the fire. It arcs up and away, shrinking into the distance (no spin) (the basket is far behind it on
 // the meadow), and as it lands the basket gives a small bounce. `onLand(rect)` gets the basket's rectangle on screen.
-export function tossToBasket(id, { onLand } = {}) {
+// Mushrooms too (Cloudy, 2026-12-07): a clump is several papers sharing one tap; the biggest one that's showing
+// flies, the rest give a small tug and fade. `fill` = its width inside the basket, as a share of the basket's width.
+export function tossToBasket(id, { onLand, fill = 0.78 } = {}) {
   const gsap = window.gsap;
-  const flower = world.querySelector(`:scope > .plane .paper[data-tap="${id}"]`);
+  const shown = (p) => { const cs = getComputedStyle(p); return cs.display !== 'none' && cs.visibility !== 'hidden' && !p.classList.contains('is-gone'); };
+  const all = [...world.querySelectorAll(`:scope > .plane .paper[data-tap="${id}"]`)].filter(shown);
+  const area = (p) => { const r = p.getBoundingClientRect(); return r.width * r.height; };
+  all.sort((a, b) => area(b) - area(a));
+  const flower = all[0] ?? world.querySelector(`:scope > .plane .paper[data-tap="${id}"]`);
+  const rest = all.slice(1);
+  if (rest.length) {
+    rest.forEach((p) => { p.dataset.flying = '1'; });
+    gsap.timeline({ onComplete: () => rest.forEach((p) => { delete p.dataset.flying; p.classList.add('is-gone'); gsap.set(p, { opacity: 1, y: 0 }); }) })
+      .to(rest, { y: '-=10', duration: 0.12, ease: 'power1.out' }, 0)
+      .to(rest, { opacity: 0, duration: 0.35, ease: 'power1.in' }, 0.1);
+  }
   // the basket that's showing (the meadow's small copy on Sunny; the big one on layer 4)
   const basket = [...world.querySelectorAll(':scope > .plane .paper[data-id$="basket_front"]')]
     .find((p) => { const cs = getComputedStyle(p); return cs.display !== 'none' && cs.visibility !== 'hidden'; });
@@ -643,7 +656,7 @@ export function tossToBasket(id, { onLand } = {}) {
       const r = basket?.getBoundingClientRect();
       if (basket && !reducedMotion()) {
         // a small bounce of the whole basket (both halves and what's in it share its spot)
-        const parts = [...basket.parentElement.querySelectorAll('.paper[data-id$="basket_back"], .paper[data-id$="basket_front"], .paper[data-fill]')];
+        const parts = [...basket.parentElement.querySelectorAll('.paper[data-id$="basket_back"], .paper[data-id$="basket_front"], .paper[data-fill][data-id*="bf_"]')]; // not the windows' (also fills)
         gsap.fromTo(parts, { scaleY: 0.9, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.45, ease: 'back.out(3)' });
       }
       onLand?.(r ?? flower.getBoundingClientRect());
@@ -658,7 +671,7 @@ export function tossToBasket(id, { onLand } = {}) {
     const dy = (br.top + br.height * 0.35 - (fr.top + fr.height / 2)) / k;
     const lift = Math.max(90, Math.abs(dx) * 0.35, Math.abs(dy) * 0.6); // a high arc, up and over
     // about the size it will have inside the basket (config/scenes.js BASKET_FILL: the flowers are ~0.78× the basket's width)
-    const end_scale = Math.max(0.15, Math.min(1, (br.width * 0.78) / fr.width));
+    const end_scale = Math.max(0.12, Math.min(1, (br.width * fill) / fr.width));
     const dur = 0.95;
     gsap.timeline({ onComplete: end })
       .to(flower, { y: '-=14', duration: 0.12, ease: 'power1.out' }, 0) // picked: a little tug up first
@@ -669,6 +682,23 @@ export function tossToBasket(id, { onLand } = {}) {
       .to(flower, { opacity: 0, duration: 0.12 }, 0.12 + dur - 0.12)
       .add(land, 0.12 + dur - 0.06);
   });
+}
+
+// A window opens (Cloudy, 2026-12-07): the hollow is gone, the framed window settles in with a small bounce, then
+// its light comes on slowly. `key` = the fill key of its two pictures (weather:id); `onLit(rect)` as the light comes on.
+export function openWindow(key, { onLit } = {}) {
+  const gsap = window.gsap;
+  const papers = [...world.querySelectorAll(`:scope > .plane .paper[data-fill="${key}"]`)];
+  const shown = papers.filter((p) => { const cs = getComputedStyle(p); return cs.display !== 'none' && cs.visibility !== 'hidden'; });
+  const glow = shown.filter((p) => p.dataset.id?.endsWith('_glow'));
+  const done = shown.filter((p) => p.dataset.id?.endsWith('_done'));
+  if (!shown.length) return;
+  if (reducedMotion()) { gsap.from(glow, { opacity: 0, duration: 0.6 }); onLit?.(shown[0].getBoundingClientRect()); return; }
+  gsap.set(glow, { opacity: 0 });
+  gsap.timeline()
+    .from(done, { scale: 0.86, opacity: 0, transformOrigin: '50% 50%', duration: 0.5, ease: 'back.out(2.2)' }, 0)
+    .add(() => onLit?.((glow[0] ?? done[0]).getBoundingClientRect()), 0.9)
+    .to(glow, { opacity: 1, duration: 1.2, ease: 'power1.inOut' }, 0.9);
 }
 
 // The plane for `depth` inside `into`, made (in depth order) if it isn't there yet.

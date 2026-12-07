@@ -18,7 +18,8 @@
 //   done      – what happens in the scene when it's finished (shown as a line until the scene can show it)
 //   inOrder   – `done` is a list said in order, one per item already in the basket (flowers, mushrooms)
 //   small     – smaller sparkle (twigs)
-//   pick      – once finished it's picked and tossed into the basket (the flowers)
+//   pick      – once finished it's picked and tossed into the basket (the flowers, the mushrooms)
+//   open      – once finished the hollow becomes a window with its light on (Cloudy's windows)
 //   restLine  – the pillow: the line when it rests
 //   noneLine  – the line for a `none` answer
 //
@@ -46,7 +47,7 @@ const flower = (n) => ({
   pick: true, // finished: picked and tossed into the basket (js/stage.js tossToBasket), then shown inside it
 });
 
-const TWIG = ['A few sparks. The fire stays warm.', 'Crackle. The fire says thanks.', 'Gone like a breadstick.'];
+const TWIG = ['A few sparks. The fire stays warm.', 'Crackle. The fire says thanks.'];
 const twig = (n, more = []) => ({
   id: `twig${n}`,
   kind: 'twig',
@@ -102,11 +103,31 @@ const mushroom = (n, label) => ({
     { id: 'nothing', label: 'Nothing', none: true },
   ],
   noneLine: ["That's okay. It'll be here.", 'Maybe another day.'],
-  done: ['Into the basket.', 'Two mushrooms. A small crowd.', 'Three. Practically a forest.'],
+  done: ['Into the basket.', 'One more for the basket.', "The basket's getting full."],
   inOrder: true,
+  pick: true, // finished: picked and tossed into the basket, like the flowers (2026-12-07)
+  fill: 0.4, // smaller than a flower inside the basket (config/scenes.js BASKET_FILL)
 });
 
-const WARM = ['Warming up by the fire.', 'Scooting closer. Then closer.', 'Toasting gently, like a marshmallow.'];
+// Cloudy's windows (2026-12-07): a hollow in the bark; a small chore at home opens it into a window with a light on.
+const win = (n, label) => ({
+  id: `win${n}`,
+  kind: 'window',
+  label,
+  intent: 'errand',
+  tap: 'card',
+  question: ['Let a little light in?', 'Make some room?'],
+  answers: [
+    { id: 'corner', label: 'Clear a corner', tasks: ['c_corner'] },
+    { id: 'laundry', label: 'Laundry', tasks: ['c_laundry'] },
+    { id: 'air', label: 'Air out the room', tasks: ['c_air'] },
+  ],
+  done: ['A window. The light gets in.', 'Another window. Brighter in here.'],
+  inOrder: true,
+  open: true, // finished: the hollow becomes a window and its light comes on (js/stage.js openWindow)
+});
+
+const WARM = ['Warming up by the fire.', 'Scooting closer. Then closer.', 'Settling in closer to the fire.'];
 const STRETCH = ['Stretching. One less thing.', 'A big stretch. A small yawn.', 'Stretching every last toe.'];
 // After a task is picked: "For today: <task>." and then one of these.
 export const READY_LINES = ["Come back when you're ready.", "No rush. It'll keep.", "Whenever you're ready.", 'Take your time with it.', 'Later counts too.'];
@@ -139,6 +160,8 @@ export const objects = {
     mushroom(1, 'Cream mushrooms'),
     mushroom(2, 'Gray mushrooms'),
     mushroom(3, 'Red mushrooms'),
+    win(1, 'Round hollow in the trunk'),
+    win(2, 'Arched hollow in the trunk'),
     mailbox(STRETCH),
     pillow({
       care: 'A gray day can be gentle.',

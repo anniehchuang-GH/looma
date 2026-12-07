@@ -27,7 +27,9 @@ export const PRESETS = {
   chosen: { effect: 'twinkle', size: 12, count: 3, interval: 7.5, radius: 60, inner: 0.15, bright: 1, color: '#7983c5', body: '#cfd4f6', glow: true, refHeight: 400 },
   // (the creature's #7983C5 is the glow; the star itself is a lighter tint of it so it still reads on rainy blues)
   objectRise: { effect: 'rise', size: 8, count: 4, interval: 5.2, radius: 60, bright: 1, color: '#fff6dc', glow: true, refHeight: 400 },
-  twig: { effect: 'rise', size: 5.5, count: 2, interval: 2, radius: 140, bright: 1, color: '#ffd2bd', glow: true, flat: 0.5, refHeight: 78 },
+  // twig, 2026-12-07 (designer: too many, and they flew too high): count 2 → 1.2, and they rise about half as
+  // far (lift 0.5: slower, same life). The 5 px floor (MIN_SIZE) is for the object stars only.
+  twig: { effect: 'rise', size: 5.5, count: 1.2, interval: 2, radius: 140, bright: 1, color: '#ffd2bd', glow: true, flat: 0.5, refHeight: 78, lift: 0.5 },
 };
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,10 +82,12 @@ export function createSparkleLayer(canvas, host = canvas.parentElement) {
   let W = 0, H = 0, dim = false, last = performance.now(), running = true, time = 0, mult = SCALE;
   let boost = 1; // star size only (phones: a little larger, without spreading them further out)
   // "Look here" (feedback 2026-12-07: in screenshots the sparkles were hard to spot, and the hint says to tap
-  // one): until the first tap, the object stars are larger (never under ATTN_MIN px), a couple more of them and
-  // twice as frequent. After that they go back to the lab-tuned values. Twinkle objects only (not the twigs).
+  // one): until the first tap, the object stars are a little larger (never under ATTN_MIN px) and a little more
+  // frequent, same count. After that they go back to the lab-tuned values. Twinkle objects only (not the twigs).
+  // Toned down the same night (designer: with the 5 px floor it was too much, too busy): was size ×1.6, +2 stars,
+  // twice as frequent, 7 px floor.
   let attn = false;
-  const ATTN = { size: 1.6, more: 2, pace: 0.5 }, ATTN_MIN = 7;
+  const ATTN = { size: 1.2, more: 0, pace: 0.8 }, ATTN_MIN = 6;
   // A floor on star size at all times (designer, 2026-12-07): scaled to the object, the mailbox's stars came out
   // about 4 px on a computer, too small to notice. CSS px, before the twinkle's own grow / shrink.
   const MIN_SIZE = 5;
@@ -134,7 +138,7 @@ export function createSparkleLayer(canvas, host = canvas.parentElement) {
     }
     for (const t of targets.values()) {
       const h = head(t), S = { ...t.s, size: t.s.size * h.k * boost, radius: t.s.radius * h.k }, flat = S.flat ?? 1, A = S.bright * (dim && !t.keepBright ? 0.3 : 1);
-      S.size = Math.max(S.size, MIN_SIZE);
+      if (S.effect === 'twinkle') S.size = Math.max(S.size, MIN_SIZE); // objects only; the twigs keep their lab size
       if (attn && S.effect === 'twinkle') {
         S.size = Math.max(S.size * ATTN.size, ATTN_MIN);
         S.count += ATTN.more;
@@ -161,7 +165,7 @@ export function createSparkleLayer(canvas, host = canvas.parentElement) {
       }
       if (Math.random() < (dt * S.count) / S.interval * 1.4) {
         t.parts.push({ x: h.x + rnd(-0.5, 0.5) * S.radius, y: h.y + rnd(-0.3, 0.3) * S.radius * flat,
-          vx: rnd(-6, 6) * h.k, vy: -rnd(18, 38) * h.k, life: 0, max: S.interval * 1.2 });
+          vx: rnd(-6, 6) * h.k, vy: -rnd(18, 38) * h.k * (S.lift ?? 1), life: 0, max: S.interval * 1.2 });
       }
       t.parts = t.parts.filter((p) => (p.life += dt) < p.max);
       for (const p of t.parts) {

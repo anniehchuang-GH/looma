@@ -166,7 +166,7 @@ function follow() {
         h.hello = true;
         const q = main.getBoundingClientRect();
         sparkle.burst(q.left + q.width * (h.item.anchor?.[0] ?? 0.5), q.top + q.height * (h.item.anchor?.[1] ?? 0.4),
-          { count: 9, size: Math.max(5, Math.min(9, q.height * 0.07)), speed: 90, color: '#fff6dc' });
+          { count: 5, size: Math.max(4, Math.min(7, q.height * 0.05)), speed: 70, color: '#fff6dc' });
       }
     }
   }

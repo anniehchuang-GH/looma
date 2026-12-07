@@ -52,11 +52,15 @@ export const tasks = {
 
   // Rainy × connect (pillow)
   m_family_update: { title: 'Send family an update', type: 'connect', smaller: 'Send family one photo, no words needed.' },
-  m_hear_someone: { title: "Message someone you'd like to hear from", type: 'connect', smaller: 'Send someone a "thinking of you."' },
+  m_hear_someone: { title: "Message someone who's been on your mind", type: 'connect', smaller: 'Send someone something that reminded you of them.' }, // 2026-12-07: was "…you'd like to hear from" (sounded like waiting)
   m_far_friend: { title: 'Message a faraway friend', type: 'connect', smaller: 'Send a faraway friend a "thinking of you."' },
 
   // Cloudy × errand (mushrooms): the small, necessary chores (2026-12-07; m_meds, m_boxes above)
   c_groceries: { title: 'Buy groceries, just what you need', type: 'errand', smaller: "Make a short list from what's already at home." },
+  // Cloudy × errand (windows, 2026-12-07): small chores that make room at home
+  c_corner: { title: 'Clear one corner', type: 'errand', smaller: 'Clear one shelf.' },
+  c_laundry: { title: 'Do one load of laundry', type: 'errand', smaller: 'Gather the laundry in one place.' },
+  c_air: { title: 'Open a window and air out the room', type: 'errand', smaller: 'Open the curtains.' },
 
   // Stormy × physical (mailbox): somewhere to put the energy
   s_pack_box: { title: 'Pack one box', type: 'errand', smaller: 'Pack one drawer.' },

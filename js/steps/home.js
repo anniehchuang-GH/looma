@@ -21,7 +21,7 @@ import { reducedMotion } from '../motion.js';
 import { fireTalk, closeTalk } from './talk.js';
 import { arrival } from '../arrival.js';
 import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention } from '../hotspots.js';
-import { tossToFire, tossToBasket, setGone, setBasketFill } from '../stage.js';
+import { tossToFire, tossToBasket, setGone, setBasketFill, openWindow } from '../stage.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
 import { startle, warmUp, tappedObject, react } from '../creature.js';
@@ -34,6 +34,7 @@ const SPARK = {
   basket: { preset: 'object', anchor: [0.5, 0.62] }, // the body, not the handle (the picture is mostly handle above it)
   pillow: { preset: 'object', anchor: [0.5, 0.45] },
   mushroom: { preset: 'object', anchor: [0.5, 0.3] }, // the caps
+  window: { preset: 'object', anchor: [0.5, 0.5] },
   twig: { preset: 'twig', anchor: [0.5, 0.5] },
 };
 
@@ -203,6 +204,7 @@ function finish(obj) {
   // reacts then. The line at the bottom, like a twig's.
   if (obj.pick) {
     const toss = () => tossToBasket(obj.id, {
+      fill: obj.fill,
       onLand: (r) => {
         sparksAt(r);
         setObj(obj.id, { status: 'done' });
@@ -215,8 +217,18 @@ function finish(obj) {
     else toss();
     return;
   }
+  const line = obj.open ? doneLine(obj) : null; // counted before this one is marked done
   setObj(obj.id, { status: 'done' });
   if (s.taskId) setState({ done: [...getState().done, s.taskId] });
+  // A window (Cloudy, 2026-12-07): the hollow becomes a window, then its light comes on (js/stage.js openWindow)
+  if (obj.open) {
+    react('content');
+    syncGone();
+    const lit = () => openWindow(`cloudy:${obj.id}`, { onLit: (r) => sparksAt(r) });
+    if (storyOpen()) closeStory().then(() => { afterClose(); lit(); });
+    else lit();
+    return toast(line);
+  }
   // Content, then (fire days) warm by the fire (js/creature.js). A twig: not a task; it warms up once it has
   // landed in the fire (see openObject)
   if (obj.tap !== 'toss') { react('content'); warmUp(); } // done: Content, then warm by the fire (fire days)
@@ -264,7 +276,7 @@ function toast(text) {
 // Which objects are used up (twigs in the fire), so the scene keeps them hidden.
 function syncGone() {
   const w = getState().weather;
-  setGone(objectsFor(w).filter((o) => (o.tap === 'toss' || o.pick) && objState(o.id).status === 'done').map((o) => o.id));
+  setGone(objectsFor(w).filter((o) => (o.tap === 'toss' || o.pick || o.open) && objState(o.id).status === 'done').map((o) => o.id));
   // the basket shows what was gathered today, on any day (flowers from Sunny, mushrooms from Cloudy)
   setBasketFill(Object.entries(getState().objects).filter(([, v]) => v?.status === 'done').map(([k]) => k));
 }

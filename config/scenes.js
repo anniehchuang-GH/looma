@@ -570,6 +570,20 @@ function treeMushrooms() {
     return obj(`tmush${i + 1}`, image, ratio, [x, y, hPct * ratio * (1536 / 2752)], { weather: 'cloudy', tap });
   });
 }
+// Cloudy's windows (designer, 2026-12-07): the repairs start from a quiet hollow in the bark, not a broken window
+// (decision log, "小獸的天氣場景" Cloudy). Placed from the designer's sketch on the big-tree picture (round one up the
+// trunk, arched one below it), mapped onto layer 4 by matching the trees. On every day (they're part of the home),
+// a button only on Cloudy. Finished: the hollow goes, a framed window shows and its light comes on (`fill`, the same
+// switch as the basket: js/stage.js setBasketFill). Pictures: assets/objects/windows/, three states, same box.
+//   [shape, tap id, x%, y% (bottom), width%]
+function treeWindows() {
+  const R = { round: 508 / 506, arch: 452 / 494, square: 446 / 386 };
+  return [['round', 'win1', 75.7, 29.7, 5.8], ['arch', 'win2', 73.0, 48.0, 5.4]].flatMap(([shape, tap, x, y, w]) => [
+    obj(`${tap}_hole`, `windows/window_${shape}_hole`, R[shape], [x, y, w], { tap }),
+    obj(`${tap}_done`, `windows/window_${shape}_done`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
+    obj(`${tap}_glow`, `windows/window_${shape}_glow`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
+  ]);
+}
 // ---------- THE CREATURE (2026-12-06 night; decision log, "小獸的設計方向") ----------
 // The designer's hand-drawn poses (assets/creature/, 1400 × 1050, feet on y 990), cropped to one shared box with a
 // soft shadow under the feet and saved half size (assets/creature/web/, by tools/creature_web.py): every pose has
@@ -585,6 +599,8 @@ export const CREATURE_SPOTS = {}; // cutout id → pose → { x, y, w, h } (fill
 // Sunny's roaming creature: cutout id → { slope, h, start (its x at first; null = not where it starts) }.
 // js/creature.js walks it along `creatureGround(slope, x)`, the slope's top edge.
 export const CREATURE_WALK = {};
+// Cloudy's creature moves around the lawn: cutout id → [{ x (box centre), y (box bottom) }] (js/creature.js)
+export const CREATURE_ROAM = {};
 const SUNNY_TUCK = 14 / 263; // feet this far below the slope's edge (× height): tucked behind it, like the bushes
 export const creatureGround = (slope, x) => crestAt(slope, Math.min(2290, Math.max(200, x))) - SUNNY_TUCK * (CREATURE_WALK[`creature_sunny_${slope}`]?.h ?? 0);
 export { CREATURE_RATIO, CREATURE_FEET };
@@ -599,8 +615,6 @@ const creature = (id, x, feet, h, more = {}) => ({
 // The startled pose stays wherever it was. (id: not 'creature', which layer 4's swap still hides, from the old stand-in.)
 // (2026-12-07: the same spots in the bigger box; + Rainy's idles on the rug, from the designer's two sketches.
 // The other poses borrow a spot: js/creature.js SPOT_OF; the reactions stay wherever it is.)
-// Cloudy's creature moves around the lawn: cutout id → [{ x (box centre), y (box bottom) }] (js/creature.js)
-export const CREATURE_ROAM = {};
 const SPOTS4 = {
   frizzy:    { x: 1403, y: 219, h: 244 },
   warm:      { x: 1458, y: 134, h: 309 },
@@ -630,6 +644,7 @@ function basketFill() {
 }
 // back to front. `tap` = the object id in config/objects.js: a button over it in the scene (js/hotspots.js)
 const BY_TREE = [
+  ...treeWindows(), // on the trunk, behind everything else
   obj('rug', 'furniture/rug_green_x2', 2.398, [63.0, 80.5, 10.6]),
   obj('pillow', 'rainy/pillow_square_pink_x2', 1.035, [64.5, 77.6, 6.4], { tap: 'pillow' }), // 67 → 64.5 (2026-12-06): too close to the basket, easy to tap the wrong one
   // a small lantern on the rug, right of the pillow (designer's sketch, 2026-12-06): the hollow picture is shaded
