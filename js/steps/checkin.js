@@ -14,7 +14,7 @@ import { startle } from '../creature.js';
 import { showHotspots, hideHotspots } from '../hotspots.js';
 import { arrival } from '../arrival.js';
 import { asks } from '../../config/asks.js';
-import { bindBottom } from '../choice.js';
+import { bindBottom, lift } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
 import { reducedMotion } from '../motion.js';
 
@@ -360,9 +360,10 @@ export const feelingStep = {
         }
       }
       if (up.vertical && cur >= 0 && !reduce()) {
-        nameEl().closest('li').classList.add('sending');
-        window.gsap.set(nameEl(), { y: Math.max(Math.min(dy, 0) * 0.5, -40) });
-        window.gsap.set(card.querySelector('.ask'), { opacity: Math.max(0.25, 1 + Math.min(dy, 0) / 160) });
+        // 1 : 1 with the finger, then a little give (2026-12-07: half speed felt late; js/choice.js lift)
+        if (!up.lifting) { up.lifting = true; nameEl().closest('li').classList.add('sending'); up.ask = card.querySelector('.ask'); }
+        window.gsap.set(nameEl(), { y: lift(Math.min(dy, 0)) });
+        window.gsap.set(up.ask, { opacity: Math.max(0.25, 1 + Math.min(dy, 0) / 160) });
       }
     });
     const upEnd = (e) => {

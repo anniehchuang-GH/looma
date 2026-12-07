@@ -93,31 +93,74 @@ function mainPlane() {
   return (l && world.querySelector(`:scope > .plane[data-depth="${l.depth}"]`)) || world.querySelector(':scope > .plane');
 }
 
-// Load and decode every picture the scenes use as soon as the page starts.
-const preloaded = [];
-for (const sc of Object.values(scenes)) {
-  for (const l of [...layersOf(sc), ...extrasOf(sc)]) {
-    if (!l.image) continue;
-    const img = new Image();
-    img.src = srcOf(l); // no weather yet: the dry slopes (Sunny, Cloudy); the wet ones are warmed by warmGround
-    img.decode?.().catch(() => {});
-    preloaded.push(img);
-  }
+// ---------- pictures: fetched early, decoded per weather (2026-12-07 performance pass) ----------
+// Every picture is fetched as soon as the page starts (bytes only: a picture is decoded when it's drawn or
+// asked to). Decoding ALL of them up front held about 150 MB of bitmaps (plus the wet set), more than a
+// phone likes; under memory pressure the browser drops tiles and the scene stutters. Now only the pictures
+// the chosen weather can show are decoded and held: the planet, every layer on the way to the weather's
+// scene (they share the meadow's cutouts), with this weather's slopes (wet or dry) and its own extras.
+// The previous weather's set is let go. showScene waits (briefly) for the set before the push starts, so the
+// push still builds with pictures that are ready (decision log: decode before the move).
+const allSrcs = (l) => {
+  const out = [];
+  if (l.image) out.push(srcOf(l));
+  if (l.contactImage) out.push(srcOf({ image: l.contactImage }));
+  for (const [path] of l.frames ?? []) out.push(`assets/${path}.webp`);
+  return out;
+};
+const fetched = new Map(); // src → Image (keeps the request alive; not decoded)
+function fetchPic(src, high = false) {
+  if (fetched.has(src)) return fetched.get(src);
+  const img = new Image();
+  if (high) img.fetchPriority = 'high';
+  img.src = src;
+  fetched.set(src, img);
+  return img;
 }
+// the planet first (the push always starts there), everything else once the page has loaded (the opening
+// logo's picture goes first, see index.html)
+for (const l of scenes[order[0]].layers) allSrcs(l).forEach((src) => fetchPic(src, true));
+const fetchRest = () => {
+  for (const sc of Object.values(scenes)) for (const l of [...layersOf(sc), ...(sc.extra ?? [])]) allSrcs(l).forEach((src) => fetchPic(src));
+};
+if (document.readyState === 'complete') fetchRest(); else addEventListener('load', fetchRest, { once: true });
 
-// The wet slopes of the weather being chosen: decoded a moment after the sky settles (browsing the
-// weathers changes it often), so the push builds with pictures that are ready. Only one weather's set is
-// held at a time: the previous set is let go when the weather changes (graphics-card budget).
-let groundHeld = [];
-let groundTimer = 0;
-function warmGround() {
-  clearTimeout(groundTimer);
-  groundTimer = setTimeout(() => {
-    const srcs = new Set();
-    for (const sc of Object.values(scenes)) for (const l of [...sc.layers, ...(sc.extra ?? [])]) if (l.wet && l.image) srcs.add(srcOf(l));
-    groundHeld = [...srcs].map((src) => { const img = new Image(); img.src = src; img.decode?.().catch(() => {}); return img; });
-  }, 400);
+const preloaded = []; // the weather bands' pictures (small, painted here): kept for good
+let held = new Map();  // src → decode promise, for the weather on screen
+let holdTimer = 0;
+// The pictures weather `wid` can show (no weather yet: just the planet).
+function srcsFor(wid) {
+  const w = weathers.find((x) => x.id === wid);
+  const upTo = w && order.includes(w.scene) ? order.indexOf(w.scene) : 0;
+  const srcs = new Set();
+  for (let i = 0; i <= upTo; i++) {
+    const sc = scenes[order[i]];
+    // extrasOf already keeps only this weather's own pieces; srcOf picks this weather's slopes
+    for (const l of [...layersOf(sc), ...extrasOf(sc)]) allSrcs(l).forEach((src) => srcs.add(src));
+  }
+  return srcs;
 }
+function holdNow() {
+  clearTimeout(holdTimer);
+  const next = new Map();
+  for (const src of srcsFor(stage.dataset.weather)) {
+    next.set(src, held.get(src) ?? (() => { const img = fetchPic(src, true); return { img, ready: img.decode ? img.decode().catch(() => {}) : Promise.resolve() }; })());
+  }
+  held = next; // the rest is let go: the browser may free those bitmaps
+}
+// Browsing the weathers changes it often: hold a moment after the sky settles.
+function holdSoon() {
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(holdNow, 400);
+}
+// For the push: everything held for this weather is decoded, or `ms` has passed (never stall the push).
+function picturesReady(ms = 1500) {
+  holdNow();
+  const all = Promise.all([...held.values()].map((h) => h.ready));
+  return Promise.race([all, new Promise((r) => setTimeout(r, ms))]);
+}
+holdNow();
+
 // Cutouts already made (built earlier, or warmed extras) switch to the new weather's slopes. The weather
 // only changes while the world is hidden (choosing the weather), never while the camera moves.
 function refreshGround() {
@@ -136,7 +179,9 @@ function refreshGround() {
 const bandUrl = new Map(); // id → Promise of a blob URL
 const paintBands = () => {
   for (const sc of Object.values(scenes)) {
-    for (const l of extrasOf(sc)) {
+    // every weather's bands, not only the weather on screen (2026-12-07 performance pass: extrasOf skipped the
+    // bands of weathers not yet chosen, so a rainy band was painted on the spot, mid-push, ~0.3 s on a laptop)
+    for (const l of (sc.extra ?? []).filter((x) => !testDrops(x))) {
       if (!l.band || bandUrl.has(l.id)) continue;
       bandUrl.set(l.id, new Promise((res) => paintBand(l.band, l.w, l.h).toBlob((b) => {
         const url = URL.createObjectURL(b);
@@ -170,10 +215,10 @@ export function showWeather(weatherId) {
     ease: 'sine.inOut',
   });
   window.gsap.to('#dim', { opacity: w?.dim ?? 0, duration: reducedMotion() ? 0 : 0.8, ease: 'sine.inOut' });
-  document.getElementById('fx-front').style.mixBlendMode = w?.blend ?? 'normal';
+  // the near layer's blend (w.blend) is set by setEffect, so the old weather's still keeps the old one
   stage.dataset.weather = w ? w.id : '';
   refreshGround();
-  warmGround();
+  holdSoon();
   setEffect(TEST.has('nofx') ? null : w?.effect, w ?? {});
 }
 
@@ -741,10 +786,12 @@ function makeScene(id, into, before = null, opts = {}) {
       pl.el.dataset.k = pl.k;
     }
   }
-  if (chain.length && opts.enterAt == null) opts = { ...opts, enterAt: enterClock[base] };
+  if (chain.length && opts.enterAt == null && !opts.noEnter) opts = { ...opts, enterAt: enterClock[base] };
 
   for (const l of layersOf(sc)) {
-    planes.find((x) => x.depth === l.depth).box.appendChild(makePaper(l, opts));
+    const p = makePaper(l, opts);
+    if (opts.noEnter && l.enter) p._enter = l; // entrance played later (onePush)
+    planes.find((x) => x.depth === l.depth).box.appendChild(p);
   }
 
   // This scene's own pieces (outside the closer looks, in the scene's own coordinates)
@@ -756,7 +803,9 @@ function makeScene(id, into, before = null, opts = {}) {
       planes.push(pl);
       planes.sort((a, b) => a.depth - b.depth);
     }
-    pl.el.appendChild(makePaper(l, opts.extrasEnter ? { enterAt: opts.enterAt } : {}));
+    const p = makePaper(l, opts.extrasEnter ? { enterAt: opts.enterAt } : {});
+    if (opts.noEnter && l.enter) p._enter = l; // entrance played later (onePush)
+    pl.el.appendChild(p);
   }
   // a scene that replaces its picture (outside the hollow): built directly, it starts already replaced
   if (sc.replace) { mixPicture(sc, 1, into); hideReplaced(sc, into); }
@@ -1322,7 +1371,7 @@ function zoomTo(id) {
 function cullIn(box) {
   const W = innerWidth, H = innerHeight, m = 80;
   for (const p of box.querySelectorAll('.paper')) {
-    if (p.dataset.keep || p.dataset.entering) continue;
+    if (p.dataset.keep || p.dataset.entering || p._enter) continue;
     const r = p.getBoundingClientRect();
     if (r.right < -m || r.left > W + m || r.bottom < -m || r.top > H + m) p.style.visibility = 'hidden';
   }
@@ -1374,18 +1423,43 @@ function onePush(id) {
       lift: f0.lift + (f1.lift - f0.lift) * u,
     });
   };
+  // 2026-12-07 performance pass (phone push dropped frames at layer 4): the destination used to be built
+  // (100+ cutouts) and culled (a layout read per cutout) at the moment it appeared, mid-dive. Now it's built,
+  // invisible, before the move starts, and culled for the camera as it will be at that moment; at the moment
+  // itself only the entrances start and the fade begins.
+  const uShow = ONE_FADE; // timeline time → u: power2.inOut at dur * ONE_FADE
+  const uAt = gsap.parseEase('power2.inOut')(uShow);
+  const prebuild = () => {
+    ghostShow(id, 1, { x: 0, y: 0 }, { noEnter: true });
+    ghost.style.zIndex = 2;
+    // cull as the camera will see it when the destination appears (zooming in only pushes things outward,
+    // so whatever is off-screen then stays off-screen); then put the camera back at the start
+    shown = true;
+    apply(uAt);
+    render();
+    cullIn(ghostInner);
+    shown = false;
+    apply(0);
+    render();
+  };
   const show = () => {
     // the destination, already at its final look, held over the planet by the overlap layer's scale
     const enterAt = performance.now();
     enterClock[id] = enterAt;
-    ghostShow(id, 1, { x: 0, y: 0 }, { enterAt, extrasEnter: true });
     shown = true;
     apply(prog.u);
-    cullIn(ghostInner);
-    ghost.style.zIndex = 2;
+    if (!reducedMotion()) {
+      for (const p of ghostInner.querySelectorAll('.paper')) {
+        if (!p._enter) continue;
+        enterPiece(p, p._enter, 0);
+        delete p._enter;
+      }
+    }
   };
   const prog = { u: 0 };
-  return new Promise((resolve) => {
+  prebuild();
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    // two frames: the hidden destination is laid out and drawn before the planet starts to move
     const done = () => {
       journey = null;
       panning = false;
@@ -1393,6 +1467,7 @@ function onePush(id) {
       setLight(false);
       resolve(true);
     };
+    if (!visible) { ghostClear(); return done(); } // hidden again in those two frames
     const tl = gsap.timeline({ onComplete: () => {
       swapUnderGhost(id, 0, 0);
       ghostClear();
@@ -1412,7 +1487,7 @@ function onePush(id) {
       },
     }, dur * ONE_FADE);
     journey = tl;
-  });
+  })));
 }
 
 function stopJourney() {
@@ -1531,8 +1606,10 @@ export async function showScene(id) {
     gsap.to(sceneEl, { autoAlpha: 1, duration: 0.7, ease: 'sine.out' });
     // (2026-12-05 late: drift 2 → 1.2 s, hold 0.7 → 0.3 s — the planet stayed too long;
     //  2026-12-06: still waited too long before moving: fade 0.9 → 0.7 s, drift 1.2 → 0.7 s, hold 0.3 → 0.1 s)
+    const ready = picturesReady(); // decoding runs while the planet fades up
     await gsap.to(cam, { z: 0, duration: 0.7, ease: 'power2.out' });
     await new Promise((r) => setTimeout(r, 100)); // the planet is the wide shot: a beat, then in
+    await ready; // usually done already (the weather's set started decoding while it was browsed)
   }
   if (!visible) return false; // hidden again meanwhile (e.g. "Start over")
   const arrived = await goTo(id);

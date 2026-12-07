@@ -49,8 +49,11 @@ export function render() {
       p.el.style.visibility = 'hidden';
       continue;
     }
-    p.el.style.visibility = '';
     const op = seen * mainAlpha;
+    // faded right out during a cross-fade (2026-12-07 performance pass): hidden, not just transparent, so the
+    // graphics card stops drawing it (the planet blown up many times over, at the end of the phone push).
+    // Its transform still follows the camera below: the overlap layer copies it.
+    p.el.style.visibility = op <= 0.001 ? 'hidden' : '';
     p.el.style.opacity = op < 1 ? op : '';
     const s = p.D / gap;
     // k: a plane that already shows a closer look (a "view" scene) drifts by as much as it's enlarged

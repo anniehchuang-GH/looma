@@ -45,7 +45,10 @@ import { reducedMotion } from './motion.js';
 const HOLD = 0.65;      // s: press and hold to send
 const SWIPE = 48;       // px up to send
 const SIDE = 36;        // px sideways to look at the next answer
-const TEACH = 2;        // the "Swipe up to choose" hint shows until this many sends
+const TEACH = 2;
+// Following the finger up (swipe to send): 1 : 1 for the first LIFT px, then a little give, never past LIFT_MAX.
+const LIFT_START = 3, LIFT = 40, LIFT_MAX = 64;
+export const lift = (dy) => -Math.min(LIFT_MAX, -dy <= LIFT ? -dy : LIFT + (-dy - LIFT) * 0.35);        // the "Swipe up to choose" hint shows until this many sends
 
 const touch = () => matchMedia('(hover: none), (pointer: coarse)').matches;
 const rowMode = () => !touch(); // a mouse: the answers in one row (2026-12-07)
@@ -358,16 +361,20 @@ function wire() {
   btn.addEventListener('click', (e) => { if (e.detail === 0) tapped(); });
 
   let g = null; // the gesture now going on
+  // looked up once, not on every move (2026-12-07 performance pass)
+  const fillEl = btn.querySelector('.story-fill');
+  const labelEl = btn.querySelector('.story-label');
+  const pickEl = layer.querySelector('.story-pick');
+  const textEls = layer.querySelectorAll('.story-text, .story-kicker, .story-care');
   btn.addEventListener('pointerdown', (e) => {
     if (sending || e.button > 0) return;
     btn.setPointerCapture(e.pointerId);
-    g = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
+    g = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, lifting: false };
     const c = opts.choices[index];
     if (c.disabled) return;
     // press and hold: a line fills under the answer, then it's sent
-    const fill = btn.querySelector('.story-fill');
     holdTween?.kill();
-    holdTween = window.gsap.fromTo(fill, { scaleX: 0, opacity: 1 }, {
+    holdTween = window.gsap.fromTo(fillEl, { scaleX: 0, opacity: 1 }, {
       scaleX: 1, duration: HOLD, ease: 'none', delay: 0.18,
       onComplete: () => { if (g && !g.moved) { g = null; send(); } },
     });
@@ -378,31 +385,34 @@ function wire() {
     if (!g.moved && Math.hypot(dx, dy) > 10) {
       g.moved = true;
       holdTween?.kill();
-      window.gsap.to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.15 });
+      window.gsap.to(fillEl, { opacity: 0, duration: 0.15 });
     }
-    if (!g.moved) return;
-    // follow the finger a little while it decides (only up, and only for the answer itself)
-    if (!reducedMotion() && Math.abs(dy) > Math.abs(dx) && dy < 0) {
-      layer.querySelector('.story-pick')?.classList.add('sending');
-      window.gsap.set(btn.querySelector('.story-label'), { y: Math.max(dy * 0.5, -40) });
-      window.gsap.set(layer.querySelectorAll('.story-text, .story-kicker, .story-care'), { opacity: Math.max(0.25, 1 + dy / 160) });
-    }
+    // follow the finger as soon as it heads up (2026-12-07 phone test: it used to wait for 10 px and then
+    // move half as far as the finger, so it felt late): 1 : 1 up to LIFT px, then a little give
+    if (reducedMotion() || !(dy < -LIFT_START && -dy > Math.abs(dx))) return;
+    if (!g.lifting) { g.lifting = true; pickEl?.classList.add('sending'); }
+    window.gsap.set(labelEl, { y: lift(dy) });
+    window.gsap.set(textEls, { opacity: Math.max(0.25, 1 + dy / 160) });
   });
   const end = (e) => {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    const wasMoved = g.moved;
+    const wasMoved = g.moved, wasLifting = g.lifting;
     g = null;
     holdTween?.kill();
-    const label = btn.querySelector('.story-label');
     if (!wasMoved) {
-      window.gsap.to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.15 });
+      window.gsap.to(fillEl, { opacity: 0, duration: 0.15 });
+      if (wasLifting) { // a few px of lift on a tap: back in place
+        window.gsap.set(labelEl, { y: 0 });
+        window.gsap.set(textEls, { opacity: 1 });
+        pickEl?.classList.remove('sending');
+      }
       return tapped();
     }
     if (-dy > SWIPE && Math.abs(dy) > Math.abs(dx) * 1.2) return send();
-    window.gsap.to(label, { y: 0, duration: 0.25, ease: 'power2.out' });
-    window.gsap.to(layer.querySelectorAll('.story-text, .story-kicker, .story-care'), { opacity: 1, duration: 0.25 });
-    layer.querySelector('.story-pick')?.classList.remove('sending');
+    window.gsap.to(labelEl, { y: 0, duration: 0.25, ease: 'power2.out' });
+    window.gsap.to(textEls, { opacity: 1, duration: 0.25 });
+    pickEl?.classList.remove('sending');
     if (Math.abs(dx) > SIDE && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
   };
   btn.addEventListener('pointerup', end);
@@ -410,8 +420,10 @@ function wire() {
     if (!g || e.pointerId !== g.id) return;
     g = null;
     holdTween?.kill();
-    window.gsap.to(btn.querySelector('.story-label'), { y: 0, duration: 0.2 });
-    window.gsap.to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.15 });
+    window.gsap.to(labelEl, { y: 0, duration: 0.2 });
+    window.gsap.to(fillEl, { opacity: 0, duration: 0.15 });
+    window.gsap.to(textEls, { opacity: 1, duration: 0.2 });
+    pickEl?.classList.remove('sending');
   });
 }
 

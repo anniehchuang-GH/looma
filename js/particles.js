@@ -1142,12 +1142,13 @@ function frame(t) {
   if (!(frameNo++ % 10)) cardBox = document.querySelector('.card')?.getBoundingClientRect() ?? null;
   back.ctx.clearRect(0, 0, W, H);
   front.ctx.clearRect(0, 0, W, H);
+  drawFading(dt); // the weather going away, under the new one (setEffect)
   current?.draw(dt, back.ctx, front.ctx);
   raf = requestAnimationFrame(frame);
 }
 
 function start() {
-  if (raf || !current) return;
+  if (raf || (!current && !fading)) return;
   last = performance.now();
   raf = requestAnimationFrame(frame);
 }
@@ -1157,24 +1158,82 @@ function stop() {
   raf = 0;
 }
 
-// Switch weather with a soft cross-fade of both canvases.
+// Switch weather with a real cross-fade (2026-12-07). The old way faded both canvases out, swapped and faded
+// in, so for about half a second the plain sky colour behind them showed: a flat blue flash between two
+// weathers. A still picture of the old weather was tried next and dropped the same evening (designer: the
+// frozen rain read as the page stuttering). Now both weathers keep moving: the old one goes on drawing into a
+// second pair of canvases just behind the main ones (`fading`) while the new one fades in over it, so the two
+// melt into each other. Both draw only for the length of the fade (the weather changes while choosing it,
+// when the world is hidden, so nothing at layer 4 — fire light, rain on the ground — is in play).
+const under = (src) => {
+  const c = document.createElement('canvas');
+  c.className = src.c.className + ' fx-under';
+  c.removeAttribute('id');
+  c.setAttribute('aria-hidden', 'true');
+  c.style.display = 'none';
+  src.c.before(c);
+  return { c, ctx: c.getContext('2d') };
+};
+const backU = under(back), frontU = under(front);
+const FADE = 0.8; // s
+let fading = null; // { fx, made } — the weather going away, drawn under the new one
+function sizeUnder(fx) {
+  const dpr = Math.min(window.devicePixelRatio || 1, isSmall() ? 1.5 : 2);
+  for (const L of [backU, frontU]) {
+    const r = L === backU && fx?.lightBack ? 1 : dpr;
+    L.c.width = Math.round(W * r); L.c.height = Math.round(H * r);
+    L.ctx.setTransform(r, 0, 0, r, 0, 0);
+    L.c.style.opacity = '';
+    L.c.style.display = '';
+  }
+}
+function endFade() {
+  if (!fading) return;
+  fading.made.forEach(release); // its clouds
+  fading = null;
+  for (const L of [backU, frontU]) { L.c.style.display = 'none'; L.c.width = L.c.height = 0; }
+}
+function drawFading(dt) {
+  if (!fading) return;
+  backU.ctx.clearRect(0, 0, W, H);
+  frontU.ctx.clearRect(0, 0, W, H);
+  fading.fx.draw(dt, backU.ctx, frontU.ctx);
+}
+
 export function setEffect(name, opts = {}) {
   const gsap = window.gsap;
-  const canvases = [back.c, front.c];
   const next = effects[name];
-  const swap = () => {
-    const old = made;
-    made = [];
-    current = next ? next(opts) : null;
-    old.forEach(release); // the previous weather's clouds, now that nothing draws them
-    resize(); // the new effect may use a different back-canvas resolution
-    if (current) start();
-    else { stop(); back.ctx.clearRect(0, 0, W, H); front.ctx.clearRect(0, 0, W, H); }
-    gsap.to(canvases, { opacity: 1, duration: calm() ? 0 : 0.6 });
-  };
-  gsap.killTweensOf(canvases);
-  if (!current) { canvases.forEach((c) => (c.style.opacity = 0)); swap(); return; }
-  gsap.to(canvases, { opacity: 0, duration: calm() ? 0 : 0.4, onComplete: swap });
+  const quick = calm() || !current;
+  // switching again mid-fade: whichever of the two shows more stays as the one going away
+  const shown = +getComputedStyle(back.c).opacity;
+  gsap.killTweensOf([back.c, front.c, backU.c, frontU.c]);
+  if (!quick && (!fading || shown >= 0.5)) {
+    endFade();
+    fading = { fx: current, made };
+    sizeUnder(current);
+    frontU.c.style.mixBlendMode = front.c.style.mixBlendMode; // its blend (sun: screen) goes with it
+  } else if (!quick) {
+    made.forEach(release); // the barely-shown one just goes; the older one keeps fading out underneath
+  } else {
+    endFade();
+    made.forEach(release);
+  }
+  made = [];
+  front.c.style.mixBlendMode = opts.blend ?? 'normal';
+  current = next ? next(opts) : null;
+  resize(); // the new effect may use a different back-canvas resolution
+  back.ctx.clearRect(0, 0, W, H);
+  front.ctx.clearRect(0, 0, W, H);
+  if (current || fading) start();
+  else stop();
+  if (calm()) { gsap.set([back.c, front.c], { opacity: 1 }); return; }
+  if (!fading) { gsap.fromTo([back.c, front.c], { opacity: 0 }, { opacity: 1, duration: FADE * 0.75 }); return; }
+  // the new weather fades in over the old one, which keeps moving underneath until it's covered
+  gsap.fromTo([back.c, front.c], { opacity: 0 }, { opacity: 1, duration: FADE, ease: 'sine.inOut', onComplete: endFade });
+  // the old near layer (drops, flares) fades out as the new one comes in: they're light, not a full sky
+  gsap.to(frontU.c, { opacity: 0, duration: FADE, ease: 'sine.inOut' });
+  // no new weather (back to before choosing): the old sky fades away to the dawn behind
+  if (!current) gsap.to(backU.c, { opacity: 0, duration: FADE, ease: 'sine.inOut' });
 }
 
 addEventListener('resize', resize);
