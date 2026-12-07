@@ -1,0 +1,1718 @@
+[
+ {
+  "folder": "rainy",
+  "name": "mailbox_post_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   348,
+   500
+  ],
+  "web": [
+   348,
+   500
+  ]
+ },
+ {
+  "folder": "rainy",
+  "name": "mailbox_wall_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   420,
+   382
+  ],
+  "web": [
+   420,
+   382
+  ]
+ },
+ {
+  "folder": "rainy",
+  "name": "pillow_round_yellow_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   414,
+   402
+  ],
+  "web": [
+   414,
+   402
+  ]
+ },
+ {
+  "folder": "rainy",
+  "name": "pillow_square_pink_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   416,
+   402
+  ],
+  "web": [
+   416,
+   402
+  ]
+ },
+ {
+  "folder": "rainy",
+  "name": "pillow_leaf_lilac_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   330,
+   420
+  ],
+  "web": [
+   330,
+   420
+  ]
+ },
+ {
+  "folder": "rainy",
+  "name": "pillow_bolster_yellow_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   410,
+   172
+  ],
+  "web": [
+   410,
+   172
+  ]
+ },
+ {
+  "folder": "twigs",
+  "name": "twig_straight_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   712,
+   98
+  ],
+  "web": [
+   712,
+   98
+  ]
+ },
+ {
+  "folder": "twigs",
+  "name": "twig_fork_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   638,
+   236
+  ],
+  "web": [
+   638,
+   236
+  ]
+ },
+ {
+  "folder": "twigs",
+  "name": "twig_leaf_under_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   674,
+   244
+  ],
+  "web": [
+   674,
+   244
+  ]
+ },
+ {
+  "folder": "twigs",
+  "name": "twig_leaf_top_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   706,
+   232
+  ],
+  "web": [
+   706,
+   232
+  ]
+ },
+ {
+  "folder": "twigs",
+  "name": "twig_curved_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   662,
+   162
+  ],
+  "web": [
+   662,
+   162
+  ]
+ },
+ {
+  "folder": "twigs",
+  "name": "twig_knot_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   604,
+   162
+  ],
+  "web": [
+   604,
+   162
+  ]
+ },
+ {
+  "folder": "twigs",
+  "name": "twigs_crossed_x2",
+  "sheet": "mailbox_pillows_twigs (2\u00d7 upscale)",
+  "png": [
+   542,
+   240
+  ],
+  "web": [
+   542,
+   240
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_handle",
+  "sheet": "baskets",
+  "png": [
+   309,
+   503
+  ],
+  "web": [
+   309,
+   503
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_tray",
+  "sheet": "baskets",
+  "png": [
+   503,
+   184
+  ],
+  "web": [
+   503,
+   184
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_square_grey",
+  "sheet": "baskets",
+  "png": [
+   277,
+   190
+  ],
+  "web": [
+   277,
+   190
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_cloth",
+  "sheet": "baskets",
+  "png": [
+   344,
+   210
+  ],
+  "web": [
+   344,
+   210
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_bowl_grey",
+  "sheet": "baskets",
+  "png": [
+   280,
+   253
+  ],
+  "web": [
+   280,
+   253
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_bamboo_small",
+  "sheet": "baskets",
+  "png": [
+   148,
+   161
+  ],
+  "web": [
+   148,
+   161
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "daisy",
+  "sheet": "flowers",
+  "png": [
+   169,
+   462
+  ],
+  "web": [
+   169,
+   462
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "clover",
+  "sheet": "flowers",
+  "png": [
+   213,
+   458
+  ],
+  "web": [
+   213,
+   458
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "bellflower",
+  "sheet": "flowers",
+  "png": [
+   185,
+   474
+  ],
+  "web": [
+   185,
+   474
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "buttercup",
+  "sheet": "flowers",
+  "png": [
+   155,
+   452
+  ],
+  "web": [
+   155,
+   452
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "forgetmenot",
+  "sheet": "flowers",
+  "png": [
+   204,
+   444
+  ],
+  "web": [
+   204,
+   444
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "yarrow",
+  "sheet": "flowers",
+  "png": [
+   243,
+   455
+  ],
+  "web": [
+   243,
+   455
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "grass_stalk",
+  "sheet": "flowers",
+  "png": [
+   86,
+   459
+  ],
+  "web": [
+   86,
+   459
+  ]
+ },
+ {
+  "folder": "flowers",
+  "name": "sage_sprig",
+  "sheet": "flowers",
+  "png": [
+   200,
+   384
+  ],
+  "web": [
+   200,
+   384
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "mushroom_cream",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   145,
+   319
+  ],
+  "web": [
+   145,
+   319
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "mushroom_terracotta",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   236,
+   282
+  ],
+  "web": [
+   236,
+   282
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "mushroom_pair",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   142,
+   270
+  ],
+  "web": [
+   142,
+   270
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "bush_olive_wide",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   378,
+   133
+  ],
+  "web": [
+   378,
+   133
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "grass_clump_blue",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   299,
+   153
+  ],
+  "web": [
+   299,
+   153
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "mushroom_tiny_rose",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   82,
+   154
+  ],
+  "web": [
+   82,
+   154
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "bush_bluegreen",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   330,
+   120
+  ],
+  "web": [
+   330,
+   120
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "bush_moss",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   368,
+   131
+  ],
+  "web": [
+   368,
+   131
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "bush_olive_round",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   286,
+   143
+  ],
+  "web": [
+   286,
+   143
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "grass_clump_wide",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   357,
+   142
+  ],
+  "web": [
+   357,
+   142
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "stone_round",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   159,
+   116
+  ],
+  "web": [
+   159,
+   116
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "stone_flat",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   186,
+   98
+  ],
+  "web": [
+   186,
+   98
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "stone_pair",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   166,
+   90
+  ],
+  "web": [
+   166,
+   90
+  ]
+ },
+ {
+  "folder": "ground",
+  "name": "stone_tall",
+  "sheet": "mushrooms_bushes_stones",
+  "png": [
+   104,
+   171
+  ],
+  "web": [
+   104,
+   171
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "stump_a",
+  "sheet": "furniture",
+  "png": [
+   252,
+   167
+  ],
+  "web": [
+   252,
+   167
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "stump_b",
+  "sheet": "furniture",
+  "png": [
+   232,
+   178
+  ],
+  "web": [
+   232,
+   178
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "stump_c",
+  "sheet": "furniture",
+  "png": [
+   230,
+   179
+  ],
+  "web": [
+   230,
+   179
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "stone_slab",
+  "sheet": "furniture",
+  "png": [
+   339,
+   138
+  ],
+  "web": [
+   339,
+   138
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "crate",
+  "sheet": "furniture",
+  "png": [
+   232,
+   173
+  ],
+  "web": [
+   232,
+   173
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "log_side",
+  "sheet": "furniture",
+  "png": [
+   275,
+   105
+  ],
+  "web": [
+   275,
+   105
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "log_angled",
+  "sheet": "furniture",
+  "png": [
+   253,
+   150
+  ],
+  "web": [
+   253,
+   150
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "stump_small",
+  "sheet": "furniture",
+  "png": [
+   139,
+   138
+  ],
+  "web": [
+   139,
+   138
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "stool_legs",
+  "sheet": "furniture",
+  "png": [
+   147,
+   139
+  ],
+  "web": [
+   147,
+   139
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "stone_seat",
+  "sheet": "furniture",
+  "png": [
+   197,
+   116
+  ],
+  "web": [
+   197,
+   116
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "rug_green_x2",
+  "sheet": "furniture (2\u00d7 upscale)",
+  "png": [
+   542,
+   226
+  ],
+  "web": [
+   542,
+   226
+  ]
+ },
+ {
+  "folder": "furniture",
+  "name": "tray",
+  "sheet": "furniture",
+  "png": [
+   234,
+   90
+  ],
+  "web": [
+   234,
+   90
+  ]
+ },
+ {
+  "folder": "smalltalk",
+  "name": "stump_with_log",
+  "sheet": "stump_cups_leafprops",
+  "png": [
+   593,
+   249
+  ],
+  "web": [
+   593,
+   249
+  ]
+ },
+ {
+  "folder": "smalltalk",
+  "name": "teacup_saucer_a",
+  "sheet": "stump_cups_leafprops",
+  "png": [
+   187,
+   212
+  ],
+  "web": [
+   187,
+   212
+  ]
+ },
+ {
+  "folder": "smalltalk",
+  "name": "mug_blue_a",
+  "sheet": "stump_cups_leafprops",
+  "png": [
+   178,
+   228
+  ],
+  "web": [
+   178,
+   228
+  ]
+ },
+ {
+  "folder": "smalltalk",
+  "name": "teacup_saucer_b",
+  "sheet": "stump_cups_leafprops",
+  "png": [
+   190,
+   214
+  ],
+  "web": [
+   190,
+   214
+  ]
+ },
+ {
+  "folder": "smalltalk",
+  "name": "mug_blue_b",
+  "sheet": "stump_cups_leafprops",
+  "png": [
+   180,
+   228
+  ],
+  "web": [
+   180,
+   228
+  ]
+ },
+ {
+  "folder": "smalltalk",
+  "name": "leaf_blanket",
+  "sheet": "stump_cups_leafprops",
+  "png": [
+   309,
+   319
+  ],
+  "web": [
+   309,
+   319
+  ]
+ },
+ {
+  "folder": "smalltalk",
+  "name": "leaf_umbrella",
+  "sheet": "stump_cups_leafprops",
+  "png": [
+   359,
+   313
+  ],
+  "web": [
+   359,
+   313
+  ]
+ },
+ {
+  "folder": "campfire_old",
+  "name": "base_stones_x2",
+  "sheet": "campfire_leaves_old (2\u00d7 upscale)",
+  "png": [
+   494,
+   288
+  ],
+  "web": [
+   494,
+   288
+  ]
+ },
+ {
+  "folder": "campfire_old",
+  "name": "flame_1",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   136,
+   164
+  ],
+  "web": [
+   136,
+   164
+  ]
+ },
+ {
+  "folder": "campfire_old",
+  "name": "flame_2",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   138,
+   191
+  ],
+  "web": [
+   138,
+   191
+  ]
+ },
+ {
+  "folder": "campfire_old",
+  "name": "flame_3",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   137,
+   175
+  ],
+  "web": [
+   137,
+   175
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "oak_gold",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   119,
+   182
+  ],
+  "web": [
+   119,
+   182
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "round_rust",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   126,
+   155
+  ],
+  "web": [
+   126,
+   155
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "long_sage",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   107,
+   171
+  ],
+  "web": [
+   107,
+   171
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "pile_small",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   127,
+   94
+  ],
+  "web": [
+   127,
+   94
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "pile_medium",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   171,
+   128
+  ],
+  "web": [
+   171,
+   128
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "pile_large",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   231,
+   175
+  ],
+  "web": [
+   231,
+   175
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "curl_gold",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   143,
+   130
+  ],
+  "web": [
+   143,
+   130
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "curl_sage",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   123,
+   140
+  ],
+  "web": [
+   123,
+   140
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "curl_pink",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   157,
+   129
+  ],
+  "web": [
+   157,
+   129
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "scatter",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   335,
+   144
+  ],
+  "web": [
+   335,
+   144
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "tiny_pink",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   34,
+   42
+  ],
+  "web": [
+   34,
+   42
+  ]
+ },
+ {
+  "folder": "leaves_old",
+  "name": "basket_tiny",
+  "sheet": "campfire_leaves_old",
+  "png": [
+   70,
+   75
+  ],
+  "web": [
+   70,
+   75
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "fire_amber",
+  "sheet": "campfire_new",
+  "png": [
+   930,
+   1100
+  ],
+  "web": [
+   465,
+   550
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "fire_gold",
+  "sheet": "campfire_new",
+  "png": [
+   932,
+   1123
+  ],
+  "web": [
+   466,
+   562
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "fire_rose",
+  "sheet": "campfire_new",
+  "png": [
+   929,
+   1088
+  ],
+  "web": [
+   464,
+   544
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "fire_small_pale",
+  "sheet": "campfire_new",
+  "png": [
+   817,
+   806
+  ],
+  "web": [
+   408,
+   403
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "fire_grey_out",
+  "sheet": "campfire_new",
+  "png": [
+   779,
+   811
+  ],
+  "web": [
+   390,
+   406
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "twig_leaf",
+  "sheet": "campfire_new",
+  "png": [
+   965,
+   351
+  ],
+  "web": [
+   482,
+   176
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "twig_plain",
+  "sheet": "campfire_new",
+  "png": [
+   1078,
+   242
+  ],
+  "web": [
+   539,
+   121
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "twig_pile",
+  "sheet": "campfire_new",
+  "png": [
+   1031,
+   452
+  ],
+  "web": [
+   516,
+   226
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "dried_flower_hanging",
+  "sheet": "home_items",
+  "png": [
+   429,
+   849
+  ],
+  "web": [
+   214,
+   424
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "wreath",
+  "sheet": "home_items",
+  "png": [
+   819,
+   795
+  ],
+  "web": [
+   410,
+   398
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "dried_bouquet",
+  "sheet": "home_items",
+  "png": [
+   522,
+   893
+  ],
+  "web": [
+   261,
+   446
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "lantern_off",
+  "sheet": "home_items",
+  "png": [
+   452,
+   876
+  ],
+  "web": [
+   226,
+   438
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "lantern_on",
+  "sheet": "home_items",
+  "png": [
+   453,
+   878
+  ],
+  "web": [
+   226,
+   439
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "mug_cream",
+  "sheet": "home_items",
+  "png": [
+   580,
+   758
+  ],
+  "web": [
+   290,
+   379
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "teacup_sage",
+  "sheet": "home_items",
+  "png": [
+   628,
+   628
+  ],
+  "web": [
+   314,
+   314
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "glass_water",
+  "sheet": "home_items",
+  "png": [
+   366,
+   496
+  ],
+  "web": [
+   183,
+   248
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "blanket_folded",
+  "sheet": "home_items",
+  "png": [
+   802,
+   531
+  ],
+  "web": [
+   401,
+   266
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "shawl",
+  "sheet": "home_items",
+  "png": [
+   805,
+   745
+  ],
+  "web": [
+   402,
+   372
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "sprout_pot",
+  "sheet": "home_items",
+  "png": [
+   383,
+   686
+  ],
+  "web": [
+   192,
+   343
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "record_box",
+  "sheet": "home_items",
+  "png": [
+   634,
+   700
+  ],
+  "web": [
+   317,
+   350
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "pillow_sage",
+  "sheet": "home_items",
+  "png": [
+   633,
+   609
+  ],
+  "web": [
+   316,
+   304
+  ]
+ },
+ {
+  "folder": "home",
+  "name": "pillow_peach",
+  "sheet": "home_items",
+  "png": [
+   633,
+   611
+  ],
+  "web": [
+   316,
+   306
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "oak_rose",
+  "sheet": "leaves",
+  "png": [
+   495,
+   569
+  ],
+  "web": [
+   248,
+   284
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "round_sage",
+  "sheet": "leaves",
+  "png": [
+   450,
+   510
+  ],
+  "web": [
+   225,
+   255
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "long_tan",
+  "sheet": "leaves",
+  "png": [
+   934,
+   634
+  ],
+  "web": [
+   467,
+   317
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "curled_amber",
+  "sheet": "leaves",
+  "png": [
+   570,
+   453
+  ],
+  "web": [
+   285,
+   226
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "folded_sage",
+  "sheet": "leaves",
+  "png": [
+   545,
+   581
+  ],
+  "web": [
+   272,
+   290
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "bitten_amber",
+  "sheet": "leaves",
+  "png": [
+   414,
+   621
+  ],
+  "web": [
+   207,
+   310
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "plain_tan",
+  "sheet": "leaves",
+  "png": [
+   410,
+   625
+  ],
+  "web": [
+   205,
+   312
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "curl_rose",
+  "sheet": "leaves",
+  "png": [
+   518,
+   485
+  ],
+  "web": [
+   259,
+   242
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "big_gold",
+  "sheet": "leaves",
+  "png": [
+   656,
+   1094
+  ],
+  "web": [
+   328,
+   547
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "oak_big_gold",
+  "sheet": "leaves",
+  "png": [
+   754,
+   1399
+  ],
+  "web": [
+   377,
+   700
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "pile_low",
+  "sheet": "leaves",
+  "png": [
+   890,
+   400
+  ],
+  "web": [
+   445,
+   200
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "pile_tall",
+  "sheet": "leaves",
+  "png": [
+   874,
+   553
+  ],
+  "web": [
+   437,
+   276
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "bed",
+  "sheet": "leaves",
+  "png": [
+   1725,
+   558
+  ],
+  "web": [
+   862,
+   279
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "twist_amber",
+  "sheet": "leaves",
+  "png": [
+   339,
+   872
+  ],
+  "web": [
+   170,
+   436
+  ]
+ },
+ {
+  "folder": "leaves",
+  "name": "twist_sage",
+  "sheet": "leaves",
+  "png": [
+   305,
+   872
+  ],
+  "web": [
+   152,
+   436
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "moon_crescent",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   103,
+   502
+  ],
+  "web": [
+   103,
+   502
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "moon_half",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   82,
+   506
+  ],
+  "web": [
+   82,
+   506
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "moon_full",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   149,
+   505
+  ],
+  "web": [
+   149,
+   505
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star_peach_small",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   67,
+   293
+  ],
+  "web": [
+   67,
+   293
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star4_gold",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   115,
+   420
+  ],
+  "web": [
+   115,
+   420
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star_lilac_big",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   145,
+   558
+  ],
+  "web": [
+   145,
+   558
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star4_cream_small",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   77,
+   367
+  ],
+  "web": [
+   77,
+   367
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star_peach",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   104,
+   474
+  ],
+  "web": [
+   104,
+   474
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star_gold_big",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   135,
+   402
+  ],
+  "web": [
+   135,
+   402
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star4_cream",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   115,
+   520
+  ],
+  "web": [
+   115,
+   520
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star_lilac_small",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   77,
+   398
+  ],
+  "web": [
+   77,
+   398
+  ]
+ },
+ {
+  "folder": "hanging",
+  "name": "star_garland",
+  "sheet": "hanging_moon_stars",
+  "png": [
+   461,
+   300
+  ],
+  "web": [
+   461,
+   300
+  ]
+ },
+ {
+  "folder": "clouds",
+  "name": "cloud_large",
+  "sheet": "cloud_large",
+  "png": [
+   2042,
+   4113
+  ],
+  "web": [
+   1021,
+   2056
+  ]
+ },
+ {
+  "folder": "clouds",
+  "name": "cloud_medium",
+  "sheet": "cloud_medium",
+  "png": [
+   1320,
+   4099
+  ],
+  "web": [
+   660,
+   2050
+  ]
+ },
+ {
+  "folder": "clouds",
+  "name": "cloud_long",
+  "sheet": "cloud_long",
+  "png": [
+   1860,
+   3677
+  ],
+  "web": [
+   930,
+   1838
+  ]
+ },
+ {
+  "folder": "clouds",
+  "name": "cloud_small",
+  "sheet": "cloud_small",
+  "png": [
+   707,
+   3671
+  ],
+  "web": [
+   354,
+   1836
+  ]
+ },
+ {
+  "folder": "campfire",
+  "name": "embers",
+  "sheet": "campfire_new",
+  "png": [
+   706,
+   720
+  ],
+  "web": [
+   353,
+   360
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_a_back",
+  "sheet": "basket_a",
+  "png": [
+   1082,
+   1757
+  ],
+  "web": [
+   433,
+   703
+  ]
+ },
+ {
+  "folder": "baskets",
+  "name": "basket_a_front",
+  "sheet": "basket_a",
+  "png": [
+   1082,
+   1757
+  ],
+  "web": [
+   433,
+   703
+  ]
+ }
+]

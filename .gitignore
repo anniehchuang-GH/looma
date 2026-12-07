@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Working folders (not part of the site)
+_backup/
+_incoming/
+_progress/
+_to_delete/
+*.tgz
+
+# Local test pages
+test-*.html
+
+# Full-size creature art (the site loads assets/creature/web/)
+assets/creature/*.png

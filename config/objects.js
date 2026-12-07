@@ -1,0 +1,184 @@
+// The tappable objects on the main scene, per weather (decision log, "主畫面：可互動的物件").
+// Tapping one IS part of the check-in: what someone reaches for says what they need.
+// Each object gives one thing at a time. ALL COPY IS TEMP — to be rewritten by the designer.
+//
+//   id        – unique within its weather
+//   kind      – 'flower' | 'mushroom' | 'twig' | 'mailbox' | 'pillow'
+//               (the basket isn't tappable any more: it just shows what was gathered, 2026-12-07)
+//   label     – the button's accessible name (literal, principle 4)
+//   intent    – which "What's on your mind?" intent makes this object sparkle first
+//               ('farewell' | 'errand'; see config/intents.js). Others still work, they just appear a beat later.
+//   tap       – 'card' (opens the question card) | 'toss' (no card: one tap and it's done — the twigs)
+//   question  – the one question the card asks
+//   care      – optional line shown above the question (the pillow's few words of care)
+//   answers   – each points to candidate task ids (config/tasks.js); the first one that's free and
+//               allowed (tag, not already picked by another object) is offered.
+//               `rest: true` instead of tasks = the creature rests (pillow).
+//               `none: true` = nothing today: a short line, nothing is picked (Cloudy's mushrooms).
+//   done      – what happens in the scene when it's finished (shown as a line until the scene can show it)
+//   inOrder   – `done` is a list said in order, one per item already in the basket (flowers, mushrooms)
+//   small     – smaller sparkle (twigs)
+//   pick      – once finished it's picked and tossed into the basket (the flowers)
+//   restLine  – the pillow: the line when it rests
+//   noneLine  – the line for a `none` answer
+//
+// A question or line can be a list of wordings (2026-12-07): js/lines.js picks one, never twice in a row; with
+// `inOrder` the basket lines go in order instead. Never "The creature …" as a subject: just the action.
+// A little gentle humour lives in the world's reactions (fire, basket); care and rest lines stay sincere.
+//
+// Short questions, short answers (designer, 2026-12-07). Which objects each weather has says how much the day
+// holds: Foggy the fewest (rest, or one tiny thing), Stormy an outlet for the energy, Cloudy the small chores.
+
+const flower = (n) => ({
+  id: `flower${n}`,
+  kind: 'flower',
+  label: `Flower ${n}`,
+  intent: 'farewell',
+  tap: 'card',
+  question: ['Where to?', 'Anywhere calling your name?', 'Where would you wander?'],
+  answers: [
+    { id: 'coffee', label: 'Coffee', tasks: ['m_cafe'] },
+    { id: 'spot', label: 'A favorite spot', tasks: ['m_last_place'] },
+    { id: 'meet', label: 'Meet someone', tasks: ['m_meet_someone', 'b_coworkers'] },
+  ],
+  done: ['Into the basket it goes.', 'One more. The first one seems pleased.', 'Three! Basically a bouquet.'],
+  inOrder: true,
+  pick: true, // finished: picked and tossed into the basket (js/stage.js tossToBasket), then shown inside it
+});
+
+const TWIG = ['A few sparks. The fire stays warm.', 'Crackle. The fire says thanks.', 'Gone like a breadstick.'];
+const twig = (n, more = []) => ({
+  id: `twig${n}`,
+  kind: 'twig',
+  label: `Twig ${n}`,
+  tap: 'toss',
+  small: true,
+  done: [...TWIG, ...more], // `more`: a line just for that weather
+});
+
+// The mailbox: errands (Rainy, Cloudy); on a Stormy day, somewhere to put the energy.
+const mailbox = (done) => ({
+  id: 'mailbox',
+  kind: 'mailbox',
+  label: 'Little mailbox',
+  intent: 'errand',
+  tap: 'card',
+  question: "What's in the mailbox?",
+  answers: [
+    { id: 'address', label: 'Address change', tasks: ['m_usps'] },
+    { id: 'lease', label: 'The lease', tasks: ['m_landlord'] },
+    { id: 'keys', label: 'The keys', tasks: ['m_keys'] },
+  ],
+  done,
+});
+
+// The pillow: rest, or hear from someone (Foggy: one tiny thing instead).
+const pillow = ({ care, question = 'What would feel good?', answers, done, restLine }) => ({
+  id: 'pillow',
+  kind: 'pillow',
+  label: 'Pillow',
+  tap: 'card',
+  care,
+  question,
+  answers,
+  done,
+  restLine,
+});
+const REST = { id: 'rest', label: 'Rest', rest: true };
+const HEAR = { id: 'hear', label: 'Hear from someone', tasks: ['m_hear_someone', 'm_far_friend', 'm_family_update'] };
+
+// Cloudy's mushrooms: three clumps by the roots, each a button (config/scenes.js, treeMushrooms).
+const mushroom = (n, label) => ({
+  id: `mush${n}`,
+  kind: 'mushroom',
+  label,
+  intent: 'errand',
+  tap: 'card',
+  question: 'What can you gather today?',
+  answers: [
+    { id: 'meds', label: 'My meds', tasks: ['m_meds'] },
+    { id: 'groceries', label: 'Groceries', tasks: ['c_groceries'] },
+    { id: 'boxes', label: 'Boxes', tasks: ['m_boxes'] },
+    { id: 'nothing', label: 'Nothing', none: true },
+  ],
+  noneLine: ["That's okay. It'll be here.", 'Maybe another day.'],
+  done: ['Into the basket.', 'Two mushrooms. A small crowd.', 'Three. Practically a forest.'],
+  inOrder: true,
+});
+
+const WARM = ['Warming up by the fire.', 'Scooting closer. Then closer.', 'Toasting gently, like a marshmallow.'];
+const STRETCH = ['Stretching. One less thing.', 'A big stretch. A small yawn.', 'Stretching every last toe.'];
+// After a task is picked: "For today: <task>." and then one of these.
+export const READY_LINES = ["Come back when you're ready.", "No rush. It'll keep.", "Whenever you're ready.", 'Take your time with it.', 'Later counts too.'];
+
+export const objects = {
+  sunny: [
+    flower(1),
+    flower(2),
+    flower(3),
+    // no mushroom: Sunny has only flowers, mushrooms grow on Cloudy days (designer, 2026-12-06)
+  ],
+
+  // Rainy: twigs, the campfire's tea (small talk), the pillow, the mailbox. The basket isn't a button any more:
+  // it shows the flowers and mushrooms gathered today on the other days (designer, 2026-12-07).
+  rainy: [
+    twig(1),
+    twig(2),
+    twig(3),
+    mailbox(WARM),
+    pillow({
+      care: 'Rain slows everything down. That’s okay.',
+      answers: [REST, HEAR],
+      done: WARM,
+      restLine: 'Curling up on the pillow. Everything else can wait.',
+    }),
+  ],
+
+  // Cloudy: the small, necessary chores. Mushrooms, the mailbox, the pillow (designer, 2026-12-07).
+  cloudy: [
+    mushroom(1, 'Cream mushrooms'),
+    mushroom(2, 'Gray mushrooms'),
+    mushroom(3, 'Red mushrooms'),
+    mailbox(STRETCH),
+    pillow({
+      care: 'A gray day can be gentle.',
+      answers: [REST, HEAR],
+      done: STRETCH,
+      restLine: 'Curling up on the pillow. Nothing else needs doing.',
+    }),
+  ],
+
+  // Stormy: somewhere to put the energy, and a way to stop.
+  stormy: [
+    ...[1, 2, 3].map((n) => twig(n, ['The wind tries. The fire wins.'])),
+    {
+      ...mailbox(WARM),
+      question: 'Put that energy somewhere?',
+      answers: [
+        { id: 'pack', label: 'Pack a box', tasks: ['s_pack_box'] },
+        { id: 'sort', label: 'Sort a pile', tasks: ['s_sort'] },
+        { id: 'donate', label: 'Drop off donations', tasks: ['s_donate'] },
+      ],
+    },
+    pillow({
+      care: 'What a storm…',
+      question: 'What would you like?',
+      answers: [REST, { id: 'chat', label: 'Chat with someone', tasks: ['s_chat'] }],
+      done: WARM,
+      restLine: 'Curling up. The storm can wait.',
+    }),
+  ],
+
+  // Foggy: the fewest things. Rest, or one tiny thing; the campfire's tea (small talk).
+  foggy: [
+    ...[1, 2, 3].map((n) => twig(n, ['A little glow. The fog pretends not to notice.'])),
+    pillow({
+      care: 'Foggy days are slow days.',
+      answers: [REST, { id: 'tiny', label: 'One tiny thing', tasks: ['f_one_thing'] }],
+      done: WARM,
+      restLine: 'Curling up in the fog. That’s enough for today.',
+    }),
+  ],
+};
+
+export const objectsFor = (weather) => objects[weather] ?? [];

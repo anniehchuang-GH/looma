@@ -1,0 +1,470 @@
+// Questions in the world, frameless, like a storybook (decision log, "問答 UI：無框、像故事書", 2026-12-06).
+//
+// The weather check-in has no question card: the sky is the interface. Questions inside the world work the
+// same way. The story text sits right on the scene (no box), kept readable by a soft glow, and the answers
+// are shown ONE AT A TIME, like the weather names: look left and right, feel whether you want this one, then
+// send it up. Small talk (js/steps/talk.js) and the objects' questions (js/steps/home.js) both use this.
+//
+//   openStory(opts)  shows (or replaces) the story; returns nothing
+//     kicker   – small line above the text ('For today')                       optional
+//     care     – a line of care above the text (the pillow)                     optional
+//     text     – the question / the story line                                  optional
+//     choices  – [{ id, label, note?, disabled? }]; one at a time, dots below when there's more than one
+//     verb     – what sending does, for the hints: 'choose' (default) | 'start' | 'done'
+//     onChoose – (choice) => …   called after the send animation
+//     exit     – { label, onExit }: the way out: an ✕ in the top-left corner (where "Return" sits, hidden
+//                meanwhile), a tap anywhere outside the words, or Escape (2026-12-06; was a link at the bottom)
+//     actions  – [{ label, onClick }]: quiet extras at the bottom (Make it smaller)
+//   lingerStory(opts) a story with nothing to choose that fades by itself (2026-12-06 evening: after an
+//                    answer the screen used to just sit there). Tap anywhere to let it go sooner; it waits
+//                    while the pointer rests on it or keyboard focus is in it (WCAG 2.2.1).
+//     kicker, text, actions, exit – as above
+//     line     – a closing line under the text ("Come back when you're ready.")   optional
+//     seconds  – how long it stays once it has faded in (default 4; designer, 2026-12-06: 6 felt too long)
+//     onClose  – called once it has gone, however it went
+//   closeStory()     fades it out; returns a promise
+//   storyOpen()
+//
+// Computers (a mouse, no touch; 2026-12-07): the answers sit in one row, like the weather names — point at one
+// to look (it brightens, the others step back), click it to choose (a dot appears), click it again to send.
+// No arrows or dots there: the row already shows how many. Phones and touch screens keep one at a time.
+//
+// Sending (all three play the same animation):
+//   swipe up on the answer · press and hold it (a line fills) · tap it, then tap again (like the weather)
+//   keyboard: ← → to look, Enter (twice) to send
+// Gestures only work on the answer itself (bigger invisible hit area, never the whole grass), so they don't
+// fight the phone's own edge swipes (home bar, Safari back).
+// Position: phones, in the grass near the bottom (thumb); computers, in the middle of the screen (eyes). "Reduce motion": sending fades instead of flying up.
+//
+// The bottom line (home.js's card) keeps the quiet extras (Make it smaller…) and the how-to hint.
+
+import { reducedMotion } from './motion.js';
+
+const HOLD = 0.65;      // s: press and hold to send
+const SWIPE = 48;       // px up to send
+const SIDE = 36;        // px sideways to look at the next answer
+const TEACH = 2;        // the "Swipe up to choose" hint shows until this many sends
+
+const touch = () => matchMedia('(hover: none), (pointer: coarse)').matches;
+const rowMode = () => !touch(); // a mouse: the answers in one row (2026-12-07)
+const isRow = () => !!layer?.classList.contains('is-row');
+const currentBtn = () => (isRow() ? layer.querySelectorAll('.story-opt')[index] : layer?.querySelector('.story-choice'));
+const portrait = () => innerWidth < 720 || innerHeight > innerWidth;
+
+let layer = null;     // the story element
+let bottom = null;    // { setActions, setHint } from home.js's bottom line
+let opts = null;
+let index = 0;
+let armed = false;
+let sending = false;
+let sends = 0;
+let holdTween = null;
+let linger = null;    // the fade-by-itself timer now running: { left, onClose, raf, last }
+
+// home.js hands over its bottom line (hint + extras), so the story can use it.
+export function useBottom(api) { bottom = api; }
+
+// The same, for a simpler screen (the "still being built" weathers): a card holding [data-actions] and [data-how].
+export function bindBottom(card) {
+  const live = () => card.isConnected;
+  useBottom({
+    setActions: (list) => {
+      if (!live()) return;
+      const box = card.querySelector('[data-actions]');
+      box.innerHTML = '';
+      for (const a of list) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'skip';
+        b.textContent = a.label;
+        b.addEventListener('click', a.onClick);
+        box.appendChild(b);
+      }
+    },
+    setHint: (text) => {
+      if (!live()) return;
+      const h = card.querySelector('[data-how]');
+      h.hidden = !text;
+      if (text) h.textContent = text;
+    },
+  });
+}
+
+export const storyOpen = () => !!layer;
+
+function ensureLayer() {
+  if (layer) return layer;
+  layer = document.createElement('section');
+  layer.className = 'story';
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-labelledby', 'story-text');
+  document.body.appendChild(layer); // over the front weather (clouds pass behind the words)
+  document.body.classList.add('story-open');
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', onDocDown, true);
+  addEventListener('resize', place);
+  return layer;
+}
+
+export function openStory(o) {
+  stopLinger();
+  const first = !layer;
+  ensureLayer();
+  opts = o;
+  index = Math.max(0, (o.choices ?? []).findIndex((c) => !c.disabled));
+  armed = false;
+  sending = false;
+  const many = (o.choices?.length ?? 0) > 1;
+  layer.innerHTML = `
+    <div class="story-glow" aria-hidden="true"></div>
+    ${o.kicker ? `<p class="story-kicker">${o.kicker}</p>` : ''}
+    ${o.care ? `<p class="story-care">${o.care}</p>` : ''}
+    <p class="story-text" id="story-text" tabindex="-1">${o.text ?? ''}</p>
+    ${o.choices?.length && rowMode() ? `
+      <div class="story-row" role="group" aria-label="Answers">
+        ${o.choices.map((c, i) => `<button type="button" class="story-opt${c.disabled ? ' is-off' : ''}" data-i="${i}"${c.disabled ? ' aria-disabled="true"' : ''} aria-describedby="story-how"><span class="story-label">${c.label}</span>${c.note ? `<span class="story-note">${c.note}</span>` : ''}<span class="story-fill" aria-hidden="true"></span></button>`).join('')}
+      </div>
+      <p class="story-how sr-only" id="story-how"></p>` : o.choices?.length ? `
+      <div class="story-pick">
+        ${many ? '<button type="button" class="story-step" data-step="-1" aria-label="Previous answer">‹</button>' : ''}
+        <button type="button" class="story-choice" aria-describedby="story-how"><span class="story-label"></span><span class="story-note"></span><span class="story-fill" aria-hidden="true"></span></button>
+        ${many ? '<button type="button" class="story-step" data-step="1" aria-label="Next answer">›</button>' : ''}
+      </div>
+      ${many ? `<div class="story-dots" aria-hidden="true">${o.choices.map(() => '<i></i>').join('')}</div>` : ''}
+      <p class="story-how sr-only" id="story-how"></p>` : ''}
+    ${o.line ? `<p class="story-line">${o.line}</p>` : ''}`;
+  if (!o.text) layer.querySelector('.story-text').classList.add('is-empty');
+  layer.classList.toggle('is-row', !!layer.querySelector('.story-row'));
+  layer.classList.toggle('is-fresh', isRow()); // nothing looked at yet: all answers even, until the pointer or keys arrive
+  if (layer.classList.contains('is-row')) wireRow();
+  else wire();
+  show(0);
+  bottom?.setActions(o.actions ?? []);
+  setClose(o.exit);
+  teach();
+  place();
+  const gsap = window.gsap;
+  if (first) gsap.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.2 : 0.7, ease: 'power1.out' });
+  else gsap.fromTo(layer.children, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.15 : 0.5, stagger: 0.04 });
+  layer.querySelector('.story-text').focus({ preventScroll: true });
+}
+
+// Nothing to choose: show it, then let it fade by itself.
+export function lingerStory(o) {
+  openStory({ ...o, choices: [] });
+  layer.classList.add('is-lingering');
+  bottom?.setHint(null);
+  const fadeIn = reducedMotion() ? 0.2 : 0.7;
+  linger = { left: (o.seconds ?? 4) + fadeIn, onClose: o.onClose, last: performance.now(), raf: 0 };
+  const tick = (now) => {
+    if (!linger) return;
+    const dt = (now - linger.last) / 1000;
+    linger.last = now;
+    if (!paused()) linger.left -= dt;
+    if (linger.left <= 0) return closeStory();
+    linger.raf = requestAnimationFrame(tick);
+  };
+  linger.raf = requestAnimationFrame(tick);
+  // tap anywhere to let it go sooner (onDocDown)
+}
+
+let hovering = false;
+const paused = () => {
+  if (hovering) return true;
+  const f = document.activeElement;
+  const inside = f && (layer?.contains(f) || f.closest?.('.home-temp'));
+  return !!(inside && f.matches(':focus-visible')); // keyboard focus waits; a programmatic focus doesn't
+};
+addEventListener('pointerover', (e) => { hovering = !!e.target.closest?.('.story.is-lingering, .home-temp'); });
+
+// The ✕ in the top-left corner (styles: .corner-btn in css/objects.css).
+let closeBtn = null;
+function setClose(exit) {
+  if (!exit) { closeBtn?.remove(); closeBtn = null; return; }
+  if (!closeBtn) {
+    closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'corner-btn corner-close';
+    closeBtn.innerHTML = '<span aria-hidden="true">✕</span>';
+    closeBtn.addEventListener('click', () => opts?.exit?.onExit());
+    document.body.appendChild(closeBtn);
+    window.gsap.fromTo(closeBtn, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.15 : 0.5 });
+  }
+  closeBtn.setAttribute('aria-label', 'Close');
+}
+
+// A tap outside the words closes them (with the exit's meaning: closing the small talk still means not today).
+// A story that fades by itself goes on any tap, inside too. The tap only closes: its click is swallowed so
+// it doesn't also open the object underneath. The ✕ and the bottom line's buttons do their own thing.
+function onDocDown(e) {
+  if (!layer || sending) return;
+  const t = e.target;
+  if (t.closest?.('.corner-close, .home-temp button')) return;
+  if (!linger) {
+    const r = layer.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (inside || !opts?.exit) return;
+  }
+  const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+  document.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => document.removeEventListener('click', swallow, true), 500);
+  if (linger) closeStory();
+  else opts.exit.onExit();
+}
+
+// Ends the timer; hands back its onClose (to call once the story has faded).
+function stopLinger() {
+  if (!linger) return null;
+  cancelAnimationFrame(linger.raf);
+  const cb = linger.onClose;
+  linger = null;
+  hovering = false;
+  return cb;
+}
+
+export function closeStory() {
+  const done = stopLinger();
+  if (!layer) { done?.(); return Promise.resolve(); }
+  const old = layer;
+  layer = null;
+  opts = null;
+  holdTween?.kill();
+  removeEventListener('resize', place);
+  document.removeEventListener('keydown', onKey);
+  document.body.classList.remove('story-open');
+  document.removeEventListener('pointerdown', onDocDown, true);
+  closeBtn?.remove();
+  closeBtn = null;
+  bottom?.setActions([]);
+  bottom?.setHint(null);
+  return new Promise((finished) => {
+    window.gsap.to(old, { opacity: 0, duration: reducedMotion() ? 0.15 : 0.5, onComplete: () => { old.remove(); finished(); done?.(); } });
+  });
+}
+
+// ─── placing it ──────────────────────────────────────────────────────────────
+// Phones: in the grass above the bottom line (CSS). Computers: in the middle of the screen (designer,
+// 2026-12-06: tried above the mailbox first, it looked off). Worked out once when it opens and on resize.
+function place() {
+  if (!layer) return;
+  if (portrait()) {
+    layer.classList.remove('at-anchor');
+    layer.style.left = layer.style.top = '';
+    return;
+  }
+  layer.classList.add('at-anchor');
+  const box = layer.getBoundingClientRect();
+  const left = (innerWidth - box.width) / 2;
+  const top = Math.max(24, (innerHeight - box.height) / 2);
+  layer.style.left = `${left.toFixed(0)}px`;
+  layer.style.top = `${top.toFixed(0)}px`;
+}
+
+// ─── one answer at a time ────────────────────────────────────────────────────
+function show(dir) {
+  const c = opts?.choices?.[index];
+  if (!c) return;
+  if (isRow()) return showRow();
+  const btn = layer.querySelector('.story-choice');
+  const n = opts.choices.length;
+  btn.querySelector('.story-label').textContent = c.label;
+  btn.querySelector('.story-note').textContent = c.note ?? '';
+  btn.classList.toggle('is-off', !!c.disabled);
+  btn.setAttribute('aria-label', `${c.label}${c.note ? `, ${c.note}` : ''}${n > 1 ? `, ${index + 1} of ${n}` : ''}`);
+  layer.querySelectorAll('.story-dots i').forEach((d, i) => d.classList.toggle('on', i === index));
+  disarm();
+  if (dir && !reducedMotion()) {
+    window.gsap.fromTo(btn.querySelector('.story-label'), { x: dir * 22, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: 'power2.out' });
+  }
+  layer.querySelector('#story-how').textContent = howText();
+}
+
+// The row: the answer being looked at is lit, the others step back; keyboard focus follows it.
+function showRow() {
+  if (!layer.classList.contains('is-fresh') || layer.matches(':hover') || layer.contains(document.activeElement)) layer.classList.remove('is-fresh');
+  const btns = [...layer.querySelectorAll('.story-opt')];
+  const focusIn = layer.contains(document.activeElement) && document.activeElement.classList.contains('story-opt');
+  btns.forEach((b, i) => {
+    b.classList.toggle('is-on', i === index);
+    b.tabIndex = i === index ? 0 : -1;
+  });
+  disarm();
+  if (focusIn) btns[index]?.focus({ preventScroll: true });
+  layer.querySelector('#story-how').textContent = howText();
+}
+
+function move(dir) {
+  const n = opts?.choices?.length ?? 0;
+  if (n < 2 || sending) return;
+  index = (index + dir + n) % n;
+  show(dir);
+}
+
+const verbHint = () => ({ start: 'to start', done: "when it's done" }[opts?.verb] ?? 'to choose');
+function howText() {
+  const many = (opts?.choices?.length ?? 0) > 1;
+  return `${many ? 'Left and right arrows to look. ' : ''}Press Enter twice ${verbHint()}.`; // same words for the row
+}
+
+// The first few times: how to send, in the bottom line (then it fades for good).
+function teach() {
+  if (!bottom || !opts?.choices?.length) return bottom?.setHint(null);
+  if (sends >= TEACH) return bottom.setHint(null);
+  bottom.setHint(touch() ? `Swipe up ${verbHint()}` : `Click ${verbHint()}`);
+}
+
+function arm() {
+  const c = opts.choices[index];
+  if (c.disabled) return;
+  armed = true;
+  currentBtn()?.classList.add('is-armed');
+  bottom?.setHint(touch() ? `Tap again ${verbHint()}` : `Click again ${verbHint()}`);
+}
+function disarm() {
+  armed = false;
+  layer?.querySelectorAll('.story-choice, .story-opt').forEach((b) => b.classList.remove('is-armed'));
+  if (layer) teach();
+}
+const tapped = () => (armed ? send() : arm());
+
+function send() {
+  if (sending || !opts) return;
+  const c = opts.choices[index];
+  if (c.disabled) return;
+  sending = true;
+  sends++;
+  holdTween?.kill();
+  const btn = currentBtn();
+  const pick = isRow() ? btn : layer.querySelector('.story-pick');
+  const label = btn.querySelector('.story-label');
+  const o = opts;
+  const after = () => o.onChoose?.(c);
+  bottom?.setHint(null);
+  if (reducedMotion()) {
+    window.gsap.to(pick, { opacity: 0, duration: 0.2, onComplete: after });
+    return;
+  }
+  // send it up: the answer rises and fades, the rest steps back
+  const tl = window.gsap.timeline({ onComplete: after });
+  pick.classList.add('sending'); // the answer rises over the question
+  const others = [...layer.querySelectorAll('.story-step, .story-dots, .story-text, .story-kicker, .story-care, .story-line, .story-opt')].filter((el) => el !== btn);
+  tl.to(others, { opacity: 0, duration: 0.3, ease: 'power1.out' }, 0)
+    .to(label, { y: -90, opacity: 0, scale: 1.12, duration: 0.6, ease: 'power2.in' }, 0)
+    .to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.2 }, 0);
+}
+
+// ─── input ───────────────────────────────────────────────────────────────────
+function wire() {
+  layer.querySelectorAll('.story-step').forEach((b) =>
+    b.addEventListener('click', () => move(Number(b.dataset.step)))
+  );
+  const btn = layer.querySelector('.story-choice');
+  if (!btn) return;
+  // keyboard / screen reader activation (pointer taps are handled below, so ignore their click)
+  btn.addEventListener('click', (e) => { if (e.detail === 0) tapped(); });
+
+  let g = null; // the gesture now going on
+  btn.addEventListener('pointerdown', (e) => {
+    if (sending || e.button > 0) return;
+    btn.setPointerCapture(e.pointerId);
+    g = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
+    const c = opts.choices[index];
+    if (c.disabled) return;
+    // press and hold: a line fills under the answer, then it's sent
+    const fill = btn.querySelector('.story-fill');
+    holdTween?.kill();
+    holdTween = window.gsap.fromTo(fill, { scaleX: 0, opacity: 1 }, {
+      scaleX: 1, duration: HOLD, ease: 'none', delay: 0.18,
+      onComplete: () => { if (g && !g.moved) { g = null; send(); } },
+    });
+  });
+  btn.addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.moved && Math.hypot(dx, dy) > 10) {
+      g.moved = true;
+      holdTween?.kill();
+      window.gsap.to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.15 });
+    }
+    if (!g.moved) return;
+    // follow the finger a little while it decides (only up, and only for the answer itself)
+    if (!reducedMotion() && Math.abs(dy) > Math.abs(dx) && dy < 0) {
+      layer.querySelector('.story-pick')?.classList.add('sending');
+      window.gsap.set(btn.querySelector('.story-label'), { y: Math.max(dy * 0.5, -40) });
+      window.gsap.set(layer.querySelectorAll('.story-text, .story-kicker, .story-care'), { opacity: Math.max(0.25, 1 + dy / 160) });
+    }
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    const wasMoved = g.moved;
+    g = null;
+    holdTween?.kill();
+    const label = btn.querySelector('.story-label');
+    if (!wasMoved) {
+      window.gsap.to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.15 });
+      return tapped();
+    }
+    if (-dy > SWIPE && Math.abs(dy) > Math.abs(dx) * 1.2) return send();
+    window.gsap.to(label, { y: 0, duration: 0.25, ease: 'power2.out' });
+    window.gsap.to(layer.querySelectorAll('.story-text, .story-kicker, .story-care'), { opacity: 1, duration: 0.25 });
+    layer.querySelector('.story-pick')?.classList.remove('sending');
+    if (Math.abs(dx) > SIDE && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
+  };
+  btn.addEventListener('pointerup', end);
+  btn.addEventListener('pointercancel', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    g = null;
+    holdTween?.kill();
+    window.gsap.to(btn.querySelector('.story-label'), { y: 0, duration: 0.2 });
+    window.gsap.to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.15 });
+  });
+}
+
+// The row (computers): point to look, click to choose, click again to send; press and hold also sends.
+let holdSentAt = 0;
+function wireRow() {
+  layer.querySelectorAll('.story-opt').forEach((b) => {
+    const i = Number(b.dataset.i);
+    b.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse' || sending) return;
+      if (layer.classList.contains('is-fresh')) { layer.classList.remove('is-fresh'); index = i; show(0); return; }
+      if (i === index) return;
+      index = i;
+      show(0);
+    });
+    b.addEventListener('click', () => {
+      if (sending || performance.now() - holdSentAt < 400) return;
+      layer.classList.remove('is-fresh');
+      if (i !== index) { index = i; show(0); }
+      tapped();
+    });
+    let down = false;
+    const stopHold = () => {
+      down = false;
+      holdTween?.kill();
+      window.gsap.to(b.querySelector('.story-fill'), { opacity: 0, duration: 0.15 });
+    };
+    b.addEventListener('pointerdown', (e) => {
+      if (sending || e.button > 0 || opts.choices[i].disabled) return;
+      down = true;
+      holdTween?.kill();
+      holdTween = window.gsap.fromTo(b.querySelector('.story-fill'), { scaleX: 0, opacity: 1 }, {
+        scaleX: 1, duration: HOLD, ease: 'none', delay: 0.25,
+        onComplete: () => { if (!down) return; down = false; index = i; holdSentAt = performance.now(); send(); },
+      });
+    });
+    b.addEventListener('pointerup', stopHold);
+    b.addEventListener('pointerleave', () => { if (down) stopHold(); });
+    b.addEventListener('pointercancel', stopHold);
+  });
+}
+
+function onKey(e) {
+  if (!layer) return;
+  // arrows only while focus is in the story (they shouldn't steal the page's keys elsewhere); Escape anywhere
+  if (e.key === 'Escape' && opts?.exit) { e.preventDefault(); opts.exit.onExit(); return; }
+  if (!layer.contains(document.activeElement)) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+}

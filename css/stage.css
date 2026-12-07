@@ -1,0 +1,227 @@
+/* The world sits behind everything and fills the screen. */
+.stage {
+  --sky: #2b3e72;   /* before a weather is chosen; the pre-dawn gradient (::before) sits over it */
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background: var(--sky);
+  overflow: hidden;
+}
+/* Before a weather is chosen (designer, 2026-12-07): the sky just before dawn — deep blue above, a thin warm
+   glow along the horizon, darker again below it so the white words at the bottom stay readable. The warm logo
+   glows against it, and the day comes full circle with the night of "End the day". Choosing a weather fades it
+   out to that weather's own sky. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    #18234a 0%, #2b3e72 34%, #4b5488 49%, #7a6f96 57%, #b98a8d 64%, #7c6c91 72%, #45457a 82%, #2c2d58 100%);
+  opacity: 0;
+  transition: opacity 0.8s ease-in-out;
+}
+.stage[data-weather=""]::before { opacity: 1; }
+
+/* The paper world. Hidden until a weather is picked, then it fades in between the sky and the near weather. */
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The 2400 × 1000 scene box; js/stage.js scales and anchors it to the bottom of the screen. */
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+/* One plane per depth; the camera moves each plane on its own (parallax).
+   No will-change here on purpose: it makes the browser cache each plane as a bitmap at its
+   starting size, so the vector tree turns blurry as the camera zooms in. */
+.plane {
+  position: absolute;
+  inset: 0;
+}
+
+/* A paper cutout: white cut edge and a small drop shadow, planted at its bottom edge. */
+.paper {
+  position: absolute;
+  transform-origin: 50% 100%;
+  outline: 3px solid rgba(255, 255, 255, 0.45);
+  outline-offset: -3px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.16);
+}
+
+/* A cutout with an SVG silhouette (e.g. the tree): the SVG is a mask, filled with the layer's color.
+   No cut edge or shadow yet — those come with the real art. */
+.paper.art {
+  outline: none;
+  box-shadow: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* A placeholder picture (assets/placeholder/): the cut edges and shadows are already in the art. */
+.paper.image {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Fills the screen with the door's color at the moment two scenes swap. */
+.cover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The near layer sits above the UI (z-index 5) and lets every tap through. */
+.fx-front {
+  position: fixed;
+  z-index: 10;
+}
+
+/* Whole-screen dimming for grayer weather: over the UI, under the near weather. */
+.dim {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: #0b0e14;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- testing aids (index.html#dev) ---------- */
+.dev .paper::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  font: 600 14px/1 var(--font);
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+
+.dev-panel {
+  position: fixed;
+  z-index: 20;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(20, 20, 24, 0.75);
+  color: #fff;
+  font: 13px/1.2 var(--font);
+}
+.dev-panel button {
+  font: inherit;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+}
+.dev-panel button:disabled { opacity: 0.4; cursor: default; }
+
+/* The overlap layer used while two scenes cross-fade (see js/stage.js). */
+.ghost,
+.ghost-inner {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ghost { opacity: 0; z-index: 2; }
+/* main scene planes sit at 1: the overlap layer goes above (2) or below (0) them */
+.world > .plane { z-index: 1; }
+
+/* A piece lowered on a string (clouds): a thin line up to above the top of the screen,
+   drawn behind the cloud (the cloud picture is the .paper-img above the line). */
+.paper.puppet::before {
+  content: '';
+  z-index: 0;
+  position: absolute;
+  left: 50%;
+  bottom: 70%;
+  width: 3px;
+  height: 1600px;
+  margin-left: -1.5px;
+  background: rgba(255, 255, 255, 0.55);
+  /* its own layer: otherwise the long string is re-drawn at every step of a zoom */
+  will-change: transform;
+}
+
+/* A cutout's picture. Its own GPU layer: the decoded picture is scaled, never re-painted. */
+.paper-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  will-change: transform;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Inside a plane of a "view" scene (the big tree = the meadow seen closer): carries that closer look. */
+.view {
+  position: absolute;
+  inset: 0;
+}
+
+/* A cutout for one weather only (data-weather on the cutout, e.g. layer 4's cloud bank or fog):
+   hidden unless the stage shows that weather. */
+.paper[data-weather] { display: none; }
+/* used up today (a twig already in the fire) */
+.paper.is-gone { display: none !important; }
+.stage[data-weather="sunny"] .paper[data-weather~="sunny"],
+.stage[data-weather="cloudy"] .paper[data-weather~="cloudy"],
+.stage[data-weather="rainy"] .paper[data-weather~="rainy"],
+.stage[data-weather="stormy"] .paper[data-weather~="stormy"],
+.stage[data-weather="foggy"] .paper[data-weather~="foggy"] { display: block; }
+
+/* Flicker test t=nowc (js/stage.js): pictures without their own GPU layer hint. */
+.t-nowc .paper-img { will-change: auto; }
+
+/* The creature's tail glows while it rests on dim days (js/creature.js; decision log "尾巴的光"): light made by
+   code on the tail's tip in the rest pose. A slow breath that never grows brighter over time; still when motion
+   is reduced. Hidden (no layer at all) when off. */
+.paper[data-creature] .creature-glow {
+  display: none;
+  position: absolute;
+  left: 86%;  /* the rest pose's tail tip, in the 2026-12-07 picture box (tools/creature_web.py) */
+  top: 44.5%;
+  width: 32%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 216, 140, 0.6) 0%, rgba(255, 196, 112, 0.28) 34%, rgba(255, 186, 104, 0) 68%);
+  z-index: 2;
+  pointer-events: none;
+}
+.paper[data-creature] .creature-glow.on { display: block; animation: tail-breathe 4.8s ease-in-out infinite; }
+@keyframes tail-breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) {
+  .paper[data-creature] .creature-glow.on { animation: none; opacity: 0.65; }
+}

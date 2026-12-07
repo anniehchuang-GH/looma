@@ -1,0 +1,153 @@
+/* Main scene: tappable objects and their question card (js/steps/home.js).
+   The objects are buttons over the paper cutouts (js/hotspots.js); sparkles from js/sparkle.js. */
+
+/* The bottom line (2026-12-06 evening): frameless, like the weather screen — white words at the bottom, a
+   soft shade under them. Hint, feedback, and one way out ("Start over", or a question's "Not today"). */
+.ui:has(.card-home) {
+  background: linear-gradient(to top, rgba(24, 20, 18, 0.4), rgba(24, 20, 18, 0.14) 22%, rgba(24, 20, 18, 0) 38%);
+}
+.card.card-home {
+  align-self: flex-end;
+  max-width: 440px;
+  margin: 0 auto;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  padding: 0 0 8px;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+}
+@media (min-width: 720px) {
+  #ui > .card.card-home { margin: 0 auto; max-width: 440px; padding-bottom: 24px; }   /* stays centered (other cards move right) */
+}
+
+.home-hint {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  opacity: 0.92;
+}
+.home-how { font-size: 0.82rem; opacity: 0.75; }
+.home-toast {
+  min-height: 1.4em;
+  margin: 0 0 8px;
+  font-family: var(--story-font);
+  font-style: italic;
+  visibility: hidden;
+}
+.home-toast:empty { min-height: 0; margin: 0; }
+
+.home-temp {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 14px;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+}
+.home-temp [data-actions] { display: contents; }
+.home-temp .skip {
+  display: inline; width: auto; margin: 0; padding: 10px 4px;   /* tall enough to tap */
+  font-size: 0.8rem; color: inherit; opacity: 0.85; text-decoration: underline; text-underline-offset: 3px;
+}
+.home-temp .skip[hidden] { display: none; }
+
+/* Objects in the scene: an invisible button over each cutout (js/hotspots.js). Above the world,
+   under the card (#ui, z-index 5). The cutout itself is the picture; the button only takes the tap
+   and shows a focus ring for the keyboard. */
+.hotspots {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.hotspot:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px rgba(192, 100, 58, 0.55); }
+/* while a card is open the scene behind it is not tappable */
+body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { pointer-events: none; } /* a question or the small talk is open */
+
+/* The sparkles: one canvas over the whole screen, above the day's dimming (z 8), under the near rain (z 10). */
+.sparkle-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
+/* The objects' question used to be a white card here (.obj-card); since 2026-12-06 evening it's the
+   frameless story (js/choice.js, styles in ui.css). */
+
+/* Quiet corner controls (2026-12-06): "Return" top-left on the main scene, "Skip" top-right while the
+   camera travels in. Small and faint so they never look like the next step; clear on hover / focus.
+   Over the near weather and the story (z 12). Tap area at least 44 px. */
+.corner-btn {
+  position: fixed;
+  top: max(20px, calc(env(safe-area-inset-top) + 8px));   /* away from the corner (2026-12-06) */
+  z-index: 12;
+  isolation: isolate;
+  appearance: none; border: 0; background: none; cursor: pointer;
+  min-width: 48px; min-height: 52px; padding: 14px 18px;
+  font: inherit; font-size: 1.15rem; font-weight: 500; letter-spacing: 0.02em;
+  color: #fff; opacity: 0.85;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 10px rgba(0, 0, 0, 0.5), 0 0 22px rgba(0, 0, 0, 0.3);
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s;
+}
+/* A soft pool of shade behind the words (like the story's), so they read on white clouds too.
+   No box, no blur filter. (2026-12-06: Return disappeared on the clouds of layer 4 on computers.) */
+.corner-btn::before {
+  content: ''; position: absolute; inset: -18px -40px; z-index: -1; pointer-events: none;
+  /* closest-side: fades all the way to nothing before the edge, so there's no ring (2026-12-06) */
+  background: radial-gradient(closest-side, rgba(22, 18, 16, 0.26), rgba(22, 18, 16, 0.16) 35%, rgba(22, 18, 16, 0.07) 65%, rgba(22, 18, 16, 0.02) 85%, rgba(22, 18, 16, 0));
+}
+.corner-btn:hover, .corner-btn:focus-visible { opacity: 1 !important; }
+.corner-btn:focus-visible { outline: 2px solid #fff; border-radius: 10px; }
+.corner-btn[hidden] { display: none; }
+.corner-return, .corner-close { left: max(16px, calc(env(safe-area-inset-left) + 8px)); }
+.corner-close { font-size: 1.25rem; line-height: 1; }   /* ✕: closes the open words (js/choice.js) */
+.corner-skip { right: max(16px, calc(env(safe-area-inset-right) + 8px)); }
+@media (min-width: 720px) {
+  .corner-btn { top: 36px; font-size: 1.35rem; padding: 18px 26px; }
+  .corner-return, .corner-close { left: 40px; }
+  .corner-skip { right: 40px; }
+}
+body.story-open .corner-return { display: none; }   /* answer or close the question first */
+
+/* The "still being built" weathers (Cloudy / Stormy / Foggy), frameless like the main scene: two lines on
+   the scene at the bottom (js/steps/checkin.js notyetStep). They step back while the small talk is open. */
+.notyet-title { margin: 0 0 6px; font-family: var(--story-font); font-size: 1.3rem; line-height: 1.4; }
+.notyet-title:focus { outline: none; }
+.notyet-line { margin: 0 auto 10px; max-width: 360px; font-size: 0.9rem; line-height: 1.5; opacity: 0.85; }
+body.story-open .notyet-title, body.story-open .notyet-line { display: none; }
+
+/* Swipe-up objects (the twigs, js/hotspots.js): the finger's move is ours, not the page's. */
+.hotspot[data-flick] { touch-action: none; }
+body.story-open .home-hint[data-hint] { display: none; }   /* the words are up: no "Tap something that sparkles" */
+
+/* While words are open the scene dims, with a soft spotlight left on the object they're about
+   (js/hotspots.js focusSparkle). Over the scene, its sparkles and the near weather (front clouds too);
+   under the words (z 11), with the bottom line lifted above it meanwhile. */
+body.story-open .ui { z-index: 11; }
+.focus-veil {
+  position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  --x: 50%; --y: 50%; --r: 0px;
+  background: radial-gradient(circle at var(--x) var(--y),
+    rgba(12, 10, 10, 0) 0, rgba(12, 10, 10, 0) var(--r), rgba(12, 10, 10, 0.55) calc(var(--r) * 2.4), rgba(12, 10, 10, 0.62) 100%);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.focus-veil.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .focus-veil { transition: opacity 0.2s; } }

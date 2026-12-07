@@ -1,0 +1,40 @@
+/* Placeholder palette — swap when the real art direction lands. */
+:root {
+  --paper: #f4f1ea;
+  --ink: #2a2723;
+  --muted: #6b655c;
+  --accent: #c0643a;
+  --line: rgba(42, 39, 35, 0.14);
+  --radius: 16px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: #222;
+  /* No overflow: hidden here — on phones it blocks pull-to-refresh.
+     Everything visible is position: fixed, so the page still doesn't scroll. */
+  overscroll-behavior-y: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

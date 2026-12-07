@@ -1,0 +1,726 @@
+// The layers of the world, from the outside in (see "世界結構" in the decision log).
+// This weekend: the first four layers. Inside the hollow (layer 5) comes later.
+//
+// PLACEHOLDER ART (2026-12-05): each of the four layers is one image cut from the designer's
+// 2×2 reference sheet, with the flat cream sky made transparent (assets/placeholder/). So the
+// weather's sky shows behind the paper world, and rain / fog / light sit in front of it.
+// Low resolution (≈ 690 × 373 px): placeholders only, until the real layered art arrives.
+//
+// Coordinates are in "world units": each scene is a 2400 × 1000 box, anchored to the bottom of the
+// screen and filling its height. Each image is 1000 units tall and centered (≈ 1853 units wide).
+//   PHONES see only the middle ≈ 464 units (x ≈ 968–1432); desktops see ≈ 1600–1780 units across.
+//
+//   order – outside → in. Zooming in moves one step right in this list, zooming out one step left.
+//
+// Each scene's `push` says how the camera goes in to the next layer:
+//   focus – the point the camera pushes toward (y counts up from the bottom)
+//   layer – the cutout the camera pushes toward
+//   scale – if set: a continuous zoom. The camera pushes until that cutout is exactly `scale`
+//           times bigger, which lines up with the next scene, then swaps with no cut.
+//           Measured from the placeholder images by template matching (2026-12-05):
+//           meadow → tree 2.19×, tree → outside 1.69×. Focus points are the zoom's fixed point.
+//   morph – instead of scale/cover: { rotate, scale, pivot } moves the cutout (turn + grow around
+//            `pivot`) until it lines up with the next scene, then the next scene fades in over it.
+//            Used when the next layout is the same thing seen from another angle (planet → meadow).
+//   cover – if no scale: a paper-theatre cut. The camera pushes into the cutout until its color
+//           fills the screen, swaps, and the next scene settles in. `cover` is that color.
+// Going out plays the same move backwards. The innermost scene has no push.
+//
+// Each layer (cutout):
+//   id     – name (step 4 finds the campfire and creature by id)
+//   depth  – 0 = farthest, 1 = closest to you; closer layers move more (parallax)
+//   x, y   – x is the center, y is the bottom edge (0 = bottom of the screen; can be negative)
+//   w, h   – size
+//   image  – a picture from assets/placeholder/ (no cut edge or shadow added: they're in the art)
+//   color  – fill (any CSS background: a color or a gradient), for shape / art layers
+//   shape  – rect | round | mound | plateau | blob | arch
+//   art    – instead of a shape: an SVG silhouette from assets/art/ (filled with `color`)
+//   rotate – optional tilt in degrees
+//   image  – a picture instead of a shape: 'name' = assets/placeholder/name.webp, 'props/name' = assets/props/name.webp
+//   flip   – optional: mirror the picture left ↔ right
+//   enter  – optional entrance when the scene arrives during a step-in: 'rise' (pushed up from below,
+//            like a stage piece), 'drop' (lowered on a string from above, then swings a little)
+//            or 'fade' (fades in, e.g. the mist)
+//   delay  – seconds before that piece enters (to stagger them)
+//   sway   – optional: moves in the wind, pivoting at its bottom; how much follows the weather (`wind` in config/weathers.js)
+//
+// The creature and campfire blobs were stand-ins (both removed 2026-12-05, kept commented out);
+// they sit on the same plane as the picture so they move with it.
+
+// COVERED — every layer keeps only what can be seen (designer, 2026-12-06: more things are coming, save
+// wherever we can). `covered` lists cutouts that can't be seen once the camera has stopped at that layer:
+// fully behind nearer cutouts, or off the screen. They're hidden a moment after the camera stops, one per
+// frame (never many layer changes at once), and shown again before the camera moves away.
+// How the list was made: with the camera stopped at the layer, each cutout was hidden in turn on a desktop,
+// a wide and a phone screen, for three different days of grass; a cutout goes on the list only if the
+// picture never changed. The daily grass isn't listed (whether a clump shows depends on the day).
+// Adding something to a scene: re-check its layer the same way (Claude can run this check).
+// Test switch t=nocovered: never hide them.
+
+export const WORLD = { w: 2400, h: 1000 };
+
+// Hanging clouds (designer's new cutouts, assets/objects/clouds/, 2026-12-06): the string is part of the picture,
+// so it always swings with the cloud. cloud(id, picture, x, bottom of the cloud, width, entrance delay)
+const CLOUD = { cloud_long: 0.506, cloud_large: 0.4966, cloud_medium: 0.322, cloud_small: 0.1928 }; // width ÷ height
+const cloud = (id, name, x, y, w, delay) =>
+  ({ id, depth: 0.75, x, y, w, h: Math.round(w / CLOUD[name]), image: `objects/clouds/${name}`, enter: 'drop', delay, ownString: true });
+
+
+
+export const order = ['planet', 'meadow', 'tree', 'outside'];
+
+// Portrait screen (phones, a tablet held upright), read once when the page loads (like the twigs' spread).
+const PORTRAIT = typeof innerWidth !== 'undefined' && innerHeight > innerWidth;
+
+// one placeholder picture filling the scene: 1000 units tall, centered, at the middle depth.
+// Pictures are 5504 × 3072 originals (designer, 2026-12-05), saved as 2752 × 1536 WebP → 1792 units wide.
+const picture = (name, width) => ({ id: 'art', depth: 0.5, x: 1200, y: 0, w: width, h: 1000, image: name });
+
+// Grass clumps (designer's cutouts, assets/props/grass/, 2026-12-05). Only in front and on the meadow
+// picture's own hill, never on the hills behind. Each one stands just behind the ground it grows from
+// (listed before it, on the same plane), so its flat bottom is hidden and only the blades show.
+//   grass(id, name, x, y, h, more) – one fixed clump: y is its bottom, h its height; the width follows the picture
+//   (the clumps in front and on the hills use `patch` below instead: they change a little every day)
+//   sway: true – moves in the wind (only some do; how much depends on the weather: `wind` in config/weathers.js)
+const GRASS = { // width ÷ height of each picture
+  small_1: 0.672, small_2: 0.707, small_3: 0.581, small_4: 0.779, small_5: 0.746, small_6: 0.715,
+  mid_1: 0.784, mid_2: 0.775, mid_3: 0.637, mid_4: 0.779, mid_5: 0.757, mid_6: 0.733,
+  tall_light: 0.591, tall_grey: 0.616, tall_dark: 0.527,
+  tuft_light: 1, tuft_grey: 0.972, tuft_dark: 1.053,
+  wide_light: 1.779, wide_grey: 2.240, wide_dark: 2.010,
+};
+const grass = (id, name, x, y, h, more = {}) =>
+  ({ id, depth: 0.5, x, y, w: Math.round(h * GRASS[name]), h, image: `props/grass/${name}`, ...more });
+
+// GRASS THAT CHANGES A LITTLE EVERY DAY (designer, 2026-12-05: coming back each day, the view shouldn't be
+// exactly the same). Each `patch` is a stretch of one ground's top edge where a clump may grow. Every day
+// it picks, for each patch: whether a clump grows there, where along the stretch, which picture, how tall,
+// mirrored or not, and whether it sways. The same all day (it's seeded by the date), different tomorrow.
+// The clump's bottom always sits just under that ground's top edge, so only the blades show.
+// To try other days: add seed=<anything> to the address, e.g. index.html#step=offer&weather=sunny&seed=3
+//   patch(id, ground, [from, to], [shortest, tallest], pool, more)
+//     ground – whose top edge it grows behind: a key of CREST below
+//     pool   – the pictures it may pick from
+//     more   – chance (that it grows at all, default 0.85), sway (chance it sways, default 0.5), plus
+//              any cutout setting (depth, enter, delay …)
+// CREST: each ground's top edge (y) every 25 units from x = 200, measured from the pictures
+// (the meadow picture's: the lowest point nearby, so its own grass tufts don't count as ground).
+const CREST = {
+  picture: [0, 0, 0, 0, 118, 118, 133, 145, 165, 176, 176, 180, 186, 210, 227, 244, 256, 265, 271, 273, 270, 270, 270, 277, 299, 298, 298, 306, 310, 315, 497, 520, 532, 532, 538, 600, 608, 665, 680, 687, 693, 674, 672, 663, 650, 643, 629, 604, 547, 535, 323, 318, 312, 310, 310, 307, 307, 278, 270, 264, 264, 266, 266, 258, 250, 235, 210, 185, 178, 178, 178, 160, 149, 136, 122, 109, 109, 0, 0, 0, 0, 0, 0, 0, 0],
+  hill_arc: [51, 59, 65, 71, 78, 83, 89, 95, 100, 106, 112, 117, 121, 127, 132, 136, 140, 146, 149, 153, 157, 161, 164, 166, 170, 174, 176, 178, 181, 181, 185, 185, 187, 189, 189, 191, 193, 193, 193, 193, 193, 193, 193, 193, 191, 189, 189, 187, 185, 185, 181, 180, 178, 174, 172, 170, 166, 163, 159, 155, 151, 148, 144, 140, 136, 131, 126, 121, 116, 112, 106, 101, 97, 91, 85, 78, 72, 67, 61, 55, 48, 42, 35, 29, 21],
+  ground_wave: [-11, -14, -17, -21, -23, -26, -28, -30, -32, -34, -36, -36, -38, -38, -38, -38, -38, -36, -36, -36, -34, -32, -30, -28, -26, -23, -21, -18, -15, -11, -7, -3, 1, 5, 9, 12, 16, 20, 24, 28, 34, 38, 42, 46, 49, 51, 55, 59, 63, 65, 67, 71, 73, 75, 75, 77, 77, 77, 77, 75, 75, 73, 71, 69, 67, 63, 61, 57, 55, 51, 48, 44, 40, 36, 32, 28, 22, 18, 14, 10, 5, 3, -1, -5, -9],
+  floor_back: [216, 222, 230, 237, 244, 250, 258, 264, 270, 276, 282, 288, 294, 300, 304, 310, 314, 320, 324, 328, 332, 336, 341, 344, 348, 352, 354, 358, 360, 362, 366, 368, 370, 370, 372, 374, 374, 376, 378, 378, 378, 378, 378, 378, 378, 376, 376, 374, 374, 372, 370, 368, 366, 364, 362, 358, 356, 352, 348, 346, 342, 338, 334, 330, 325, 320, 316, 311, 306, 302, 296, 290, 286, 280, 274, 268, 262, 256, 249, 242, 236, 230, 223, 216, 208],
+  floor_front: [165, 171, 179, 185, 192, 198, 205, 211, 217, 223, 229, 235, 240, 246, 250, 256, 260, 264, 271, 275, 279, 283, 287, 289, 294, 298, 300, 304, 306, 308, 310, 312, 314, 317, 319, 319, 321, 321, 323, 323, 323, 323, 323, 323, 323, 323, 321, 319, 319, 317, 314, 314, 310, 308, 306, 304, 300, 298, 294, 292, 287, 283, 279, 275, 271, 267, 262, 257, 252, 247, 242, 237, 231, 227, 221, 215, 208, 202, 196, 190, 183, 177, 171, 165, 157],
+};
+const crestAt = (ground, x) => {
+  const t = CREST[ground], i = (x - 200) / 25, a = Math.floor(i);
+  return t[a] + (t[a + 1] - t[a]) * (i - a);
+};
+const DAY = (() => {
+  const asked = typeof location !== 'undefined' && new URLSearchParams(location.hash.slice(1)).get('seed');
+  const d = new Date();
+  return asked || `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; // the device's local date
+})();
+// a small seeded random generator (mulberry32), one per patch, so adding a patch doesn't change the others
+function seeded(text) {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const SMALL = ['small_1', 'small_2', 'small_3', 'small_4', 'small_5', 'small_6'];
+const MID = ['mid_1', 'mid_2', 'mid_3', 'mid_4', 'mid_5', 'mid_6'];
+const DARK_SMALL = ['small_3', 'small_4', 'small_5', 'small_6']; // layer 4 (rain, storm, fog): no bright greens
+const DARK_MID = ['mid_3', 'mid_4', 'mid_5', 'mid_6'];
+function patch(id, ground, [x0, x1], [h0, h1], pool, more = {}) {
+  const r = seeded(`${DAY}/${id}`);
+  const { chance = 0.85, sway = 0.5, ...rest } = more;
+  const grows = r() < chance;
+  const x = Math.round(x0 + r() * (x1 - x0));
+  const h = Math.round(h0 + r() * (h1 - h0));
+  const name = pool[Math.floor(r() * pool.length)];
+  const flip = r() < 0.5;
+  const sways = r() < sway;
+  if (!grows) return [];
+  return [grass(id, name, x, Math.round(crestAt(ground, x) - 0.22 * h), h, { flip, sway: sways, ...rest })];
+}
+
+
+// ---------- FLOWERS (2026-12-06) ----------
+// Sunny and Cloudy have flowers (designer). The flower pictures are the designer's cutouts (assets/objects/flowers/).
+const FLOWER = { // width ÷ height of each picture
+  daisy: 0.366, clover: 0.465, bellflower: 0.39, buttercup: 0.343, forgetmenot: 0.459, yarrow: 0.534,
+  sage_sprig: 0.521, grass_stalk: 0.187,
+};
+const FLOWER_WEATHER = 'sunny cloudy';
+const TAP_KIND = {}; // today's tappable flowers: flower1–3 → { name, flip } (filled in by cluster())
+// one flower cutout: y = where its stem meets the ground (the bottom 8% is tucked behind that ground)
+const flower = (id, name, x, ground, h, more = {}) => ({
+  id, prop: true, depth: 0.5, x, y: Math.round(ground - 0.08 * h), w: Math.round(h * FLOWER[name]), h,
+  image: `objects/flowers/${name}`, sway: true, weather: FLOWER_WEATHER, ...more,
+});
+// BUSH CLUSTERS ON THE MEADOW (designer, 2026-12-06 night; replaces the single flowers scattered on the front slope).
+// A lone flower on a bare slope looked sparse, so flowers grow in front of a bush, with a little swaying grass:
+//   one cluster = 1 bush (doesn't move) + 1–3 flowers (sway) + 0–2 grass clumps (sway),
+//   tucked behind one slope's top edge, back to front: bush → grass and flowers → the slope itself.
+// Only on the two slopes in front (hill_arc, ground_wave); none on the picture's own hill (it would cover the
+// mailbox / hollow / basket). The nearer slope gets bigger pieces. Somewhere new every day (seeded like the grass),
+// kept near the middle: on desktop the clusters stay inside the middle of the screen; the two "phone" clusters
+// always sit where a phone can see them (x ≈ 968–1432) and carry the three flowers you can tap (flower1–3,
+// config/objects.js), split 1 + 2 or 2 + 1. A desktop-only cluster may grow further out on each slope.
+// Sunny only: on a Cloudy day the camera goes on to the big tree, where these would loom huge in front.
+// Bush pictures: the designer's watercolor cutouts (assets/objects/ground/), ~300–380 px wide for now —
+// a first try; 4× versions come once the layout is settled.
+const BUSH = { // width ÷ height
+  bush_olive_wide: 2.842, bush_bluegreen: 2.75, bush_moss: 2.809, bush_olive_round: 2.0,
+};
+// (the watercolor grass clumps, grass_clump_wide / grass_clump_blue, read as grass rather than a bush: left out)
+const TAP_FLOWERS = ['daisy', 'buttercup', 'clover', 'bellflower', 'forgetmenot', 'yarrow'];
+const MEADOW_ON = { enter: 'rise', weather: 'sunny', prop: true };
+// per slope: plane, entrance delay, bush width, flower height, grass height
+const SLOPE = {
+  hill_arc:    { depth: 0.58, delay: 0.3,  bushW: [280, 330], flowerH: [115, 140], grassH: [70, 100] },
+  ground_wave: { depth: 0.66, delay: 0.45, bushW: [330, 390], flowerH: [170, 205], grassH: [90, 125] },
+};
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const span = (r, [a, b]) => a + r() * (b - a);
+function cluster(id, slope, cx, nFlowers, taps, r) {
+  const S = SLOPE[slope], on = { ...MEADOW_ON, depth: S.depth, delay: S.delay };
+  const bushName = pick(r, Object.keys(BUSH)), bw = Math.round(span(r, S.bushW)), bh = Math.round(bw / BUSH[bushName]);
+  // the slopes tilt (the middle one drops to the right, the front one to the left), so the bush sits on the lowest
+  // point of the edge across its whole width: otherwise its bottom showed on the low side (designer, 2026-12-06).
+  // A bit lower is fine; its bottom must never show.
+  let low = Infinity;
+  for (let k = 0; k <= 8; k++) low = Math.min(low, crestAt(slope, cx - bw / 2 + (k * bw) / 8));
+  const out = [{ id: `${id}_bush`, ...on, x: cx, y: Math.round(low - 0.15 * bh), w: bw, h: bh,
+    image: `objects/ground/${bushName}`, flip: r() < 0.5 }];
+  // grass first (behind the flowers), toward the bush's ends
+  const nGrass = Math.floor(r() * 3);
+  for (let i = 0; i < nGrass; i++) {
+    const x = Math.round(cx + (i ? 1 : -1) * bw * span(r, [0.22, 0.42])), h = Math.round(span(r, S.grassH));
+    out.push(grass(`${id}_g${i}`, pick(r, SMALL), x, Math.round(crestAt(slope, x) - 0.22 * h), h, { ...on, sway: true, flip: r() < 0.5 }));
+  }
+  // flowers spread across the bush's middle, never touching (tap targets)
+  const pool = [...TAP_FLOWERS];
+  for (let i = 0; i < nFlowers; i++) {
+    const t = nFlowers === 1 ? 0 : i / (nFlowers - 1) - 0.5;            // -0.5 … 0.5
+    const x = Math.round(cx + t * bw * 0.45 + span(r, [-10, 10])), h = Math.round(span(r, S.flowerH));
+    const name = pool.splice(Math.floor(r() * pool.length), 1)[0];
+    const tap = taps[i];
+    const flip = r() < 0.5;
+    if (tap) TAP_KIND[tap] = { name, flip }; // the basket shows this same flower once it's picked (2026-12-07)
+    out.push(flower(tap ?? `${id}_f${i}`, name, x, crestAt(slope, x), h, { ...on, flip, ...(tap ? { tap } : {}) }));
+  }
+  return out;
+}
+const meadowClusters = () => {
+  const r = seeded(`${DAY}/bush_clusters`);
+  const front = r() < 0.5 ? 1 : 2;                                     // how many tappable flowers go on the front slope
+  const backTaps = ['flower1', 'flower2', 'flower3'].slice(0, 3 - front), frontTaps = ['flower1', 'flower2', 'flower3'].slice(3 - front);
+  // the phone clusters: one per slope, kept apart sideways so they don't stack on the phone
+  // Middle slope: to the left or right of the hollow (x ≈ 1150–1290 on the meadow), never in front of it: its
+  // flowers would cover the pillow and the basket, which you can tap too.
+  // (all centres within 1070–1320, so even the outer flowers stay inside a phone's view)
+  const backX = Math.round(r() < 0.5 ? span(r, [1070, 1100]) : span(r, [1290, 1320]));
+  // landscape screens: the front slope runs right behind the bottom line of text ("Tap something that sparkles"),
+  // so there the front cluster stands to the text's left or right instead (still inside the middle of the screen)
+  const frontX = PORTRAIT
+    ? Math.round(span(r, backX < 1200 ? [1200, 1300] : [1100, 1200]))
+    : Math.round(backX < 1200 ? span(r, [1470, 1560]) : span(r, [840, 930]));
+  const back = [cluster('bush_a', 'hill_arc', backX, backTaps.length + (r() < 0.4 ? 1 : 0), backTaps, r)];
+  const fwd = [cluster('bush_w', 'ground_wave', frontX, frontTaps.length + (r() < 0.4 ? 1 : 0), frontTaps, r)];
+  // a desktop-only cluster on the middle slope (inside the middle of a 16:10 screen)
+  const side = frontX > 1200 ? -1 : 1;                                // on the side away from the front cluster
+  if (r() < 0.75) back.push(cluster('bush_a2', 'hill_arc', Math.round(1200 + side * span(r, [330, 470])), 1 + Math.floor(r() * 2), [], r));
+  // (no second cluster on the front slope: a phone can't see it, and on landscape the bottom of the screen got busy)
+  return { back: back.flat(), front: fwd.flat(), frontX };
+};
+
+// `wet: true` (2026-12-06): a grass slope with wet versions; on Rainy / Stormy / Foggy it shows the
+// weather's version (`ground` in config/weathers.js, e.g. props/hill_arc_wet) instead of the dry picture.
+// The meadow picture and its high-res tile have them too (only their grass, made with the same values and
+// the same dry patch under the tree): otherwise the ground stayed dry through the whole push and turned wet
+// all at once when layer 4's floor came up (designer's screen recording, 2026-12-06).
+export const scenes = {
+  // Layer 1 — the planet: a small round world with the tree on its shoulder. Not tied to a weather
+  // yet (planned for the opening).
+  planet: {
+    label: 'Planet',
+    // Planet → meadow: the planet picture turns 14.2° counter-clockwise, grows 1.54× and moves down
+    // until its tree sits exactly on the meadow's tree (measured from the two pictures), then the
+    // meadow fades in over it. `pivot` is the one point that stays put during that move (world units).
+    push: {
+      layer: 'art',
+      morph: { rotate: -14.21, scale: 1.542, pivot: { x: 1744, y: 929 } },
+    },
+    layers: [picture('planet', 1792)],
+  },
+
+  // Layer 2 — the meadow: a gentle hill with the tree on it. Sunny.
+  meadow: {
+    label: 'Meadow',
+    push: { focus: { x: 1164, y: 453 }, layer: 'art', scale: 2.098 }, // measured: meadow tree × 2.098 = big tree
+    // phones: the stretch with the flowers you can tap stays above the bottom card (see `band` in js/stage.js)
+    band: { x0: 980, x1: 1420, y0: 170, y1: 400 },
+    // Puppet-theatre props (designer's cutouts, assets/props/). When the meadow arrives they enter
+    // like stage pieces: the grass strips are pushed up from below, the clouds drop in on a string.
+    // They're wider than the picture, so on wide screens they hide where the picture is cut off.
+    // Back to front: hills behind the picture → picture → grass in front → clouds on top.
+    layers: [
+      { id: 'hills_light', wet: true, depth: 0.4, x: 1200, y: -40, w: 2900, h: 654, image: 'props/hills_light', enter: 'rise', delay: 0 },
+      { id: 'grass_dome', wet: true, depth: 0.42, x: 470, y: 230, w: 1000, h: 321, image: 'props/grass_dome', enter: 'rise', delay: 0.1 },
+      { id: 'hills_dark', wet: true, depth: 0.45, x: 1200, y: -60, w: 2900, h: 565, image: 'props/hills_dark', enter: 'rise', delay: 0.15 },
+      // a faint mist between the hills behind and the meadow picture, so the back reads as farther away
+      // (the back hills themselves are slightly softened and hazed in their pictures)
+      { id: 'mist', depth: 0.47, x: 1200, y: 60, w: 3200, h: 520, image: 'props/mist', enter: 'fade', delay: 0.3 },
+      // grass on the meadow picture's hill, behind its top edge (faded out with the picture on layer 4: `replace.hide`)
+      ...patch('grass_p1', 'picture', [815, 900], [110, 145], MID),
+      ...patch('grass_p2', 'picture', [1475, 1535], [80, 100], SMALL),
+      ...patch('grass_p3', 'picture', [600, 740], [80, 105], SMALL),
+      ...patch('grass_p4', 'picture', [1660, 1800], [95, 125], MID),
+      { ...picture('meadow', 1792), wet: true }, // the meadow picture now has no clouds (they're props below); its grass has wet versions (only the grass: the tree stays as it is)
+      // the meadow's middle at full resolution, laid exactly over it (edges feathered): the big tree is the
+      // meadow seen 2.1× closer, and the half-size picture alone was too soft there on phones
+      { id: 'art_hd', wet: true, depth: 0.5, x: 1200.33, y: 150.07, w: 1000.19, h: 550.13, image: 'props/meadow_hd' },
+      // (2026-12-05) character placeholder removed: plain shapes (not pictures) flickered during the push
+      // { id: 'creature', depth: 0.5, x: 1398, y: 290, w: 30, h: 38, color: '#c98b5b', shape: 'blob' },
+      // grass behind the wide hill's edge (rises with it)
+      ...patch('grass_a1', 'hill_arc', [460, 650], [145, 180], MID, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+      ...patch('grass_a2', 'hill_arc', [930, 1100], [95, 120], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+      ...patch('grass_a3', 'hill_arc', [1250, 1420], [90, 115], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+      ...patch('grass_a4', 'hill_arc', [1600, 1790], [150, 185], MID, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+      ...patch('grass_a5', 'hill_arc', [1960, 2150], [100, 125], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+      ...patch('grass_a6', 'hill_arc', [740, 860], [90, 115], SMALL, { ...{ depth: 0.58, enter: 'rise', delay: 0.3 }, chance: 0.5 }),
+      { id: 'hill_arc', wet: true, depth: 0.58, x: 1200, y: -380, w: 3000, h: 601, image: 'props/hill_arc', enter: 'rise', delay: 0.3 },
+      // grass behind the front ground's edge: the closest, so the biggest
+      ...patch('grass_w1', 'ground_wave', [1500, 1680], [175, 210], MID, { depth: 0.66, enter: 'rise', delay: 0.45 }),
+      ...patch('grass_w2', 'ground_wave', [1170, 1330], [105, 130], SMALL, { depth: 0.66, enter: 'rise', delay: 0.45 }),
+      ...patch('grass_w3', 'ground_wave', [1900, 2080], [145, 180], MID, { depth: 0.66, enter: 'rise', delay: 0.45 }),
+      ...patch('grass_w4', 'ground_wave', [820, 960], [150, 185], MID, { ...{ depth: 0.66, enter: 'rise', delay: 0.45 }, chance: 0.5 }),
+      { id: 'ground_wave', wet: true, depth: 0.66, x: 1200, y: -420, w: 3100, h: 526, image: 'props/ground_wave', enter: 'rise', delay: 0.45 },
+      // new clouds (designer, 2026-12-06): the string is drawn in the picture, long enough to leave the top of the screen;
+      // y is the bottom of the cloud, h the whole picture (mostly string)
+      cloud('cloud_left', 'cloud_long', 330, 640, 600, 0.5),
+      cloud('cloud_small_left', 'cloud_small', 730, 500, 220, 0.75),
+      cloud('cloud_right', 'cloud_large', 2070, 700, 580, 0.6),
+      cloud('cloud_small_right', 'cloud_medium', 1640, 545, 260, 0.85),
+    ],
+  },
+
+  // Layer 3 — the big tree. Not a picture of its own any more (2026-12-05): it's the meadow seen
+  // from closer — the camera stopped where the meadow's tree is 2.098× bigger (the framing measured
+  // from the old big-tree picture). Going meadow → big tree is one camera move through the same
+  // cutouts, so nothing cross-fades: the grass in front grows faster than the tree and slides out
+  // below, the clouds fly out past the edges, the hills behind barely move.
+  // Cloudy stops here (repairs show up on the trunk later).
+  //   view      – the scene this layer is a closer look at
+  //   viewScale – how much bigger the tree is than in that scene
+  //   viewFocus – the point the camera moved toward to get here (that scene's push focus)
+  tree: {
+    label: 'Big tree',
+    view: 'meadow',
+    viewScale: 2.098,
+    viewFocus: { x: 1164, y: 453 },
+    push: { focus: { x: 991, y: 30 }, layer: 'art', scale: 1.695 }, // measured: big tree × 1.695 = outside
+    // phones: the tree's foot, from the mushrooms on the left roots to the ones on the right
+    band: { x0: 870, x1: 1610, y0: 60, y1: 330 },
+    // covered – see COVERED below
+    covered: ['cloud_left', 'cloud_right', 'cloud_small_left', 'cloud_small_right', 'hill_arc', 'ground_wave'],
+    layers: [], // filled in below: the meadow's own cutouts
+  },
+
+  // Layer 4 — outside the hollow: right up at the trunk. Rainy, Stormy and Foggy for now.
+  // Also a closer look at the meadow (2026-12-05): the camera keeps pushing from the big tree, with all
+  // the meadow's grass and hills still in place at their own depths, until the meadow's tree lines up
+  // exactly with this layer's tree (1.695× more, measured). Only then does the picture change: the
+  // meadow picture fades out as this layer's picture fades in — and while that happens, a cloud drops
+  // in on each side, hiding the cut-off leaves at the picture's edges and giving the eye some movement.
+  //   replace – which of the meadow's cutouts fade out (and how long the swap takes, seconds)
+  //   extra   – this layer's own cutouts, in its own coordinates (not enlarged by the closer looks);
+  //             withPicture: fades in together with the picture
+  outside: {
+    label: 'Outside the hollow',
+    view: 'tree',
+    viewScale: 1.695,
+    viewFocus: { x: 991, y: 30 }, // the big tree's push focus
+    push: null, // inside the hollow (layer 5) comes after this weekend
+    covered: ['cloud_left', 'cloud_right', 'cloud_small_left', 'cloud_small_right', 'hill_arc', 'ground_wave', 'grass_dome'],
+    // lead: the picture swap starts this many timeline seconds before the camera stops
+    //   (2026-12-05: 0 → 1.6, at the stop felt too late. 2026-12-06: back to 0 — swapping while the camera
+    //   was still moving made Chrome drop tiles of the big hill / floor pictures (Safari was fine); with the
+    //   faster push the stop comes sooner anyway. Tested with t=late on the designer's Mac: no flicker.)
+    // drop: [ids] hidden right at the swap instead of fading (was used for the high-res tile while the swap still began in motion; not used now)
+    replace: { hide: ['art', 'art_hd', 'creature', 'grass_p1', 'grass_p2', 'grass_p3', 'grass_p4'], fade: 0.7, lead: 0 },
+    // (2026-12-06) the full-resolution middle (art_hd) is no longer dropped the moment the swap starts: that
+    // left only the soft half-size meadow tree on screen while it faded, the "low-resolution trunk" the
+    // designer saw. It now fades out with the rest, and the swap is quick (1.8 → 0.7 s).
+    // The end of this push is still soft: the meadow picture is shown ~2× past its real resolution there (4×
+    // for the half-size parts). Starting the swap 1 s before the camera stopped (lead: 1.0) fixed that, but
+    // Chrome dropped tiles in Rainy and Stormy (two big pictures during camera motion, decision log "大圖不在
+    // 鏡頭移動中換"), so the swap is back to once the camera has stopped. replace.lateIn / #t=late still work.
+    // narrow screens look at the hollow instead of the middle (phones: the hollow centered)
+    frame: { x: 1504 },
+    // phones pull back to show everything you can tap, mailbox to basket, twigs and fire (decision log,
+    // "手機鏡頭拉遠"); this replaces `frame` on phones
+    band: { x0: 900, x1: 1740, y0: 95, y1: 520, zoom: 1.08, cx: 1373 },
+    // zoom / keep (2026-12-06 phone test): once the grass reaches the bottom of the screen, this picture isn't
+    // tall enough and its cut top edge showed. 8% closer, cropping the left (the basket is close to the right
+    // edge, the mailbox has room), hides it on most phones; on tall ones the left cloud covers the corner.
+    // cx (2026-12-07 phone test, replaces keep: 'right'): cropping only the left left the mailbox with room to
+    // spare and the basket touching the right edge. The camera now centres on the things you tap, mailbox to
+    // basket, so both sides keep the same margin (designer: tappable things never near the edges).
+    layers: [], // filled in below: the meadow's own cutouts
+    extra: [
+      // a soft shadow under the roots, on the ground behind the tree (same size and place as the picture;
+      // painted at quarter size, it's soft anyway). Layer 2's picture has its own shadow.
+      { id: 'root_shadow', depth: 0.5, x: 1241, y: 60, w: 1810, h: 1010, image: 'props/root_shadow', withPicture: true },
+      { ...picture('outside', 1792), id: 'art4', x: 1241, y: 60, w: 1810, h: 1010, withPicture: true }, // moved +44, +62 and 1% bigger (around the hollow): measured from the two renders so its tree sits on the meadow's
+      // tall grass left of the tree, in front of the picture (fixed, not daily: it has a job): hides a few blades of the picture's own grass
+      // that weren't cleaned out (fades in with the picture)
+      grass('grass_t1', 'tall_grey', 500, 192, 268, { withPicture: true }),
+      grass('grass_t2', 'tall_dark', 728, 244, 292, { withPicture: true, sway: true }),
+      grass('grass_t3', 'tuft_grey', 470, 192, 150, { withPicture: true }), // low clumps at their feet
+      grass('grass_t4', 'tuft_dark', 778, 240, 128, { withPicture: true }),
+      // the left roots cut out of this layer's picture, laid exactly over it: the two clumps on the right
+      // stand behind the roots instead of on top of them
+      { id: 'root_left', depth: 0.5, x: 770.08, y: 230.3, w: 260.45, h: 330.1, image: 'props/root_left', withPicture: true },
+      // (2026-12-05) campfire placeholder removed until the real art arrives (a plain shape, like the creature's)
+      // { id: 'campfire', depth: 0.5, x: 1201, y: 132, w: 86, h: 70, color: '#e38b3a', shape: 'blob', withPicture: true },
+      // { id: 'creature4', depth: 0.5, x: 1523, y: 132, w: 80, h: 92, color: '#c98b5b', shape: 'blob', withPicture: true },
+      // weather bands between the hills behind and the tree (in front of the hills, behind the trunk
+      // and the floor); each shows only in its own weather. alpha: see-through (the cloud banks). Fog sits lower so the hilltops show above it.
+      { id: 'band_rain', depth: 0.47, x: 1200, y: 400, w: 3600, h: 420, band: 'rain', alpha: 0.38, /* 0.72 → 0.5 → 0.38 (2026-12-06/07: too thick once in the world) */ weather: 'rainy', drift: 60, enter: 'fade', delay: 0.3 },
+      { id: 'band_storm', depth: 0.47, x: 1200, y: 400, w: 3600, h: 460, band: 'storm', alpha: 0.75, weather: 'stormy', drift: -40, enter: 'fade', delay: 0.3 },
+      { id: 'band_fog', depth: 0.47, x: 1200, y: 120, w: 3600, h: 520, band: 'fog', weather: 'foggy', drift: 50, enter: 'fade', delay: 0.3 },
+      // the floor: this picture has no ground of its own, so grass cutouts sit behind the tree
+      // (in front of the meadow's hills); pushed up from below while the picture swaps
+      // two wide arcs like the big tree's framing: the back one (dark) with its crest along the top of
+      // the rearmost roots, the front one (light) lower; colors from the meadow's hill
+      // (props/floor_arc_*: the wide arc, recolored)
+      // grass behind the floor's back slope (rises with it)
+      ...patch('grass_b1', 'floor_back', [560, 720], [75, 95], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0, dur: 0.7 }),
+      ...patch('grass_b2', 'floor_back', [2080, 2220], [80, 100], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0, dur: 0.7 }),
+      { id: 'floor_back', wet: true, depth: 0.47, x: 1244, y: -230, w: 3000, h: 638, image: 'props/floor_arc_back', enter: 'rise', delay: 0, dur: 0.7 },
+      // grass behind the floor's front slope, in front of the back one; the tree stands in front of it all,
+      // so near the roots the grass is behind the trunk
+      ...patch('grass_f1', 'floor_front', [280, 380], [90, 115], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      ...patch('grass_f2', 'floor_front', [540, 660], [135, 165], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      ...patch('grass_f3', 'floor_front', [940, 1030], [180, 215], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      ...patch('grass_f4', 'floor_front', [1580, 1670], [195, 235], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      ...patch('grass_f5', 'floor_front', [1700, 1770], [160, 195], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      ...patch('grass_f6', 'floor_front', [1830, 1930], [180, 215], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      ...patch('grass_f7', 'floor_front', [1960, 2040], [150, 185], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      { id: 'floor_front', wet: true, depth: 0.47, x: 1244, y: -310, w: 3100, h: 664, image: 'props/floor_arc_front', enter: 'rise', delay: 0.05, dur: 0.7 },
+      // dur: the floor rises fast (0.7 s) so it's in place before the meadow picture has faded out
+      // (≈0.9 s); otherwise the ground behind the tree is empty for a moment and the hills show through
+      // (2026-12-05) the bands and the floor all sit on the mist's plane (0.47, listed in stacking order:
+      // bands, then the floor): new planes appearing near the end of the push made the hills flicker
+      // the two clouds that drop in during the swap, over the cut-off leaves on each side
+      // (2026-12-05: made ≈1.45× bigger — the cut-off canopy still showed around them)
+      // left: a chubby cloud (2026-12-06; the long flat one often missed the cut in the picture's foliage at
+      // its left edge, which runs from the top of the screen down to about y 690)
+      // phones (portrait) don't see x 300: there the left cloud hangs in the top-left corner instead, over the
+      // picture's cut top edge (2026-12-06, designer). Smaller, so it doesn't hide the tree.
+      PORTRAIT ? cloud('cloud4_left', 'cloud_medium', 1040, 985, 400, 0.15) : cloud('cloud4_left', 'cloud_medium', 300, 600, 720, 0.15),
+      cloud('cloud4_right', 'cloud_large', 2170, 770, 900, 0.4),
+      // a small cloud behind the tree (2026-12-06): phones only see the middle, so without it they never see
+      // a cloud drop in on layer 4. On the mist's plane (0.47, behind the tree, in front of the hills): an
+      // existing plane, since new planes appearing at the end of the push made the hills flicker.
+      // Not on Rainy (2026-12-06): the shelter branch's canopy hides it there, and the branch is the piece phones see drop in.
+      { ...cloud('cloud4_back', 'cloud_long', 1150, 650, 260, 0.6), depth: 0.47, weather: 'stormy foggy' }, // small and flat, clear of the branch (2026-12-06)
+      // RAINY: THE TREE SHELTERS YOU (decision log, "Rainy：大樹替你擋雨", 2026-12-06). One of the tree's branches
+      // is lowered from above like a stage piece and holds its canopy over the fire and the hollow. No string:
+      // the branch itself comes in from the top edge (its cut end stays above the screen) and swings from
+      // there (`pivot`, the top of the branch) as it lands. Comes in after the clouds, once the scene has settled.
+      // On the picture's plane (0.5), in front of the trunk; the canopy's lower edge stays above the mailbox.
+      // (2026-12-06: raised and 7% smaller, so the branch under the canopy clears the top of the hollow on
+      // desktops; was x 1508, y 516, w 951.)
+      // Picture: designer's cutout (2× upscale), cropped; 1770 × 1180.
+      //   shelter – the part that keeps the rain off: from u0 to u1 across the picture (0–1, the canopy, not the
+      //             branch going up), everything under its top edge is dry (js/shelter.js: the near rain stops
+      //             at the canopy, nothing lands on the ground below it)
+      //   drips   – where water drips from the canopy's lower edge, as [u, v] in the picture (0–1 from top left)
+      { id: 'shelter_branch', depth: 0.5, x: 1496, y: 590, w: 884, h: 590, image: 'objects/rainy/shelter_branch',
+        weather: 'rainy', enter: 'drop', pivot: '93.6% 0%', delay: 1.2,
+        shelter: { u0: 0.015, u1: 0.70 },
+        drips: [[0.271, 0.828], [0.395, 0.851], [0.571, 0.788]] }, // none on the far left: it fell over the mailbox
+    ],
+  },
+
+  // Layer 5 — inside the hollow. Not in `order` this weekend; kept as a starting point.
+  inside: {
+    label: 'Inside the hollow',
+    push: null,
+    layers: [
+      { id: 'wall', depth: 0.1, x: 1200, y: 0, w: 3000, h: 1100, color: '#3a2c22', shape: 'rect' },
+      { id: 'floor', depth: 0.5, x: 1200, y: -200, w: 3200, h: 380, color: '#5a4434', shape: 'mound' },
+      { id: 'leaf_bed', depth: 0.7, x: 1150, y: 60, w: 360, h: 90, color: '#9c6b3a', shape: 'blob' },
+      { id: 'lantern', depth: 0.75, x: 1420, y: 80, w: 50, h: 70, color: '#e9b35a', shape: 'arch' },
+      { id: 'creature', depth: 0.72, x: 1110, y: 110, w: 110, h: 70, color: '#c98b5b', shape: 'blob' },
+    ],
+  },
+};
+
+// The big tree is the meadow seen from closer: same cutouts.
+
+// ---------- OBJECTS BY THE TREE (2026-12-06, test) ----------
+// The tappable objects and the little furniture have one place each, from the designer's layout image
+// (_incoming/layout_outside.md). Layer 4 shows them at full size; the meadow (and the big tree on the way)
+// shows the very same things in the same spots by the tree, just smaller — the meadow is layer 4 seen from
+// farther away, so they're scaled down by exactly the two closer looks (2.098 × 1.695).
+// Not every weather shows every object: `weather` lists the ones that do (e.g. the campfire: not on Sunny / Cloudy days).
+// Everything else shows in every weather for now (test).
+//
+//   obj(id, image, width ÷ height, [x%, y%, w%], more) – x, y = bottom centre on outside.webp, w = width, in %
+const FIRE = 'rainy stormy foggy'; // the weathers with a campfire (not Sunny / Cloudy)
+const ART4 = { x: 1241, y: 60, w: 1810, h: 1010 }; // where layer 4's own picture sits (art4 in outside.extra)
+const obj = (id, image, ratio, [px, py, pw], more = {}) => {
+  const w = (ART4.w * pw) / 100;
+  return { id, depth: 0.5, x: ART4.x - ART4.w / 2 + (ART4.w * px) / 100, y: ART4.y + ART4.h * (1 - py / 100),
+    w: Math.round(w), h: Math.round(w / ratio), image: `objects/${image}`, withPicture: true, prop: true, ...more };
+};
+// A soft contact shadow under something standing on the ground (2026-12-07, designer: the campfire and the two
+// stumps looked like they were floating). One picture for all (objects/shadows/contact: a soft dark ellipse, 4:1),
+// listed just before its cutout so it sits behind it; its middle a little below the cutout's base, nudged right
+// (the light comes from the upper left). [px, py, pw] like obj(): the cutout's base point, the shadow's width.
+const SHADOW_RATIO = 4;
+const shadowUnder = (id, [px, py, pw], more = {}) => {
+  const hp = ((ART4.w * pw) / 100 / SHADOW_RATIO / ART4.h) * 100; // the shadow's height, in % of the picture's
+  return obj(id, 'shadows/contact', SHADOW_RATIO, [px + 0.4, py + hp * 0.32, pw], more);
+};
+// Twigs: three, somewhere new every day (like the grass), on the ground in front, never on the fire or each other.
+// Only when there's a campfire (designer, 2026-12-06: no fire, no twigs on the ground).
+// (The *_x2 pictures are the designer's 2× upscales, 2026-12-06.)
+function twigs() {
+  const r = seeded(`${DAY}/twigs`);
+  const pool = [['twigs/twig_straight_x2', 7.265], ['twigs/twig_fork_x2', 2.703], ['twigs/twig_leaf_top_x2', 3.043],
+    ['twigs/twig_curved_x2', 4.086], ['twigs/twig_knot_x2', 3.728], ['twigs/twig_leaf_under_x2', 2.762]];
+  // (2026-12-06) on the open ground in front of (below) the fire, down to the bottom of the picture: they
+  // used to land by the stool and the little table. One twig per lane across the ground, so the three are
+  // always spread out (picking freely bunched them, or found room for only two); the card is put away by
+  // the time you tap them, so it may cover this ground meanwhile.
+  // How far down: the picture ends at 106%. Portrait screens (phones) show a lot of ground below it,
+  // above the card, so there they may lie further down; landscape screens end at the picture's bottom.
+  // Decided when the page loads.
+  const portrait = typeof innerWidth !== 'undefined' && innerHeight > innerWidth;
+  const [y0, y1] = portrait ? [99, 124] : [98, 105];
+  const lanes = [[34, 44], [46, 56], [64, 72]]; // the right lane clear of the stump in front (2026-12-06 night; was 58–68)
+  // phones (2026-12-07): the left lane started left of the mailbox, past the phone's view (a twig hung off the
+  // left edge); there the lanes keep inside mailbox → basket, away from both edges
+  if (portrait) lanes.splice(0, 3, [44, 49], [52, 58], [64, 70]);
+  let ys = lanes.map(() => [y0, y1]);
+  // landscape (desktop, 2026-12-07 designer): in front of the fire they lay too low, too close to the fire and
+  // to the words at the bottom. On wide screens the twigs go to the two sides instead, higher up: left of the
+  // roots and the mailbox, right of the basket's stump. Two on one side, one on the other (which side gets two
+  // changes by day), kept 5% inside what this screen shows (worked out from its shape when the page loads).
+  if (!portrait && typeof innerWidth !== 'undefined') {
+    const s0 = Math.max(innerHeight / WORLD.h, innerWidth / WORLD.w);
+    const half = innerWidth / s0 / 2;                         // half the width the screen sees, world units
+    const pct = (wx) => ((wx - (ART4.x - ART4.w / 2)) / ART4.w) * 100;
+    const L = Math.max(4, pct(WORLD.w / 2 - half) + 5), R = Math.min(96, pct(WORLD.w / 2 + half) - 5);
+    const left = [L, 27], right = [79, R];
+    const roomL = left[1] - left[0] >= 6, roomR = right[1] - right[0] >= 6; // a narrow (4:3) screen hardly shows the right side
+    const cut = ([a, b], n) => Array.from({ length: n }, (_, i) => [a + ((b - a) * i) / n + 0.5, a + ((b - a) * (i + 1)) / n - 0.5]);
+    const twoLeft = r() < 0.5;
+    const sides = roomL && roomR ? (twoLeft ? [...cut(left, 2), right] : [left, ...cut(right, 2)])
+      : roomL ? cut(left, 3) : roomR ? cut(right, 3) : null; // no room at either side: stay in front of the fire
+    if (sides) {
+      lanes.splice(0, 3, ...sides);
+      ys = lanes.map(([a]) => (a < 50 ? [87, 95] : [88, 96])); // left: in front of the tall grass; right: below the roots
+      // all three on one side (narrow screens): one row each, so they lie one above the other, not on top of each other
+      if (!(roomL && roomR)) ys = [[85, 88], [89.5, 92.5], [94, 97]];
+    }
+  }
+  const spots = lanes.map(([a, b], i) => ({ x: a + r() * (b - a), y: ys[i][0] + r() * (ys[i][1] - ys[i][0]) }));
+  return spots.map((t, i) => {
+    const [image, ratio] = pool[Math.floor(r() * pool.length)];
+    pool.splice(pool.findIndex((p) => p[0] === image), 1);
+    return obj(`twig${i + 1}`, image, ratio, [t.x, t.y, 9.5], { rotate: Math.round(r() * 70 - 35), flip: r() < 0.5, weather: FIRE, tap: `twig${i + 1}` }); // ±35° (was ±8°: they all lay flat)
+  });
+}
+// (2026-12-06 night) no flowers around the roots any more (designer: too busy; Sunny stops on the meadow anyway,
+// and the big tree is Cloudy's, with mushrooms). Was treeFlowers().
+// Cloudy: mushrooms around the tree instead of flowers (designer, 2026-12-06: flowers in the sun, mushrooms
+// in the damp shade). Mushrooms grow in little clumps of one kind, different sizes — placed from the designer's
+// sketch (12/6, drawn on the big-tree picture; mapped onto layer 4 by matching the two trees). Not tappable.
+//   [picture, width ÷ height, x%, y% (where it stands), height in % of the picture's height], back to front
+function treeMushrooms() {
+  const M = { cream: ['ground/mushroom_cream', 0.455], pair: ['ground/mushroom_pair', 0.526], terra: ['ground/mushroom_terracotta', 0.837] };
+  // (2026-12-07) re-laid out from the designer's new sketch (drawn on the big-tree picture, mapped onto
+  // layer 4 by matching the trees): bigger, closer in to the roots. Was 29.6/81.7… (12/6 sketch).
+  const clumps = [
+    ['cream', 33.2, 77.2, 22.5], ['cream', 36.2, 76.4, 10.4], ['cream', 34.5, 84.8, 13.0],   // left roots: one tall, two small
+    ['pair', 49.2, 88.4, 22.3],                                                               // by the root, left of the hollow
+    ['terra', 85.1, 90.6, 17.7], ['terra', 87.1, 92.9, 8.7], ['terra', 82.9, 95.1, 8.5],     // right: one big, two small
+  ];
+
+  return clumps.map(([kind, x, y, hPct], i) => {
+    const [image, ratio] = M[kind];
+    // each clump is one button (2026-12-07): tapping any of its mushrooms asks the mushroom question
+    const tap = { cream: 'mush1', pair: 'mush2', terra: 'mush3' }[kind];
+    return obj(`tmush${i + 1}`, image, ratio, [x, y, hPct * ratio * (1536 / 2752)], { weather: 'cloudy', tap });
+  });
+}
+// ---------- THE CREATURE (2026-12-06 night; decision log, "小獸的設計方向") ----------
+// The designer's hand-drawn poses (assets/creature/, 1400 × 1050, feet on y 990), cropped to one shared box with a
+// soft shadow under the feet and saved half size (assets/creature/web/, by tools/creature_web.py): every pose has
+// the same size and the feet in the same place, so swapping pictures never makes it jump. js/creature.js picks
+// the pose (and swaps the picture); the picture set here is just the first one shown.
+// It's a button (tap: 'creature'): tapping it makes it startle for a moment (designer, 2026-12-06).
+//   creature(id, x, feet y, height, more) – x is the centre of the box (not quite the body), feet y in world units
+// (2026-12-07) the box grew for the new startles and the flop (tools/creature_web.py): 1200 × 1022, was 1124 × 817
+const CREATURE_RATIO = 1200 / 1022, CREATURE_FEET = 57 / 1022; // box width ÷ height; feet above the box's bottom
+// a spot { x, y (box bottom), h } → the cutout's box
+const box = ({ x, y, h }) => ({ x, y, h, w: Math.round(h * CREATURE_RATIO) });
+export const CREATURE_SPOTS = {}; // cutout id → pose → { x, y, w, h } (filled in below, once the scenes exist)
+// Sunny's roaming creature: cutout id → { slope, h, start (its x at first; null = not where it starts) }.
+// js/creature.js walks it along `creatureGround(slope, x)`, the slope's top edge.
+export const CREATURE_WALK = {};
+const SUNNY_TUCK = 14 / 263; // feet this far below the slope's edge (× height): tucked behind it, like the bushes
+export const creatureGround = (slope, x) => crestAt(slope, Math.min(2290, Math.max(200, x))) - SUNNY_TUCK * (CREATURE_WALK[`creature_sunny_${slope}`]?.h ?? 0);
+export { CREATURE_RATIO, CREATURE_FEET };
+const creature = (id, x, feet, h, more = {}) => ({
+  id, depth: 0.5, x: Math.round(x), y: +(feet - CREATURE_FEET * h).toFixed(1), w: Math.round(h * CREATURE_RATIO), h,
+  image: 'creature/web/creature_frizzy', prop: true, tap: 'creature', creature: true, ...more,
+});
+// Layer 4: where it is depends on the pose (designer's four sketches, 2026-12-06 night, measured from them):
+// arriving it stands on the rug at the hollow's mouth; warming up and drinking it sits on the stump by the fire;
+// resting it curls up on the rug in front of the pillow. Sizes from the sketches too (a little smaller further back).
+// Each spot: x = centre of the picture box, y = its bottom, h = its height (world units; the width follows).
+// The startled pose stays wherever it was. (id: not 'creature', which layer 4's swap still hides, from the old stand-in.)
+// (2026-12-07: the same spots in the bigger box; + Rainy's idles on the rug, from the designer's two sketches.
+// The other poses borrow a spot: js/creature.js SPOT_OF; the reactions stay wherever it is.)
+const SPOTS4 = {
+  frizzy:    { x: 1403, y: 219, h: 244 },
+  warm:      { x: 1458, y: 134, h: 309 },
+  cup:       { x: 1464, y: 136, h: 310 },
+  rest:      { x: 1427, y: 201, h: 265 },
+  idle_flop: { x: 1429, y: 224, h: 254 },
+  idle_cup:  { x: 1460, y: 222, h: 266 },
+};
+const CREATURE4 = { ...creature('creature_fire', 0, 0, 0, { weather: 'rainy stormy foggy' }), ...box(SPOTS4.frizzy), withPicture: true };
+
+// What the basket holds (2026-12-07): the flowers gathered on a sunny day and the mushrooms on a cloudy one show
+// inside it on every day after (Rainy: the basket is just a basket now, it tells the story). Hidden until then;
+// js/stage.js setBasketFill(ids) shows them. `fill` = the object it stands for (weather:id in the state).
+// Sizes and spots checked on a composite of the basket (flowers behind, mushrooms in front, all peeking over the rim).
+// The flowers are 2× (designer, 2026-12-07; 3× was too big), and each is the same kind as the flower that was picked:
+// the pictures listed here are placeholders, swapped for today's kinds once the meadow's clusters exist (below).
+export const BASKET_FILL = [
+  { id: 'bf_flower1', fill: 'sunny:flower1', image: 'flowers/daisy', ratio: 0.366, at: [72.6, 75.6, 3.0], rotate: -16 },
+  { id: 'bf_flower2', fill: 'sunny:flower2', image: 'flowers/buttercup', ratio: 0.343, at: [74.0, 75.2, 3.0], rotate: 3 },
+  { id: 'bf_flower3', fill: 'sunny:flower3', image: 'flowers/bellflower', ratio: 0.39, at: [75.7, 75.6, 3.0], rotate: 17 },
+  { id: 'bf_mush1', fill: 'cloudy:mush1', image: 'ground/mushroom_cream', ratio: 0.455, at: [73.0, 74.4, 1.3], rotate: -12 },
+  { id: 'bf_mush2', fill: 'cloudy:mush2', image: 'ground/mushroom_pair', ratio: 0.526, at: [74.9, 74.4, 1.4], rotate: 8 },
+  { id: 'bf_mush3', fill: 'cloudy:mush3', image: 'ground/mushroom_terracotta', ratio: 0.837, at: [74.1, 74.6, 1.9], rotate: -4 },
+]
+function basketFill() {
+  return BASKET_FILL.map((f) => obj(f.id, f.image, f.ratio, f.at, { rotate: f.rotate, fill: f.fill }));
+}
+// back to front. `tap` = the object id in config/objects.js: a button over it in the scene (js/hotspots.js)
+const BY_TREE = [
+  obj('rug', 'furniture/rug_green_x2', 2.398, [63.0, 80.5, 10.6]),
+  obj('pillow', 'rainy/pillow_square_pink_x2', 1.035, [64.5, 77.6, 6.4], { tap: 'pillow' }), // 67 → 64.5 (2026-12-06): too close to the basket, easy to tap the wrong one
+  // a small lantern on the rug, right of the pillow (designer's sketch, 2026-12-06): the hollow picture is shaded
+  // as if lit from inside on the right, the opposite of the campfire's light; the lantern gives that shading
+  // its own source. The unlit picture (no flame drawn): two flames on screen fought each other, so the light
+  // comes out of it by code instead (js/fireglow.js). Only on the days with a campfire for now.
+  // (later: a little further right, it was too close to the pillow — x 68.3 → 69.3; the shade tinted pale
+  // yellow, home/lantern_warm = lantern_off with its shade recolored, so it reads as candlelight through paper)
+  obj('lantern', 'home/lantern_warm', 0.516, [69.3, 79.8, 1.5], { weather: FIRE }),
+  // the stump: the creature's seat by the fire now (designer's sketch, 2026-12-06 night). It used to be a little
+  // table for the cup, behind the fire (57.0, 82.6, 5.6); the creature carries its own cup now.
+  shadowUnder('stump_table_shadow', [60.5, 96.5, 7.8]),
+  obj('stump_table', 'furniture/stump_b', 1.303, [60.5, 96.5, 6.5]),
+  // (2026-12-06) no cup on the table any more: the creature carries its own teacup (on its head), and drinking
+  // is its reaction when you answer the campfire's small talk. Was:
+  // obj('cup', 'smalltalk/mug_blue_a', 0.781, [56.7, 76.0, 2.5], { weather: 'cloudy rainy stormy foggy' }),
+  // (2026-12-06 night) no stool: it wasn't used and the spot was crowded (designer). Was:
+  // obj('stool', 'furniture/stool_legs', 1.058, [62.2, 84.0, 3.7]),
+  shadowUnder('basket_stump_shadow', [74.3, 85.5, 6.3]),
+  obj('basket_stump', 'furniture/stump_small', 1.007, [74.3, 85.5, 5.2]),
+  // (2026-12-07) the basket isn't a button any more: it shows what was gathered today (flowers on a sunny day,
+  // mushrooms on a cloudy one), between its back and front halves (BASKET_FILL below, js/stage.js setBasketFill)
+  obj('basket_back', 'baskets/basket_a_back', 0.616, [74.2, 78.2, 5.8]),
+  ...basketFill(),
+  obj('basket_front', 'baskets/basket_a_front', 0.616, [74.2, 78.2, 5.8]),
+  obj('mailbox', 'rainy/mailbox_wall_x2', 1.100, [43.0, 69.5, 8.1], { tap: 'mailbox' }),
+  // no campfire on Sunny / Cloudy days (designer, 2026-12-06)
+  // tap: 'fire' (2026-12-06): tapping the campfire opens the small talk. No sparkle, no extra effect: the
+  // flames already move, which is enough to invite a tap (designer). See js/steps/talk.js.
+  shadowUnder('fire_shadow', [49.7, 95.6, 16.5], { weather: FIRE }),
+  obj('fire_base', 'campfire_old/base_stones_x2', 1.715, [49.7, 95.6, 14.8], { weather: FIRE, tap: 'fire' }),
+  // stop-motion: the three flame pictures take turns (heights relative to flame_1; same width, bottoms lined up)
+  obj('fire_flame', 'campfire_old/flame_1', 0.829, [49.3, 87.4, 5.7],
+    { weather: FIRE, tap: 'fire', frames: [['objects/campfire_old/flame_2', 191 / 164], ['objects/campfire_old/flame_3', 175 / 164]] }),
+  CREATURE4, // in front of the fire (on the stump it sits nearer than the fire), behind the twigs
+  ...twigs(),
+  ...treeMushrooms(),
+];
+// The meadow copy: undo the closer looks of the big tree and of layer 4 (each scales the picture's plane
+// by its viewScale around its viewFocus; y measured from the top here, as the browser does).
+function onMeadow(l) {
+  let x = l.x, top = WORLD.h - l.y, k = 1;
+  for (const v of [scenes.outside, scenes.tree]) {           // undo the last look first
+    const ox = v.viewFocus.x, oy = WORLD.h - v.viewFocus.y;
+    x = (x - ox) / v.viewScale + ox;
+    top = (top - oy) / v.viewScale + oy;
+    k *= v.viewScale;
+  }
+  // The small copies are buttons too (2026-12-07): Cloudy stops at the big tree, where they're the ones you tap.
+  // Only the ones Cloudy uses keep their `tap` (mailbox, pillow, mushrooms); on layer 4 those copies are hidden once
+  // the big ones take over, and js/stage.js tapPapers skips hidden cutouts. The creature's copy stays a picture
+  // (Cloudy has its own creature_tree), and so do the twigs and the fire (no copies to toss or tap by mistake).
+  const { withPicture, ...rest } = l;
+  if (l.creature || (l.weather && !l.weather.split(' ').includes('cloudy'))) delete rest.tap; // only what Cloudy uses
+  return { ...rest, id: `m_${l.id}`, x: +x.toFixed(2), y: +(WORLD.h - top).toFixed(2), w: +(l.w / k).toFixed(2), h: +(l.h / k).toFixed(2) };
+}
+{
+  const m = scenes.meadow.layers, at = m.findIndex((l) => l.id === 'art_hd') + 1;
+  const bushes = meadowClusters();
+  // the basket's flowers: the same kind (and facing) as today's tappable flowers, so the one you picked is the one inside
+  for (const l of BY_TREE) {
+    const f = l.fill?.startsWith('sunny:') && TAP_KIND[l.fill.slice(6)];
+    if (!f) continue;
+    l.image = `objects/flowers/${f.name}`;
+    l.h = Math.round(l.w / FLOWER[f.name]);
+    l.flip = f.flip;
+  }
+  m.splice(m.findIndex((l) => l.id === 'hill_arc'), 0, ...bushes.back);      // behind the middle slope's edge
+  m.splice(m.findIndex((l) => l.id === 'ground_wave'), 0, ...bushes.front); // behind the front slope's edge
+  // Sunny: the creature roams the two slopes in front (designer, 2026-12-06 night: on a sunny day it's active,
+  // wandering, stopping to play with a flower or lie in the sun; js/creature.js walks it). One cutout per slope,
+  // each behind its slope's edge like the bushes; only the one it's on shows. It starts on the front slope, on the
+  // far side from the front flower cluster. Heights: the middle slope is farther away, so smaller (like its flowers).
+  {
+    const fx = bushes.frontX;
+    const x = PORTRAIT ? (fx >= 1200 ? 1085 : 1300) : (fx > 1200 ? 900 : 1500);
+    const on = { weather: 'sunny', image: 'creature/web/creature_sunny' };
+    for (const [slope, depth, h] of [['ground_wave', 0.66, PORTRAIT ? 213 : 263], ['hill_arc', 0.58, PORTRAIT ? 150 : 188]]) {
+      const id = `creature_sunny_${slope}`;
+      m.splice(m.findIndex((l) => l.id === slope), 0,
+        creature(id, x, crestAt(slope, x) - SUNNY_TUCK * h, h, { ...on, depth, ...(slope === 'ground_wave' ? { enter: 'rise', delay: 0.5 } : {}) }));
+      CREATURE_WALK[id] = { slope, h, start: slope === 'ground_wave' ? x : null };
+    }
+  }
+  m.splice(at, 0, ...BY_TREE.map(onMeadow));                  // on the meadow picture, under the hills in front
+  // Cloudy stops at the big tree: there the creature by the tree is a button too (the small copies aren't)
+  m.splice(at + BY_TREE.length, 0, { ...onMeadow({ ...CREATURE4, ...box(SPOTS4.rest) }), id: 'creature_tree', weather: 'cloudy', tap: 'creature', image: 'creature/web/creature_rest' });
+  // where each creature cutout goes for each pose (js/creature.js moves it when the pose changes)
+  for (const [pose, spot] of Object.entries(SPOTS4)) {
+    const big = { ...CREATURE4, ...box(spot) };
+    (CREATURE_SPOTS.creature_fire ??= {})[pose] = big;
+    (CREATURE_SPOTS.m_creature_fire ??= {})[pose] = onMeadow(big);
+  }
+  const ex = scenes.outside.extra, after = ex.findIndex((l) => l.id === 'root_left') + 1;
+  ex.splice(after, 0, ...BY_TREE);                            // layer 4: in front of its picture and roots
+  scenes.outside.replace.hide.push(...BY_TREE.map((l) => `m_${l.id}`)); // the small ones fade out as the big ones fade in
+}
+
+scenes.tree.layers = scenes.meadow.layers;
+// Outside the hollow too: the meadow's cutouts, plus its own picture and clouds (`extra`).
+scenes.outside.layers = scenes.meadow.layers;
