@@ -355,6 +355,25 @@ function makePaper(l, opts) {
   p.className = l.image ? 'paper image' : l.art ? 'paper art' : 'paper';
   p.dataset.id = l.id;
   p.dataset.label = l.id;
+  // a soft contact shadow just under where it touches the ground, inside the cutout so it goes (and turns) with
+  // it (2026-12-07: twigs, the basket). `contact`: [x, y, w, h] of its middle and size, in % of the box.
+  if (l.contact) {
+    const c = document.createElement('i');
+    c.className = 'paper-contact';
+    const [cx, cy, cw, ch] = l.contact;
+    Object.assign(c.style, { left: `${cx - cw / 2}%`, top: `${cy - ch / 2}%`, width: `${cw}%`, height: `${ch}%` });
+    p.appendChild(c); // first, so the picture sits on top of it
+  }
+  // or a shadow drawn from the cutout's own bottom edge, so it hugs it (tools/contact_shadow.py; 12% taller than
+  // the box, the extra below it): `contactImage` (2026-12-07: stumps, the fire, the basket)
+  if (l.contactImage) {
+    const c = document.createElement('img');
+    c.className = 'paper-contact-img';
+    c.src = srcOf({ image: l.contactImage });
+    c.alt = '';
+    c.draggable = false;
+    p.appendChild(c);
+  }
   if (l.tap) {
     p.dataset.tap = l.tap; // an object you can tap (js/hotspots.js puts a button over it)
     if (gone.has(l.tap)) p.classList.add('is-gone');

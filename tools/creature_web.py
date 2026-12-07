@@ -26,7 +26,7 @@ NAMES = {
 }
 MIRROR = {'cup'}
 NO_SHADOW = {'startled_a', 'startled_b'}
-BASE = 993                          # the feet line (991–995 in the drawings)
+BASE = 993                          # the feet line (991–995 in the drawings; the shadow uses each pose's own)
 X0, Y0, X1, Y1 = 150, 28, 1350, 1050  # shared crop: every pose + its shadow
 
 for k, n in NAMES.items():
@@ -38,14 +38,24 @@ for k, n in NAMES.items():
     assert xs.min() >= X0 and xs.max() < X1 and ys.min() >= Y0 and ys.max() < Y1, (k, xs.min(), xs.max(), ys.min(), ys.max())
     comp = im
     if k not in NO_SHADOW:
-        near = xs[ys > BASE - 30]          # what touches the ground
-        l, r = near.min(), near.max()
-        w = (r - l) * 1.08 + 40
+        # (2026-12-07, designer: it looked like it was floating) a tight contact shadow, right under where it
+        # touches the ground, tucked up under the body: just the columns whose bottom is on the ground. Lying
+        # poses touch along a long edge, so theirs is capped to a small round patch in the middle of that.
+        bottom = np.full(a.shape[1], -1)
+        cols = np.nonzero((a > 20).any(axis=0))[0]
+        for x in cols:
+            bottom[x] = np.nonzero(a[:, x] > 20)[0].max()
+        foot = bottom.max()
+        touch = np.nonzero(bottom >= foot - 6)[0]
+        body_w = cols.max() - cols.min()
+        lying = body_w > 1.35 * (ys.max() - ys.min())
+        cx = float(np.median(touch))
+        w = min(touch.max() - touch.min() + 30, body_w * (0.22 if lying else 0.5))
+        h = 16 if lying else 18
         sh = Image.new('L', im.size, 0)
-        cx = (l + r) / 2
-        ImageDraw.Draw(sh).ellipse([cx - w / 2, BASE - 12, cx + w / 2, BASE + 14], fill=95)
-        sh = sh.filter(ImageFilter.GaussianBlur(9))
-        shadow = Image.new('RGBA', im.size, (58, 40, 30, 0))
+        ImageDraw.Draw(sh).ellipse([cx - w / 2, foot - h * 0.65, cx + w / 2, foot + h * 0.35], fill=130)
+        sh = sh.filter(ImageFilter.GaussianBlur(5))
+        shadow = Image.new('RGBA', im.size, (52, 36, 28, 0))
         shadow.putalpha(sh)
         comp = Image.alpha_composite(shadow, im)
     c = comp.crop((X0, Y0, X1, Y1))

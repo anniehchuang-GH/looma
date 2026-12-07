@@ -487,10 +487,15 @@ const obj = (id, image, ratio, [px, py, pw], more = {}) => {
 // stumps looked like they were floating). One picture for all (objects/shadows/contact: a soft dark ellipse, 4:1),
 // listed just before its cutout so it sits behind it; its middle a little below the cutout's base, nudged right
 // (the light comes from the upper left). [px, py, pw] like obj(): the cutout's base point, the shadow's width.
-const SHADOW_RATIO = 4;
+// (2026-12-07, designer: they still looked like they floated) tighter: narrower than the cutout, flatter, and tucked
+// up under its base (most of it hidden behind the cutout), so only a thin dark line shows where it meets the ground.
+// Second pass (designer: the stump still floated): a thin, flat band centred right on the base line, about as wide
+// as the base, so the dark hugs the bottom edge instead of hiding behind it.
+const SHADOW_RATIO = 7;
 const shadowUnder = (id, [px, py, pw], more = {}) => {
-  const hp = ((ART4.w * pw) / 100 / SHADOW_RATIO / ART4.h) * 100; // the shadow's height, in % of the picture's
-  return obj(id, 'shadows/contact', SHADOW_RATIO, [px + 0.4, py + hp * 0.32, pw], more);
+  const w = pw * 0.94;
+  const hp = ((ART4.w * w) / 100 / SHADOW_RATIO / ART4.h) * 100; // the shadow's height, in % of the picture's
+  return obj(id, 'shadows/contact', SHADOW_RATIO, [px + 0.15, py + hp * 0.55, w], more);
 };
 // Twigs: three, somewhere new every day (like the grass), on the ground in front, never on the fire or each other.
 // Only when there's a campfire (designer, 2026-12-06: no fire, no twigs on the ground).
@@ -539,7 +544,7 @@ function twigs() {
   return spots.map((t, i) => {
     const [image, ratio] = pool[Math.floor(r() * pool.length)];
     pool.splice(pool.findIndex((p) => p[0] === image), 1);
-    return obj(`twig${i + 1}`, image, ratio, [t.x, t.y, 9.5], { rotate: Math.round(r() * 70 - 35), flip: r() < 0.5, weather: FIRE, tap: `twig${i + 1}` }); // ±35° (was ±8°: they all lay flat)
+    return obj(`twig${i + 1}`, image, ratio, [t.x, t.y, 9.5], { rotate: Math.round(r() * 70 - 35), flip: r() < 0.5, weather: FIRE, tap: `twig${i + 1}` }); // (2026-12-07: no shadow under twigs, designer: it didn't sit right) // ±35° (was ±8°: they all lay flat)
   });
 }
 // (2026-12-06 night) no flowers around the roots any more (designer: too busy; Sunny stops on the meadow anyway,
@@ -594,6 +599,8 @@ const creature = (id, x, feet, h, more = {}) => ({
 // The startled pose stays wherever it was. (id: not 'creature', which layer 4's swap still hides, from the old stand-in.)
 // (2026-12-07: the same spots in the bigger box; + Rainy's idles on the rug, from the designer's two sketches.
 // The other poses borrow a spot: js/creature.js SPOT_OF; the reactions stay wherever it is.)
+// Cloudy's creature moves around the lawn: cutout id → [{ x (box centre), y (box bottom) }] (js/creature.js)
+export const CREATURE_ROAM = {};
 const SPOTS4 = {
   frizzy:    { x: 1403, y: 219, h: 244 },
   warm:      { x: 1458, y: 134, h: 309 },
@@ -634,26 +641,25 @@ const BY_TREE = [
   obj('lantern', 'home/lantern_warm', 0.516, [69.3, 79.8, 1.5], { weather: FIRE }),
   // the stump: the creature's seat by the fire now (designer's sketch, 2026-12-06 night). It used to be a little
   // table for the cup, behind the fire (57.0, 82.6, 5.6); the creature carries its own cup now.
-  shadowUnder('stump_table_shadow', [60.5, 96.5, 7.8]),
-  obj('stump_table', 'furniture/stump_b', 1.303, [60.5, 96.5, 6.5]),
+  // (2026-12-07, third pass: a soft ellipse under it still read as floating) the shadow is drawn from the stump's
+  // own bottom edge and sits inside the cutout (`contactImage`, tools/contact_shadow.py): it hugs the base line
+  obj('stump_table', 'furniture/stump_b', 1.303, [60.5, 96.5, 6.5], { contactImage: 'objects/furniture/stump_b_contact' }),
   // (2026-12-06) no cup on the table any more: the creature carries its own teacup (on its head), and drinking
   // is its reaction when you answer the campfire's small talk. Was:
   // obj('cup', 'smalltalk/mug_blue_a', 0.781, [56.7, 76.0, 2.5], { weather: 'cloudy rainy stormy foggy' }),
   // (2026-12-06 night) no stool: it wasn't used and the spot was crowded (designer). Was:
   // obj('stool', 'furniture/stool_legs', 1.058, [62.2, 84.0, 3.7]),
-  shadowUnder('basket_stump_shadow', [74.3, 85.5, 6.3]),
-  obj('basket_stump', 'furniture/stump_small', 1.007, [74.3, 85.5, 5.2]),
+  obj('basket_stump', 'furniture/stump_small', 1.007, [74.3, 85.5, 5.2], { contactImage: 'objects/furniture/stump_small_contact' }),
   // (2026-12-07) the basket isn't a button any more: it shows what was gathered today (flowers on a sunny day,
   // mushrooms on a cloudy one), between its back and front halves (BASKET_FILL below, js/stage.js setBasketFill)
-  obj('basket_back', 'baskets/basket_a_back', 0.616, [74.2, 78.2, 5.8]),
+  obj('basket_back', 'baskets/basket_a_back', 0.616, [74.2, 78.2, 5.8], { contactImage: 'objects/baskets/basket_a_back_contact' }), // sits on the stump: a shadow along where it touches (2026-12-07)
   ...basketFill(),
   obj('basket_front', 'baskets/basket_a_front', 0.616, [74.2, 78.2, 5.8]),
   obj('mailbox', 'rainy/mailbox_wall_x2', 1.100, [43.0, 69.5, 8.1], { tap: 'mailbox' }),
   // no campfire on Sunny / Cloudy days (designer, 2026-12-06)
   // tap: 'fire' (2026-12-06): tapping the campfire opens the small talk. No sparkle, no extra effect: the
   // flames already move, which is enough to invite a tap (designer). See js/steps/talk.js.
-  shadowUnder('fire_shadow', [49.7, 95.6, 16.5], { weather: FIRE }),
-  obj('fire_base', 'campfire_old/base_stones_x2', 1.715, [49.7, 95.6, 14.8], { weather: FIRE, tap: 'fire' }),
+  obj('fire_base', 'campfire_old/base_stones_x2', 1.715, [49.7, 95.6, 14.8], { weather: FIRE, tap: 'fire', contactImage: 'objects/campfire_old/base_stones_x2_contact' }),
   // stop-motion: the three flame pictures take turns (heights relative to flame_1; same width, bottoms lined up)
   obj('fire_flame', 'campfire_old/flame_1', 0.829, [49.3, 87.4, 5.7],
     { weather: FIRE, tap: 'fire', frames: [['objects/campfire_old/flame_2', 191 / 164], ['objects/campfire_old/flame_3', 175 / 164]] }),
@@ -712,10 +718,14 @@ function onMeadow(l) {
   // Cloudy stops at the big tree: there the creature is out on the lawn in front of the tree, every pose (designer,
   // 2026-12-07: a nicer day, it comes out to roll in the grass). On the picture's plane, in front of the tree; clear
   // of the line of text at the bottom (desktop: left of it; phones: above it). A button, like the others.
-  // (2026-12-07: 1.6× bigger, 105 → 170 — it's nearer the camera than the hollow, designer)
-  m.splice(at + BY_TREE.length, 0, PORTRAIT
-    ? creature('creature_cloudy', 1204, 124, 170, { weather: 'cloudy', image: 'creature/web/creature_rest' })
-    : creature('creature_cloudy', 1005, 254, 170, { weather: 'cloudy', image: 'creature/web/creature_rest' }));
+  // (2026-12-07: bigger than by the hollow, it's nearer the camera: 105 → 170 → 140, designer: 170 was too big.)
+  // It doesn't stay in one place: each time it switches to something else it moves to another of these spots on the
+  // lawn (CREATURE_ROAM, js/creature.js), all clear of the line of text, the tree's objects and the screen's edges.
+  const roam = CREATURE_ROAM.creature_cloudy = (PORTRAIT
+    ? [[1122, 120], [1208, 133], [1290, 120], [1204, 88]]        // feet [x, y], world units
+    : [[962, 254], [1031, 249], [1380, 257], [1440, 252]]).map(([x, feet]) => ({ x, y: +(feet - CREATURE_FEET * 140).toFixed(1) }));
+  m.splice(at + BY_TREE.length, 0,
+    creature('creature_cloudy', roam[0].x, roam[0].y + CREATURE_FEET * 140, 140, { weather: 'cloudy', image: 'creature/web/creature_rest' }));
   // where each creature cutout goes for each pose (js/creature.js moves it when the pose changes)
   for (const [pose, spot] of Object.entries(SPOTS4)) {
     const big = { ...CREATURE4, ...box(spot) };

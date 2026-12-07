@@ -28,7 +28,7 @@ import { getState, subscribe } from './state.js';
 import { reducedMotion } from './motion.js';
 import { arrival } from './arrival.js';
 import { sparksAt } from './hotspots.js';
-import { CREATURE_SPOTS, CREATURE_WALK, CREATURE_FEET, creatureGround } from '../config/scenes.js';
+import { CREATURE_SPOTS, CREATURE_WALK, CREATURE_ROAM, CREATURE_FEET, creatureGround } from '../config/scenes.js';
 
 const POSES = ['frizzy', 'warm', 'cup', 'rest', 'sunny', 'flower', 'sunbathe', 'startled_a', 'startled_b',
   'look_left', 'look_right', 'ready', 'content', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'];
@@ -244,7 +244,22 @@ function idleStep() {
   if (document.body.classList.contains('obj-open')) return; // a question or a line is open
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return; // still by the fire
   idleOf[w] = pickIdle(w);
+  roam();
   apply();
+}
+
+// Cloudy: it doesn't stay in one place either: with each new idle it's set down on another spot of the lawn (paper
+// theatre: picked up and put down elsewhere, no walking) (designer, 2026-12-07).
+let roamAt = 0;
+function roam() {
+  for (const p of papers()) {
+    const spots = CREATURE_ROAM[p.dataset.id];
+    if (!spots?.length) continue;
+    const opts = spots.map((_, i) => i).filter((i) => i !== roamAt);
+    roamAt = opts[Math.floor(Math.random() * opts.length)];
+    const b = spots[roamAt], w = parseFloat(p.style.width);
+    Object.assign(p.style, { left: `${b.x - w / 2}px`, bottom: `${b.y}px` });
+  }
 }
 
 // ─── SUNNY: it roams (designer, 2026-12-06 night) ─────────────────────────────────────────────────────────────

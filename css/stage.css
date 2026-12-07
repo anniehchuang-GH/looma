@@ -210,9 +210,9 @@
 .paper[data-creature] .creature-glow {
   display: none;
   position: absolute;
-  left: 86%;  /* the rest pose's tail tip, in the 2026-12-07 picture box (tools/creature_web.py) */
-  top: 44.5%;
-  width: 32%;
+  left: 62%;  /* the rest pose's tail tip, measured in the 2026-12-07 picture box (tools/creature_web.py) */
+  top: 58%;
+  width: 26%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
@@ -224,4 +224,23 @@
 @keyframes tail-breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) {
   .paper[data-creature] .creature-glow.on { animation: none; opacity: 0.65; }
+}
+
+/* A soft contact shadow inside a cutout, under where it touches the ground (config/scenes.js `contact`; twigs, the
+   basket). A plain gradient, no filter. Gone while a twig flies into the fire. */
+.paper .paper-contact {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(52, 36, 28, 0.55), rgba(52, 36, 28, 0.3) 55%, rgba(52, 36, 28, 0) 100%);
+  pointer-events: none;
+}
+.paper[data-flying] .paper-contact { opacity: 0; transition: opacity 0.15s; }
+.paper .paper-contact-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 112%; /* tools/contact_shadow.py: the shadow picture reaches a little below the box */
+  pointer-events: none;
+  user-select: none;
 }
