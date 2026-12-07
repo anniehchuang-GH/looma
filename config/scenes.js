@@ -379,6 +379,13 @@ export const scenes = {
       // painted at quarter size, it's soft anyway). Layer 2's picture has its own shadow.
       { id: 'root_shadow', depth: 0.5, x: 1241, y: 60, w: 1810, h: 1010, image: 'props/root_shadow', withPicture: true },
       { ...picture('outside', 1792), id: 'art4', x: 1241, y: 60, w: 1810, h: 1010, withPicture: true }, // moved +44, +62 and 1% bigger (around the hollow): measured from the two renders so its tree sits on the meadow's
+      // phones (portrait): a branch with a crown of leaves hangs from above, over the spot where the trunk runs
+      // out of the top of this picture. On tall-and-narrow screens (height > ~1.72 × width) the camera can't rise
+      // any higher (the grass must reach the bottom of the screen), so that cut showed (2026-12-07 phone test,
+      // "又可以看到被切掉的樹幹"). Designer's cutout, assets/objects/tree/canopy_top (548 × 664, background removed).
+      // Placed so its crown sits across the cut (picture top: y 1070; trunk at the cut: x 1217–1365), with
+      // ~300 units of branch above it, enough for screens up to ~2:1. Same plane as the picture, fades in with it.
+      ...(PORTRAIT ? [{ id: 'canopy_top', depth: 0.5, x: 1308, y: 947, w: 347, h: 421, image: 'objects/tree/canopy_top', withPicture: true }] : []),
       // tall grass left of the tree, in front of the picture (fixed, not daily: it has a job): hides a few blades of the picture's own grass
       // that weren't cleaned out (fades in with the picture)
       grass('grass_t1', 'tall_grey', 500, 192, 268, { withPicture: true }),

@@ -37,7 +37,7 @@
 .notyet-line::before { border-radius: 24px; }   /* two lines on a phone */
 .home-toast {
   min-height: 1.4em;
-  margin: 0 0 8px;
+  margin: 0 auto 8px;   /* auto: keep it centered (the shared rule above; 2026-12-07 phone test: the twig line sat left) */
   font-family: var(--story-font);
   font-style: italic;
   visibility: hidden;
