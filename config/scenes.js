@@ -338,7 +338,9 @@ export const scenes = {
       // The hanging clouds are small talk spots (2026-12-08, interaction-guide §6): each is its own button (`tap`), so
       // a tap swings that cloud and the world may ask a question. On layer 3 they're `covered`, so Cloudy has its own.
       { ...cloud('cloud_left', 'cloud_long', 330, 640, 600, 0.5), tap: 'cloud_left' },
-      { ...cloud('cloud_small_left', 'cloud_small', 730, 500, 220, 0.75), tap: 'cloud_small_left' },
+      // (2026-12-08, designer) moved from the left sky (730, 500) to hang over the branch under the dark cloud, top right,
+      // where the picture's colour runs out (pale): the cloud hides it.
+      { ...cloud('cloud_small_left', 'cloud_small', 1316, 497, 165, 0.75), tap: 'cloud_small_left' },
       { ...cloud('cloud_right', 'cloud_large', 2070, 700, 580, 0.6), tap: 'cloud_right' },
       // (2026-12-08, designer: Sunny has three clouds, the far left and far right stay; cloud_small_right was removed)
       // Phones (portrait) see none of the four above, so Sunny hangs one in the top-right corner of the sky, and Cloudy
@@ -350,7 +352,7 @@ export const scenes = {
         // right branch (where the tree picture's colour runs out), so it stays put in the scene rather than following
         // the screen's top edge; the other two sit in the gaps of sky. Measured at 395×668 (the designer's phone).
         ? { ...cloud('cloud_cloudy', 'cloud_medium', 1214, 485, 43, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' }
-        : { ...cloud('cloud_cloudy', 'cloud_medium', 1286, 503, 41, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' },
+        : { ...cloud('cloud_cloudy', 'cloud_medium', 1225, 481, 41, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' }, // (2026-12-08, designer) was 1286, 503: now over the pale branch on wide screens too
       // Cloudy is cloudy (designer, 2026-12-08): four clouds on wide screens, around the crown (measured at 1440×900).
       // Phones have three (below): the crown fills most of their sky.
       ...(PORTRAIT ? [
@@ -740,7 +742,9 @@ function treeMushrooms() {
 //   [shape, tap id, x%, y% (bottom), width%]
 function treeWindows() {
   const R = { round: 508 / 506, arch: 452 / 494, square: 446 / 386 };
-  return [['round', 'win1', 75.7, 29.7, 5.8], ['arch', 'win2', 73.0, 48.0, 5.4]].flatMap(([shape, tap, x, y, w]) => [
+  // (2026-12-08) bigger, from the designer's new sketch on layer 3 (designer: too small there), matched onto layer 4
+  // by template-matching the trunk. Was round 75.7, 29.7, 5.8 / arch 73.0, 48.0, 5.4.
+  return [['round', 'win1', 77.1, 34.7, 8.3], ['arch', 'win2', 71.3, 52.6, 9.5]].flatMap(([shape, tap, x, y, w]) => [
     obj(`${tap}_hole`, `windows/window_${shape}_hole`, R[shape], [x, y, w], { tap }),
     obj(`${tap}_done`, `windows/window_${shape}_done`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
     obj(`${tap}_glow`, `windows/window_${shape}_glow`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
