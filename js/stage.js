@@ -13,7 +13,7 @@
 // Going out plays the same move backwards. With "Reduce motion": a short fade instead.
 
 import { weathers } from '../config/weathers.js';
-import { scenes, order, WORLD } from '../config/scenes.js';
+import { scenes, order, WORLD, STONE_STACK } from '../config/scenes.js';
 import { reducedMotion } from './motion.js';
 import { setEffect, paintBand, setLight, setGlass } from './particles.js';
 import { cam, distance, setPlanes, render, startCamera, stopCamera, onRender, setMainAlpha } from './camera.js';
@@ -496,6 +496,9 @@ function makePaper(l, opts) {
   else p.style.borderRadius = SHAPES[l.shape] ?? SHAPES.rect;
   window.gsap.set(p, { rotation: l.rotate ?? 0, scaleX: l.flip ? -1 : 1 });
   if (l.id === 'fire_flame') window.gsap.set(p, { transformOrigin: '50% 100%', scaleX: fireBase, scaleY: fireBase }); // today's size (setFireScale)
+  if (l.z) p.style.zIndex = l.z; // drawn above its neighbours on the plane (the front-corner grass)
+  const onStack = l.tap && stacked.get(l.tap);
+  if (onStack) { window.gsap.set(p, { x: onStack.x, y: onStack.y, rotation: onStack.rotation }); p.style.zIndex = onStack.z; } // Foggy's stack, kept across rebuilds
   if (l.enter && opts.enterAt != null && !reducedMotion()) enterPiece(p, l, (performance.now() - opts.enterAt) / 1000);
   if (l.ownString) {
     // a hanging cloud: swings a little on its string when a gust blows through (see `looma:gust` below)
@@ -838,6 +841,76 @@ export function tossToPile(id, { onLand } = {}) {
       .add(landed, dur - 0.05);
   });
 }
+
+// ---------- Foggy: stacking stones (2026-12-08) ----------
+// A stone set on the stack lifts, arcs over and comes down on top of the one below (or on the ground at STONE_STACK
+// for the first), a little off-centre and tilted, and settles with a small wobble, the paper way (1–2°). Its place on
+// the stack is kept (stacked) so the stack survives the scene being rebuilt. Stone and stack share a plane, so the
+// distance comes straight from the boxes. Each stone set on top is drawn in front of the ones below (z-index).
+const stacked = new Map(); // tap id → { x, y, rotation, z, bottom, h } (gsap offsets from where it lies on the ground)
+const stonePaper = (id) => world.querySelector(`:scope > .plane .paper[data-tap="${id}"]`);
+export const isStacked = (id) => stacked.has(id);
+export function stackStone(id) {
+  const gsap = window.gsap;
+  const p = stonePaper(id);
+  if (!p || stacked.has(id)) return false;
+  const box = { cx: parseFloat(p.style.left) + parseFloat(p.style.width) / 2, b: parseFloat(p.style.bottom), w: parseFloat(p.style.width), h: parseFloat(p.style.height) };
+  const below = [...stacked.values()].sort((a, b) => b.z - a.z)[0];
+  // rests on the one below, sunk a little into it (stones aren't boxes); the first sits on the ground
+  const bottom = below ? below.bottom + below.h * 0.74 : STONE_STACK.y;
+  const cx = STONE_STACK.x + (Math.random() - 0.5) * box.w * 0.14;
+  const rot = (Math.random() - 0.5) * 7;
+  const entry = { x: cx - box.cx, y: -(bottom - box.b), rotation: rot, z: String(20 + stacked.size), bottom, h: box.h };
+  stacked.set(id, entry);
+  gsap.killTweensOf(p, 'x,y,rotation');
+  p.style.zIndex = entry.z;
+  if (reducedMotion()) {
+    gsap.timeline().to(p, { opacity: 0, duration: 0.15 }).set(p, { x: entry.x, y: entry.y, rotation: rot }).to(p, { opacity: 1, duration: 0.2 });
+    return true;
+  }
+  const x0 = gsap.getProperty(p, 'x'), y0 = gsap.getProperty(p, 'y'); // where a swipe left it
+  const lift = Math.max(70, Math.abs(entry.x - x0) * 0.3) + Math.max(0, y0 - entry.y);
+  const peak = Math.min(y0, entry.y) - lift;
+  const dur = 0.62;
+  gsap.timeline()
+    .to(p, { x: entry.x, duration: dur, ease: 'sine.inOut' }, 0)
+    .to(p, { y: peak, duration: dur * 0.5, ease: 'power2.out' }, 0)
+    .to(p, { y: entry.y, duration: dur * 0.5, ease: 'power2.in' }, dur * 0.5)
+    .to(p, { rotation: rot + 2.2, duration: 0.12, ease: 'sine.out' }, dur)          // lands, rocks
+    .to(p, { rotation: rot - 1.3, duration: 0.16, ease: 'sine.inOut' })
+    .to(p, { rotation: rot + 0.5, duration: 0.16, ease: 'sine.inOut' })
+    .to(p, { rotation: rot, duration: 0.18, ease: 'sine.inOut' });
+  return true;
+}
+// The stack is tapped: it tumbles. The top stone goes first, each one tipping off to a side and rolling down to the
+// ground, then they fade and lie about again where they were before. Nothing falls on its own: only when tapped.
+export function toppleStones() {
+  const gsap = window.gsap;
+  const order = [...stacked.entries()].sort((a, b) => b[1].z - a[1].z);
+  stacked.clear();
+  order.forEach(([id, e], i) => {
+    const p = stonePaper(id);
+    if (!p) return;
+    gsap.killTweensOf(p, 'x,y,rotation,opacity');
+    const home = () => { gsap.set(p, { x: 0, y: 0, rotation: 0 }); p.style.zIndex = ''; };
+    if (reducedMotion()) {
+      gsap.timeline().to(p, { opacity: 0, duration: 0.2 }).add(home).to(p, { opacity: 1, duration: 0.3 });
+      return;
+    }
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const fall = e.y + (e.bottom - STONE_STACK.y) - e.h * 0.1;          // down to the ground the stack stands on
+    gsap.timeline({ delay: i * 0.07 })
+      .to(p, { x: e.x + dir * (40 + Math.random() * 60), duration: 0.5, ease: 'power1.out' }, 0)
+      .to(p, { y: e.y - 18, duration: 0.14, ease: 'power1.out' }, 0)
+      .to(p, { y: fall, duration: 0.36, ease: 'bounce.out' }, 0.14)
+      .to(p, { rotation: e.rotation + dir * (35 + Math.random() * 70), duration: 0.5, ease: 'power1.out' }, 0)
+      .to(p, { opacity: 0, duration: 0.3 }, 0.9)
+      .add(home)
+      .to(p, { opacity: 1, duration: 0.45 }, '+=0.1');
+  });
+  return order.length;
+}
+export const stackSize = () => stacked.size;
 
 // Flower → basket (Sunny, 2026-12-07): a finished flower is picked and tossed into the basket by the tree, like a
 // twig into the fire. It arcs up and away, shrinking into the distance (no spin) (the basket is far behind it on

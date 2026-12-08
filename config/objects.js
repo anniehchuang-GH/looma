@@ -47,7 +47,7 @@ const flower = (n) => ({
   pick: true, // finished: picked and tossed into the basket (js/stage.js tossToBasket), then shown inside it
 });
 
-const TWIG = ['A few sparks. The fire stays warm.', 'Crackle. The fire says thanks.'];
+const TWIG = ['A few sparks. The fire stays warm.', 'Crackle. The fire says thanks.', 'The fire perks right up.', 'Sparks. The fire looks pleased.'];
 const twig = (n, more = []) => ({
   id: `twig${n}`,
   kind: 'twig',
@@ -59,7 +59,7 @@ const twig = (n, more = []) => ({
 
 // Stormy's fallen leaves (2026-12-08): like a twig, not a task. One tap (or a swipe up) and it flies onto the rug in
 // the hollow (js/stage.js tossToPile); every two make a small leaf bed, which stays in every weather.
-const LEAF = ['Onto the bed.', 'One less for the wind to take.', 'Saved for a softer day.'];
+const LEAF = ['Onto the bed.', 'One less for the wind to take.', 'Saved for a softer day.', 'Tucked in before the wind notices.', 'The bed gets a little softer.'];
 const leaf = (n) => ({
   id: `leaf${n}`,
   kind: 'leaf',
@@ -69,6 +69,17 @@ const leaf = (n) => ({
   done: LEAF,
 });
 
+// Foggy's stones (2026-12-08): something for idle hands. Tap a stone (or swipe it up) and it goes on top of the
+// little stack in front of the hollow; tap the stack and it tumbles down (js/steps/home.js, js/stage.js stackStone).
+// Not a task, no sparkle, no line for each stone; one quiet line once all five stand.
+const stone = (n) => ({
+  id: `stone${n}`,
+  kind: 'stone',
+  label: `Stone ${n}`,
+  tap: 'stack',
+  small: true,
+});
+
 // The mailbox: errands (Rainy, Cloudy); on a Stormy day, somewhere to put the energy.
 const mailbox = (done) => ({
   id: 'mailbox',
@@ -76,7 +87,7 @@ const mailbox = (done) => ({
   label: 'Little mailbox',
   intent: 'errand',
   tap: 'card',
-  question: "What's in the mailbox?",
+  question: ["What's in the mailbox?", "What's waiting in the mailbox?"],
   answers: [
     { id: 'address', label: 'Address change', tasks: ['m_usps'] },
     { id: 'lease', label: 'The lease', tasks: ['m_landlord'] },
@@ -86,7 +97,7 @@ const mailbox = (done) => ({
 });
 
 // The pillow: rest, or hear from someone (Foggy: one tiny thing instead).
-const pillow = ({ care, question = 'What would feel good?', answers, done, restLine }) => ({
+const pillow = ({ care, question = ['What would feel good?', 'What sounds nice right now?'], answers, done, restLine }) => ({
   id: 'pillow',
   kind: 'pillow',
   label: 'Pillow',
@@ -107,14 +118,14 @@ const mushroom = (n, label) => ({
   label,
   intent: 'errand',
   tap: 'card',
-  question: 'What can you gather today?',
+  question: ['What can you gather today?', 'Anything to bring home?', 'What needs picking up?'],
   answers: [
     { id: 'meds', label: 'My prescription', tasks: ['m_meds'] },
     { id: 'groceries', label: 'Groceries', tasks: ['c_groceries'] },
     { id: 'boxes', label: 'Boxes', tasks: ['m_boxes'] },
     { id: 'nothing', label: 'Nothing', none: true },
   ],
-  noneLine: ["That's okay. It'll be here.", 'Maybe another day.'],
+  noneLine: ["That's okay. It'll be here.", 'Maybe another day.', "That's fine. Another time."],
   done: ['Into the basket.', 'One more for the basket.', "The basket's getting full."],
   inOrder: true,
   pick: true, // finished: picked and tossed into the basket, like the flowers (2026-12-07)
@@ -128,7 +139,7 @@ const win = (n, label) => ({
   label,
   intent: 'errand',
   tap: 'card',
-  question: ['Let a little light in?', 'Make some room?'],
+  question: ['Let a little light in?', 'Make some room?', 'Open things up a little?'],
   answers: [
     { id: 'corner', label: 'Clear a corner', tasks: ['c_corner'] },
     { id: 'laundry', label: 'Laundry', tasks: ['c_laundry'] },
@@ -142,7 +153,9 @@ const win = (n, label) => ({
 const WARM = ['Warming up by the fire.', 'Scooting closer. Then closer.', 'Settling in closer to the fire.'];
 const STRETCH = ['Stretching. One less thing.', 'A big stretch. A small yawn.', 'Stretching every last toe.'];
 // After a task is picked: "For today: <task>." and then one of these.
-export const READY_LINES = ["Come back when you're ready.", "No rush. It'll keep.", "Whenever you're ready.", 'Take your time with it.', 'Later counts too.'];
+export const READY_LINES = ["Come back when you're ready.", "No rush. It'll keep.", "Whenever you're ready.", 'Take your time with it.', 'Later counts too.', 'Whenever feels right.', 'Today, or a little later.'];
+// All three props are hanging (js/steps/home.js plenty()).
+export const PLENTY_LINES = ['Three is plenty for now.', "That's plenty for now."];
 
 export const objects = {
   sunny: [
@@ -160,10 +173,10 @@ export const objects = {
     twig(3),
     mailbox(WARM),
     pillow({
-      care: 'Rain slows everything down. That’s okay.',
+      care: ['Rain slows everything down. That’s okay.', 'A soft spot for a soft day.'],
       answers: [REST, HEAR],
       done: WARM,
-      restLine: 'Curling up on the pillow. Everything else can wait.',
+      restLine: ['Curling up on the pillow. Everything else can wait.', 'Listening to the rain. Nothing to do.'],
     }),
   ],
 
@@ -176,10 +189,10 @@ export const objects = {
     win(2, 'Arched hollow in the trunk'),
     mailbox(STRETCH),
     pillow({
-      care: 'A gray day can be gentle.',
+      care: ['A gray day can be gentle.', 'Quiet days count too.'],
       answers: [REST, HEAR],
       done: STRETCH,
-      restLine: 'Curling up on the pillow. Nothing else needs doing.',
+      restLine: ['Curling up on the pillow. Nothing else needs doing.', 'A quiet nap under a gray sky.'],
     }),
   ],
 
@@ -201,15 +214,16 @@ export const objects = {
       question: 'What would you like?',
       answers: [REST, { id: 'chat', label: 'Chat with someone', tasks: ['s_chat'] }],
       done: WARM,
-      restLine: 'Curling up. The storm can wait.',
+      restLine: ['Curling up. The storm can wait.', 'Tucked in while the wind blows.'],
     }),
   ],
 
   // Foggy: the fewest things. Rest, or one tiny thing; the campfire's tea (small talk).
   foggy: [
-    ...[1, 2, 3].map((n) => twig(n, ['A little glow. The fog pretends not to notice.'])),
+    // stones to stack instead of twigs (2026-12-08, designer: "疊石頭" belongs to Foggy): not a task, no sparkle
+    ...[1, 2, 3, 4, 5].map(stone),
     pillow({
-      care: 'Foggy days are slow days.',
+      care: ['Foggy days are slow days.', 'No need to see far today.'],
       answers: [REST, { id: 'tiny', label: 'One tiny thing', tasks: ['f_one_thing'] }],
       done: WARM,
       restLine: 'Curling up in the fog. That’s enough for today.',

@@ -542,6 +542,7 @@ export const scenes = {
 //   obj(id, image, width ÷ height, [x%, y%, w%], more) – x, y = bottom centre on outside.webp, w = width, in %
 const FIRE = 'rainy stormy foggy'; // the weathers with a campfire (not Sunny / Cloudy)
 const ART4 = { x: 1241, y: 60, w: 1810, h: 1010 }; // where layer 4's own picture sits (art4 in outside.extra)
+const stoneStackAt = () => Object.assign(STONE_STACK, { x: ART4.x - ART4.w / 2 + (ART4.w * STONE_AT[0]) / 100, y: ART4.y + ART4.h * (1 - STONE_AT[1] / 100) });
 const obj = (id, image, ratio, [px, py, pw], more = {}) => {
   const w = (ART4.w * pw) / 100;
   return { id, depth: 0.5, x: ART4.x - ART4.w / 2 + (ART4.w * px) / 100, y: ART4.y + ART4.h * (1 - py / 100),
@@ -566,7 +567,7 @@ const shadowUnder = (id, [px, py, pw], more = {}) => {
 // (The *_x2 pictures are the designer's 2× upscales, 2026-12-06.)
 // (2026-12-08) The places on the ground are shared with Stormy's fallen leaves (groundSpots below); each has its own
 // seed, so the leaves don't lie exactly where the twigs would.
-const TWIG_DAYS = 'rainy foggy'; // Stormy has fallen leaves to gather instead (decision log, "Rainy 靜、Stormy 動")
+const TWIG_DAYS = 'rainy'; // Stormy has fallen leaves to gather instead (decision log, "Rainy 靜、Stormy 動"); Foggy, stones to stack (2026-12-08)
 function twigs() {
   const r = seeded(`${DAY}/twigs`);
   const pool = [['twigs/twig_straight_x2', 7.265], ['twigs/twig_fork_x2', 2.703], ['twigs/twig_leaf_top_x2', 3.043],
@@ -596,12 +597,14 @@ function groundLeaves() {
 }
 // Five spots on the open ground, by the twigs' rules (groundSpots): phones in front of the fire, inside mailbox →
 // basket; landscape at the two sides (three on one, two on the other, swapping by day); never on each other.
-function leafSpots(r) {
+// (Foggy's stones use it too: `phone` is the stretch they take on a portrait screen, so they leave room for the stack.)
+function leafSpots(r, count = LEAF_COUNT, phone = [43, 70]) {
+  const LEAF_COUNT = count;
   const portrait = typeof innerWidth !== 'undefined' && innerHeight > innerWidth;
   const spread = (a, b, n) => Array.from({ length: n }, (_, i) => [a + ((b - a) * i) / n + 0.4, a + ((b - a) * (i + 1)) / n - 0.4]);
   let lanes = spread(34, 72, LEAF_COUNT), ys = lanes.map((_, i) => (i % 2 ? [101, 105] : [97, 100]));
   if (portrait) {
-    lanes = spread(43, 70, LEAF_COUNT);
+    lanes = spread(phone[0], phone[1], LEAF_COUNT);
     ys = lanes.map((_, i) => (i % 2 ? [111, 121] : [99, 107])); // two rows, so neighbours never touch
   } else if (typeof innerWidth !== 'undefined') {
     const s0 = Math.max(innerHeight / WORLD.h, innerWidth / WORLD.w);
@@ -616,6 +619,29 @@ function leafSpots(r) {
     if (roomL || roomR) ys = lanes.map((_, i) => (i % 2 ? [92, 96] : [86, 90]));
   }
   return lanes.map(([a, b], i) => ({ x: a + r() * (b - a), y: ys[i][0] + r() * (ys[i][1] - ys[i][0]) }));
+}
+// FOGGY: STONES TO STACK (designer's idea, 2026-12-08; decision log "疊石頭"). Five stones lie about on the open ground,
+// where the twigs lie on Rainy days. Tap one (or swipe it up) and it's set on top of the little stack in front of the
+// hollow; tap the stack and it tumbles down, and the stones lie about again. Something for idle hands on a slow day:
+// no sparkle (a discovery, like the small talk), no task, no count; nothing falls by itself, and tomorrow they're
+// scattered again. Big flat ones and small round ones, so any order makes a slightly different, wobbly cairn.
+// The stack stands at STONE_STACK, on the ground between the creature's stump and the basket, clear of the pillow.
+const STONES = [ // picture, width ÷ height, width (% of the picture)
+  ['furniture/stone_slab', 2.457, 6.0],
+  ['furniture/stone_seat', 1.698, 4.8],
+  ['ground/stone_flat', 1.898, 4.3],
+  ['ground/stone_round', 1.371, 3.7],
+  ['ground/stone_tall', 0.608, 2.2],
+];
+const STONE_AT = [68.6, 99.5]; // the stack's spot [x %, y %] on the picture, like obj()
+export const STONE_STACK = { x: 0, y: 0 }; // in world units (filled in once ART4 is known, below)
+function groundStones() {
+  const r = seeded(`${DAY}/stones`);
+  const order = STONES.map((s, i) => [s, r()]).sort((a, b) => a[1] - b[1]).map(([s]) => s); // which lies where: daily
+  return leafSpots(r, STONES.length, [42, 62]).map((t, i) => {
+    const [image, ratio, w] = order[i];
+    return obj(`stone${i + 1}`, image, ratio, [t.x, t.y, w], { flip: r() < 0.5, weather: 'foggy', tap: `stone${i + 1}` });
+  });
 }
 // width ÷ height of the leaf pictures (assets/objects/leaves/)
 const LEAF_RATIO = { big_gold: 0.6, curl_rose: 1.07, oak_rose: 0.873, curled_amber: 1.261, long_tan: 1.473, bitten_amber: 0.668, plain_tan: 0.657 };
@@ -804,6 +830,7 @@ const BY_TREE = [
   CREATURE4, // in front of the fire (on the stump it sits nearer than the fire), behind the twigs
   ...twigs(),
   ...groundLeaves(),
+  ...(stoneStackAt(), groundStones()),
   ...treeMushrooms(),
 ];
 // The meadow copy: undo the closer looks of the big tree and of layer 4 (each scales the picture's plane
@@ -899,6 +926,13 @@ function onMeadow(l) {
   }
   const ex = scenes.outside.extra, after = ex.findIndex((l) => l.id === 'root_left') + 1;
   ex.splice(after, 0, ...BY_TREE);                            // layer 4: in front of its picture and roots
+  // the front-corner grass stands in front of everything on the ground (designer, 2026-12-08: Foggy's stones behind it)
+  {
+    const fronts = ex.filter((l) => /^grass_c\d/.test(l.id));
+    fronts.forEach((l) => { l.z = 100; }); // and above the stacked stones, which are lifted with a z-index (js/stage.js)
+    fronts.forEach((l) => ex.splice(ex.indexOf(l), 1));
+    ex.splice(ex.indexOf(BY_TREE[BY_TREE.length - 1]) + 1, 0, ...fronts);
+  }
   scenes.outside.replace.hide.push(...BY_TREE.map((l) => `m_${l.id}`)); // the small ones fade out as the big ones fade in
 }
 

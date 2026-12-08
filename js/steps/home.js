@@ -19,7 +19,7 @@
 // `tap`), with the designer's sparkles (js/sparkle.js). Twigs fly into the campfire (stage.js tossToFire).
 // Object state lives in state.objects, so the scene draws sparkles and traces from the same data.
 
-import { objectsFor, READY_LINES } from '../../config/objects.js';
+import { objectsFor, READY_LINES, PLENTY_LINES } from '../../config/objects.js';
 import { line } from '../lines.js'; // a copy field can be a list of wordings (2026-12-07)
 import { tasks } from '../../config/tasks.js';
 import { getState, setState, subscribe, go } from '../state.js';
@@ -27,7 +27,7 @@ import { reducedMotion } from '../motion.js';
 import { fireTalk, closeTalk } from './talk.js';
 import { arrival } from '../arrival.js';
 import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention } from '../hotspots.js';
-import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower } from '../stage.js';
+import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
 import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
@@ -46,6 +46,7 @@ const SPARK = {
   window: { preset: 'object', anchor: [0.5, 0.5] },
   twig: { preset: 'twig', anchor: [0.5, 0.5] },
   leaf: { preset: 'twig', anchor: [0.5, 0.5] }, // Stormy's fallen leaves: the same quiet specks as a twig (not a task)
+  stone: { preset: null, anchor: [0.5, 0.5] },    // Foggy's stones: no sparkle, a thing to discover (2026-12-08)
 };
 // A twig (into the fire) or a fallen leaf (onto the pile): one tap, no question, not a task (2026-12-08: leaves)
 const isToss = (o) => o.tap === 'toss' || o.tap === 'gather';
@@ -123,7 +124,7 @@ const close = () => ({ label: 'Close', onExit: () => closeCard() }); // the ✕ 
 // 1. Ask the object's one question.
 function askView(obj) {
   story({
-    care: obj.care,
+    care: line(obj.care),
     text: line(obj.question),
     choices: obj.answers.map((a) => {
       const free = a.rest || a.none || taskFor(obj, a);
@@ -191,7 +192,7 @@ function offerView(obj, answer, taskId, smaller = false) {
 
 // All three props are hanging: one line, no question (batch 3 also fades the other sparkles).
 function plenty() {
-  const text = 'Three is plenty for now.';
+  const text = line(PLENTY_LINES);
   say(text);
   linger({ text, exit: close() });
 }
@@ -293,14 +294,15 @@ function nothing(obj) {
 // Pillow: rest. Other sparkles fade; tapping them still works.
 function rest(obj) {
   react('content'); // resting is as big as finishing: Content, then it curls up (js/creature.js)
-  setObj(obj.id, { status: 'resting' });
-  say(obj.restLine);
-  linger({ text: obj.restLine, exit: close() });
+  const text = line(obj.restLine); // a list of wordings (2026-12-08); the same one stays while it rests
+  setObj(obj.id, { status: 'resting', restText: text });
+  say(text);
+  linger({ text, exit: close() });
 }
 
 function restingView(obj) {
   story({
-    text: obj.restLine,
+    text: objState(obj.id).restText ?? line(obj.restLine),
     choices: [{ id: 'stay', label: 'Keep resting' }, { id: 'up', label: 'Get up' }],
     onChoose: (c) => {
       if (c.id === 'up') setObj(obj.id, null);
@@ -350,9 +352,24 @@ export function openObject(id) {
     tossToPile(id, { onLand: () => { addToPile(); syncGone(); } });
     return finish(obj);
   }
+  if (obj.tap === 'stack') return stoneTap(id); // Foggy's stones (2026-12-08)
   if (s.status === 'resting') return restingView(obj);
   if (promises().length >= 3 && !isToss(obj)) return plenty();
   askView(obj);
+}
+
+// Foggy's stones (2026-12-08): a loose stone goes on top of the stack; a stone on the stack knocks the whole stack
+// down. Not a task: no question, no state beyond today's stack (js/stage.js keeps it). One quiet line when all stand.
+function stoneTap(id) {
+  if (isStacked(id)) {
+    toppleStones();
+    drawObjects(); // they're loose again: swipeable
+    return;
+  }
+  if (!stackStone(id)) return;
+  drawObjects(); // on the stack: no longer swipeable, and its button now knocks the stack down
+  const all = objectsFor(getState().weather).filter((o) => o.tap === 'stack').length;
+  if (stackSize() === all) setTimeout(() => toast('Steady.'), 900);
 }
 
 // ─── the home layer: hint, feedback line, temporary object buttons ────────────
@@ -398,7 +415,7 @@ const PILE = 'stormy:pile';
 const FIRE_MIN = 0.74, FIRE_STEP = (1 - FIRE_MIN) / 3;
 function fireScale() {
   const w = getState().weather;
-  if (w === 'stormy') return 1;
+  if (!objectsFor(w).some((o) => o.tap === 'toss')) return 1; // no twigs today (Stormy, Foggy): a full fire
   const fed = getState().objects[`${w}:fire`]?.twigs ?? 0;
   return Math.min(1, FIRE_MIN + FIRE_STEP * fed);
 }
@@ -458,12 +475,12 @@ function drawObjects() {
     const note = { resting: ', resting' }[state] ?? '';
     return {
       id: o.id,
-      label: `${o.label}${note}`,
+      label: o.tap === 'stack' && isStacked(o.id) ? 'The stone stack' : `${o.label}${note}`,
       state,
       ...(SPARK[o.kind] ?? SPARK.mailbox),
       delay: !anyFirst || o.intent === intent ? 0 : FIRST_DELAY,
       keepBright: o.kind === 'pillow',
-      flick: isToss(o), // twigs and fallen leaves: tap, or swipe up
+      flick: isToss(o) || (o.tap === 'stack' && !isStacked(o.id)), // twigs, fallen leaves, loose stones: tap, or swipe up
     };
   });
   // The campfire: a button with no sparkle (preset null). Its button only shows where the scene has a fire.
