@@ -593,6 +593,22 @@ function swingClouds(strength) {
       .to(img, { rotation: 0, duration: 1.3, ease: 'sine.inOut' });
   }
 }
+// A tapped cloud (a small talk spot, 2026-12-08): the same swing as a gust, a bit bigger, just that one cloud.
+// Returns false if it can't swing now (still dropping in). Reduce motion: no swing (the question still comes).
+export function swingCloud(tapId) {
+  const p = world.querySelector(`:scope > .plane .paper[data-tap="${tapId}"]`);
+  if (!p || p.dataset.entering) return false;
+  if (reducedMotion()) return true;
+  const gsap = window.gsap, img = p.querySelector('.paper-img');
+  const a = 5 * (Math.random() < 0.5 ? -1 : 1); // big enough to see that the tap landed (2.2° was too subtle)
+  gsap.killTweensOf(img, 'rotation');
+  gsap.timeline()
+    .to(img, { rotation: a, duration: 0.5, ease: 'sine.out' })
+    .to(img, { rotation: -a * 0.5, duration: 0.9, ease: 'sine.inOut' })
+    .to(img, { rotation: a * 0.2, duration: 1.0, ease: 'sine.inOut' })
+    .to(img, { rotation: 0, duration: 1.1, ease: 'sine.inOut' });
+  return true;
+}
 window.gsap.ticker.add((time, deltaMs) => {
   if (!swaying.size || !visible || busy || document.hidden || reducedMotion()) return;
   const s = Math.min(deltaMs, 50) / 1000;

@@ -24,7 +24,7 @@ import { line } from '../lines.js'; // a copy field can be a list of wordings (2
 import { tasks } from '../../config/tasks.js';
 import { getState, setState, subscribe, go } from '../state.js';
 import { reducedMotion } from '../motion.js';
-import { fireTalk, closeTalk } from './talk.js';
+import { spotTapped, closeTalk, talking, startTalkVisit } from './talk.js';
 import { arrival } from '../arrival.js';
 import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention } from '../hotspots.js';
 import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
@@ -33,7 +33,6 @@ import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../cho
 import { makeReturn, showReturn } from '../corner.js';
 import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react } from '../creature.js';
-import { rustleBranch } from '../rustle.js';
 
 const FIRST_DELAY = 1.4; // s: objects that match "What's on your mind?" sparkle first, the rest this much later
 // where each kind's sparkle sits on its cutout (0–1 across, 0–1 down) and which lab preset it uses
@@ -329,11 +328,14 @@ function finish(obj) {
 // The entry point the scene will call once objects live in it.
 export function openObject(id) {
   if (id === 'creature') return startle(); // tapped: it startles for a moment (js/creature.js)
-  if (storyOpen()) return; // a question or the small talk is open
+  if (storyOpen() || talking()) return; // a question or the small talk is open
   react('look', id); // a tap: just a glance toward it (js/creature.js)
-  // the sheltering branch (Rainy, Stormy): not a task. It rustles and shakes off water and a few leaves (js/rustle.js)
-  if (id === 'shelter') { if (rustleBranch()) say('The branch rustles and shakes off a few drops.'); return; }
-  if (id === 'fire') return fireTalk();
+  // the small talk spots (2026-12-08): the campfire flares, the sheltering branch rustles and shakes off water
+  // (js/rustle.js), a hanging cloud swings; then the world may ask (js/steps/talk.js). None of them is a task.
+  if (id === 'fire' || id === 'shelter' || id.startsWith('cloud')) {
+    if (!spotTapped(id) && id === 'shelter') say('The branch rustles and shakes off a few drops.');
+    return;
+  }
   tappedObject(); // reaching for something else: the creature puts its tea down
   const obj = objectsFor(getState().weather).find((o) => o.id === id);
   if (!obj) return;
@@ -492,6 +494,11 @@ function drawObjects() {
   // creature win where their boxes overlap it; only its canopy is a button (the picture's u 0–0.72, v 0.38–0.86).
   // Its button only shows where the scene has the branch (Rainy and Stormy, layer 4).
   items.unshift({ id: 'shelter', label: 'The branch over the fire', state: 'idle', preset: null, anchor: [0.4, 0.6], delay: 0, area: [0, 0.38, 0.72, 0.86] });
+  // The hanging clouds (Sunny, Cloudy; 2026-12-08): small talk spots, no sparkle. Only the cloud is a button, not its
+  // string (the picture's lower part, v 0.78–1). A button only shows for a cloud this screen can see (js/hotspots.js).
+  for (const id of CLOUD_SPOTS) {
+    items.unshift({ id, label: 'A hanging cloud', state: 'idle', preset: null, anchor: [0.5, 0.9], delay: 0, area: [0.08, 0.78, 0.92, 1] });
+  }
   setRestDim(isResting());
   updateHotspots(items);
   return items;
@@ -499,9 +506,15 @@ function drawObjects() {
 
 let unsub = null;
 
+// the hanging clouds' tap ids (config/scenes.js): the meadow's four, the two hung for phones and for Cloudy,
+// and layer 4's (Rainy, Stormy, Foggy): those only swing, nothing asks there (2026-12-08: every visible cloud is tappable)
+const CLOUD_SPOTS = ['cloud_left', 'cloud_small_left', 'cloud_right', 'cloud_small_right', 'cloud_sunny', 'cloud_cloudy',
+  'cloud4_left', 'cloud4_right', 'cloud4_back'];
+
 export const homeStep = {
   render(card) {
     home = card;
+    startTalkVisit(); // a new visit: spots closed with "not today" may ask again
     card.classList.add('card-home');
     // The bottom line, frameless like the weather screen: the hint, a feedback line, and while a question is
     // open, any quiet extras (Make it smaller). The way out of a question is the ✕ in the corner.

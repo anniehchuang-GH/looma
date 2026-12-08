@@ -32,6 +32,7 @@ const FOLLOW = 0.6; // how much of the finger's move the cutout follows
 // these answer a tap with their own motion, not the small burst of light (the fire flares, the creature
 // startles, Rainy's branch rustles)
 const NO_TAP_SPARKS = new Set(['fire', 'creature', 'shelter']);
+const noTapSparks = (id) => NO_TAP_SPARKS.has(id) || id.startsWith('cloud'); // the hanging clouds swing instead
 
 let box = null;      // the buttons
 let canvas = null;   // the sparkles
@@ -65,7 +66,7 @@ function ensure() {
     const b = e.target.closest('[data-obj]');
     if (swallowClick) { swallowClick = false; return; }
     const tb = e.target.closest('.hotspot[data-obj]');
-    if (tb && !tb.disabled && !tb.dataset.flick && !NO_TAP_SPARKS.has(tb.dataset.obj)) tapSparks(tb.getBoundingClientRect());
+    if (tb && !tb.disabled && !tb.dataset.flick && !noTapSparks(tb.dataset.obj)) tapSparks(tb.getBoundingClientRect());
     if (b && !b.disabled) onTap?.(b.dataset.obj);
   });
 
@@ -150,6 +151,12 @@ function follow() {
     if (h.item.area) {
       const [u0, v0, u1, v1] = h.item.area, bw = r - l, bh = b - t;
       [l, t, r, b] = [l + u0 * bw, t + v0 * bh, l + u1 * bw, t + v1 * bh];
+    }
+    // wholly off the screen (the meadow's side clouds on a phone): no button, so the keyboard never lands on it
+    if (r < 0 || b < 0 || l > innerWidth || t > innerHeight) {
+      h.btn.hidden = true;
+      if (h.el) { sparkle.remove(h.el); h.el = null; }
+      continue;
     }
     const w = Math.max(MIN, r - l), hh = Math.max(MIN, b - t);
     const x = (l + r) / 2 - w / 2, y = (t + b) / 2 - hh / 2;

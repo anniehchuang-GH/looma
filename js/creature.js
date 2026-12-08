@@ -171,15 +171,15 @@ window.addEventListener('pointerdown', (e) => { lastPointer = { x: e.clientX, y:
 //   react('content')         a task marked done, or chose to rest                                     ~3 s
 // Information, not a reward: then back to the day's own state (frizzy, warm, walking…). Nothing for Skip, Return
 // or closing a question. On Sunny it stops walking for it.
-const REACT_SECS = { look: 1.5, ready: 2.5, content: 3 };
+const REACT_SECS = { look: 1.5, ready: 2.5, content: 3, watch: 4 }; // watch: a small talk answer (2026-12-08)
 export function react(kind, objectId) {
   const w = getState().weather;
-  if (w === 'sunny' && (!walk.on || walk.offAt)) return; // off the screen: no one to see it
-  let pz = kind;
+  if (w === 'sunny' && (!walk.on || walk.offAt)) return false; // off the screen: no one to see it
+  let pz = kind === 'watch' ? 'idle_watch' : kind;
   if (kind === 'look') {
     const me = [...papers()].find((p) => p.offsetParent && getComputedStyle(p).display !== 'none');
     const it = document.querySelector(`.hotspot[data-obj="${objectId}"]`);
-    if (!me || !it) return;
+    if (!me || !it) return false;
     const a = me.getBoundingClientRect(), b = it.getBoundingClientRect();
     pz = b.left + b.width / 2 < a.left + a.width / 2 ? 'look_left' : 'look_right';
   }
@@ -188,6 +188,7 @@ export function react(kind, objectId) {
   walk.hold = true;
   reaction = { pose: pz, timer: setTimeout(() => { reaction = null; walk.hold = startled; apply(); }, REACT_SECS[kind] * 1000) };
   apply();
+  return true;
 }
 
 export function warmUp() {
@@ -473,8 +474,11 @@ function stopWalking() {
 // ─── wiring ───────────────────────────────────────────────────────────────────────────────────────────────────
 // the campfire's small talk answered with a drink (js/steps/talk.js sends this)
 // (2026-12-07) 'warm' ("Just the fire"): it warms up for the day, as after a twig; 'stay': nothing changes
+// (2026-12-08) 'watch': looks up and off for a moment (idle_watch). If it can't be seen (Sunny, off the screen),
+// it says so in `detail.shown`, and talk.js shows the line instead.
 window.addEventListener('looma:react', (e) => {
   const pose = e.detail?.pose;
+  if (pose === 'watch') { e.detail.shown = react('watch'); return; }
   if (pose === 'warm') return warmUp();
   if (pose !== 'drink') return;
   drinking = getState().weather;

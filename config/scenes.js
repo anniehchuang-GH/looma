@@ -71,6 +71,9 @@ export const order = ['planet', 'meadow', 'tree', 'outside'];
 
 // Portrait screen (phones, a tablet held upright), read once when the page loads (like the twigs' spread).
 const PORTRAIT = typeof innerWidth !== 'undefined' && innerHeight > innerWidth;
+// Cloudy's phone cloud (2026-12-08): shorter phones show less sky above the tree, so it hangs lower on them
+// (measured: 375×667 → 506, 360×740 → 530, 390×844 → 542; bottom of the cloud about 100 px from the top)
+const CLOUDY_PHONE_Y = PORTRAIT ? Math.round(Math.min(545, Math.max(500, 506 + (innerHeight / innerWidth - 1.78) * 93.5))) : 0;
 const SHELTER_Y_TALL = 680; // Rainy / Stormy's lowered branch on phones (see shelter_branch below)
 
 // one placeholder picture filling the scene: 1000 units tall, centered, at the middle depth.
@@ -335,10 +338,19 @@ export const scenes = {
       { id: 'ground_wave', wet: true, depth: 0.66, x: 1200, y: -420, w: 3100, h: 526, image: 'props/ground_wave', enter: 'rise', delay: 0.45 },
       // new clouds (designer, 2026-12-06): the string is drawn in the picture, long enough to leave the top of the screen;
       // y is the bottom of the cloud, h the whole picture (mostly string)
-      cloud('cloud_left', 'cloud_long', 330, 640, 600, 0.5),
-      cloud('cloud_small_left', 'cloud_small', 730, 500, 220, 0.75),
-      cloud('cloud_right', 'cloud_large', 2070, 700, 580, 0.6),
-      cloud('cloud_small_right', 'cloud_medium', 1640, 545, 260, 0.85),
+      // The hanging clouds are small talk spots (2026-12-08, interaction-guide §6): each is its own button (`tap`), so
+      // a tap swings that cloud and the world may ask a question. On layer 3 they're `covered`, so Cloudy has its own.
+      { ...cloud('cloud_left', 'cloud_long', 330, 640, 600, 0.5), tap: 'cloud_left' },
+      { ...cloud('cloud_small_left', 'cloud_small', 730, 500, 220, 0.75), tap: 'cloud_small_left' },
+      { ...cloud('cloud_right', 'cloud_large', 2070, 700, 580, 0.6), tap: 'cloud_right' },
+      { ...cloud('cloud_small_right', 'cloud_medium', 1640, 545, 260, 0.85), tap: 'cloud_small_right' },
+      // Phones (portrait) see none of the four above, so Sunny hangs one in the top-right corner of the sky, and Cloudy
+      // (which stops at the big tree, where the meadow's clouds are gone) hangs one top-right on every screen.
+      // Placed by measuring where the camera stops (Sunny: the meadow; Cloudy: layer 3), 2026-12-08.
+      ...(PORTRAIT ? [{ ...cloud('cloud_sunny', 'cloud_medium', 1354, 655, 154, 0.9), tap: 'cloud_sunny', weather: 'sunny' }] : []),
+      PORTRAIT
+        ? { ...cloud('cloud_cloudy', 'cloud_medium', 1238, CLOUDY_PHONE_Y, 34, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' }
+        : { ...cloud('cloud_cloudy', 'cloud_medium', 1286, 503, 41, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' },
     ],
   },
 
@@ -484,14 +496,16 @@ export const scenes = {
       // its left edge, which runs from the top of the screen down to about y 690)
       // phones (portrait) don't see x 300: there the left cloud hangs in the top-left corner instead, over the
       // picture's cut top edge (2026-12-06, designer). Smaller, so it doesn't hide the tree.
-      PORTRAIT ? cloud('cloud4_left', 'cloud_medium', 1040, 985, 400, 0.15) : cloud('cloud4_left', 'cloud_medium', 300, 600, 720, 0.15),
-      cloud('cloud4_right', 'cloud_large', 2170, 770, 900, 0.4),
+      // every hanging cloud you can see is a button (2026-12-08, designer: clouds must always be tappable): a tap swings it.
+      // On these weathers they don't ask anything (small talk here is the fire and the branch).
+      { ...(PORTRAIT ? cloud('cloud4_left', 'cloud_medium', 1040, 985, 400, 0.15) : cloud('cloud4_left', 'cloud_medium', 300, 600, 720, 0.15)), tap: 'cloud4_left' },
+      { ...cloud('cloud4_right', 'cloud_large', 2170, 770, 900, 0.4), tap: 'cloud4_right' },
       // a small cloud behind the tree (2026-12-06): phones only see the middle, so without it they never see
       // a cloud drop in on layer 4. On the mist's plane (0.47, behind the tree, in front of the hills): an
       // existing plane, since new planes appearing at the end of the push made the hills flicker.
       // Not on Rainy (2026-12-06): the shelter branch's canopy hides it there, and the branch is the piece phones see drop in.
       // (2026-12-07: Foggy only — Stormy has the shelter branch now, and its canopy hides it there too)
-      { ...cloud('cloud4_back', 'cloud_long', 1150, 650, 260, 0.6), depth: 0.47, weather: 'foggy' }, // small and flat, clear of the branch (2026-12-06)
+      { ...cloud('cloud4_back', 'cloud_long', 1150, 650, 260, 0.6), depth: 0.47, weather: 'foggy', tap: 'cloud4_back' }, // small and flat, clear of the branch (2026-12-06)
       // RAINY: THE TREE SHELTERS YOU (decision log, "Rainy：大樹替你擋雨", 2026-12-06). One of the tree's branches
       // is lowered from above like a stage piece and holds its canopy over the fire and the hollow. No string:
       // the branch itself comes in from the top edge (its cut end stays above the screen) and swings from
