@@ -14,3 +14,10 @@ test-*.html
 
 # Full-size creature art (the site loads assets/creature/web/)
 assets/creature/*.png
+
+# Working copies of the project docs (the docs live in the claude.ai project)
+docs/
+# Screenshots from Claude sessions
+Claude outputs/
+# Python cache
+__pycache__/
