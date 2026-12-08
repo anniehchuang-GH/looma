@@ -1,0 +1,91 @@
+/* Task props pinned to the clothesline (js/promises.js): their own layer over the scene, the near weather and the dimming of a question; under
+   the words (z 11) and the corner buttons (z 12). The layer itself never takes a tap: only each prop's button. */
+.promises {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+.promises[hidden] { display: none; }
+.promise-line { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; }
+.promise { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.promise-drop { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.promise-swing { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.promise-img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 3px 4px rgba(20, 16, 14, 0.18));
+}
+.promise-pin {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 1px 1.5px rgba(20, 16, 14, 0.25));
+}
+.promise-btn {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none; /* pulling a prop down is ours, not the page's pull-to-refresh (2026-12-08) */
+}
+.promise-btn:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px rgba(192, 100, 58, 0.55); }
+/* while words are open (a question, the small talk) the props wait */
+body.story-open .promise-btn, body.talk-open .promise-btn { pointer-events: none; }
+
+/* A little enchantment: a soft warm light behind the prop, breathing slowly, and a few round specks of light drifting
+   down from it (js/promises.js MOTES). Not the objects' four-pointed twinkle. */
+.promise-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 246, 222, 0.5), rgba(255, 240, 210, 0.22) 50%, rgba(255, 240, 210, 0.07) 78%, rgba(255, 240, 210, 0));
+  opacity: 0.7;
+  animation: promise-breathe 6.5s ease-in-out infinite alternate;
+}
+@keyframes promise-breathe { from { opacity: 0.55; } to { opacity: 0.95; } }
+.promise-mote {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 252, 240, 1), rgba(255, 238, 200, 0.55) 55%, rgba(255, 238, 200, 0));
+  opacity: 0;
+  animation: promise-mote var(--t, 5s) ease-in var(--d, 0s) infinite;
+}
+@keyframes promise-mote {
+  0%   { opacity: 0;    transform: translate(0, 0) scale(0.6); }
+  18%  { opacity: 0.95; }
+  70%  { opacity: 0.5; }
+  100% { opacity: 0;    transform: translate(var(--dx, 0px), 30px) scale(0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .promise-glow { animation: none; opacity: 0.75; }
+  .promise-mote { display: none; }
+}
+
+/* Done (js/promises.js carryAway): the paper bird that comes for the prop, and the prop it carries off. Both are placed
+   so that (0, 0) is where the prop hangs from the bird's feet. Never tappable. */
+.promise-bird, .promise-carry { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.promise-bird-face { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.promise-bird img, .promise-carry img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.promise-bird img { filter: drop-shadow(0 4px 5px rgba(20, 16, 14, 0.2)); }
+.promise-carry img { filter: drop-shadow(0 3px 4px rgba(20, 16, 14, 0.18)); }

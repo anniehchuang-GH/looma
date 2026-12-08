@@ -71,6 +71,7 @@ export const order = ['planet', 'meadow', 'tree', 'outside'];
 
 // Portrait screen (phones, a tablet held upright), read once when the page loads (like the twigs' spread).
 const PORTRAIT = typeof innerWidth !== 'undefined' && innerHeight > innerWidth;
+const SHELTER_Y_TALL = 680; // Rainy / Stormy's lowered branch on phones (see shelter_branch below)
 
 // one placeholder picture filling the scene: 1000 units tall, centered, at the middle depth.
 // Pictures are 5504 × 3072 originals (designer, 2026-12-05), saved as 2752 × 1536 WebP → 1792 units wide.
@@ -505,7 +506,9 @@ export const scenes = {
       //   drips   – where water drips from the canopy's lower edge, as [u, v] in the picture (0–1 from top left)
       //   tap     – tapping the canopy rustles it: it shakes off water and a few leaves (js/rustle.js, 2026-12-07)
       // Stormy too (designer, 2026-12-07): the same branch and canopy over the fire.
-      { id: 'shelter_branch', depth: 0.5, x: 1496, y: 590, w: 884, h: 590, image: 'objects/rainy/shelter_branch',
+      // Phones (portrait) raise it a little more (2026-12-07, designer): the clothesline with your promises hangs under
+      // the canopy there (props-guide §5), between its lower edge and the top of the hollow. Was y 590 on phones too.
+      { id: 'shelter_branch', depth: 0.5, x: 1496, y: PORTRAIT ? SHELTER_Y_TALL : 590, w: 884, h: 590, image: 'objects/rainy/shelter_branch',
         weather: 'rainy stormy', enter: 'drop', pivot: '93.6% 0%', delay: 1.2, tap: 'shelter',
         shelter: { u0: 0.015, u1: 0.70 },
         drips: [[0.271, 0.828], [0.395, 0.851], [0.571, 0.788]] }, // none on the far left: it fell over the mailbox

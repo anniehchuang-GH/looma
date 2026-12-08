@@ -1,0 +1,107 @@
+{
+ "bird_chickadee_1": {
+  "w": 420,
+  "h": 420,
+  "footX": 192,
+  "footY": 354,
+  "scale": 0.5
+ },
+ "bird_chickadee_2": {
+  "w": 420,
+  "h": 420,
+  "footX": 192,
+  "footY": 354,
+  "scale": 0.5
+ },
+ "bird_chickadee_3": {
+  "w": 420,
+  "h": 420,
+  "footX": 192,
+  "footY": 354,
+  "scale": 0.5
+ },
+ "bird_dove_1": {
+  "w": 440,
+  "h": 460,
+  "footX": 194,
+  "footY": 396,
+  "scale": 0.5
+ },
+ "bird_dove_2": {
+  "w": 440,
+  "h": 460,
+  "footX": 194,
+  "footY": 396,
+  "scale": 0.5
+ },
+ "bird_dove_3": {
+  "w": 440,
+  "h": 460,
+  "footX": 194,
+  "footY": 396,
+  "scale": 0.5
+ },
+ "bird_petrel_1": {
+  "w": 515,
+  "h": 587,
+  "footX": 226,
+  "footY": 326,
+  "scale": 0.5
+ },
+ "bird_petrel_2": {
+  "w": 515,
+  "h": 587,
+  "footX": 226,
+  "footY": 326,
+  "scale": 0.5
+ },
+ "bird_petrel_3": {
+  "w": 515,
+  "h": 587,
+  "footX": 226,
+  "footY": 326,
+  "scale": 0.5
+ },
+ "bird_swallow_1": {
+  "w": 545,
+  "h": 545,
+  "footX": 316,
+  "footY": 484,
+  "scale": 0.5
+ },
+ "bird_swallow_2": {
+  "w": 545,
+  "h": 545,
+  "footX": 316,
+  "footY": 484,
+  "scale": 0.5
+ },
+ "bird_swallow_3": {
+  "w": 545,
+  "h": 545,
+  "footX": 316,
+  "footY": 484,
+  "scale": 0.5
+ },
+ "bird_waxwing_1": {
+  "w": 430,
+  "h": 404,
+  "footX": 242,
+  "footY": 367,
+  "scale": 0.5
+ },
+ "bird_waxwing_2": {
+  "w": 430,
+  "h": 404,
+  "footX": 242,
+  "footY": 367,
+  "scale": 0.5
+ },
+ "bird_waxwing_3": {
+  "w": 430,
+  "h": 404,
+  "footX": 242,
+  "footY": 367,
+  "scale": 0.5
+ }
+}

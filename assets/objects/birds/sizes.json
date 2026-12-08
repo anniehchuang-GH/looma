@@ -1,0 +1,137 @@
+{
+ "bird_chickadee_1": {
+  "w": 469,
+  "h": 2316,
+  "ratio": 0.2025,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2313,
+  "scale": 0.5
+ },
+ "bird_chickadee_2": {
+  "w": 469,
+  "h": 2316,
+  "ratio": 0.2025,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2313,
+  "scale": 0.5
+ },
+ "bird_chickadee_3": {
+  "w": 469,
+  "h": 2316,
+  "ratio": 0.2025,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2313,
+  "scale": 0.5
+ },
+ "bird_dove_1": {
+  "w": 504,
+  "h": 2342,
+  "ratio": 0.2152,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2338,
+  "scale": 0.5
+ },
+ "bird_dove_2": {
+  "w": 504,
+  "h": 2342,
+  "ratio": 0.2152,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2338,
+  "scale": 0.5
+ },
+ "bird_dove_3": {
+  "w": 504,
+  "h": 2342,
+  "ratio": 0.2152,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2338,
+  "scale": 0.5
+ },
+ "bird_petrel_1": {
+  "w": 590,
+  "h": 2361,
+  "ratio": 0.2499,
+  "birdTop": 1903,
+  "holeY": 1928,
+  "bottom": 2358,
+  "scale": 0.5
+ },
+ "bird_petrel_2": {
+  "w": 590,
+  "h": 2361,
+  "ratio": 0.2499,
+  "birdTop": 1903,
+  "holeY": 1928,
+  "bottom": 2358,
+  "scale": 0.5
+ },
+ "bird_petrel_3": {
+  "w": 590,
+  "h": 2361,
+  "ratio": 0.2499,
+  "birdTop": 1903,
+  "holeY": 1928,
+  "bottom": 2358,
+  "scale": 0.5
+ },
+ "bird_swallow_1": {
+  "w": 643,
+  "h": 2416,
+  "ratio": 0.2661,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2413,
+  "scale": 0.5
+ },
+ "bird_swallow_2": {
+  "w": 643,
+  "h": 2416,
+  "ratio": 0.2661,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2413,
+  "scale": 0.5
+ },
+ "bird_swallow_3": {
+  "w": 643,
+  "h": 2416,
+  "ratio": 0.2661,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2413,
+  "scale": 0.5
+ },
+ "bird_waxwing_1": {
+  "w": 496,
+  "h": 2287,
+  "ratio": 0.2169,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2284,
+  "scale": 0.5
+ },
+ "bird_waxwing_2": {
+  "w": 496,
+  "h": 2287,
+  "ratio": 0.2169,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2284,
+  "scale": 0.5
+ },
+ "bird_waxwing_3": {
+  "w": 496,
+  "h": 2287,
+  "ratio": 0.2169,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2284,
+  "scale": 0.5
+ }
+}

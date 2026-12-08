@@ -424,9 +424,11 @@ function makePaper(l, opts) {
     c.draggable = false;
     p.appendChild(c);
   }
-  if (l.tap) {
-    p.dataset.tap = l.tap; // an object you can tap (js/hotspots.js puts a button over it)
-    if (gone.has(l.tap)) p.classList.add('is-gone');
+  const tapId = retired.has(l.id) ? null : (l.tap ?? carriedBy.get(l.id));
+  if (retired.has(l.id)) p.classList.add('is-gone'); // a picked flower whose place another one has taken (retapFlower)
+  else if (tapId) {
+    p.dataset.tap = tapId; // an object you can tap (js/hotspots.js puts a button over it)
+    if (gone.has(tapId)) p.classList.add('is-gone');
   }
   if (l.fill) {
     p.dataset.fill = l.fill; // something in the basket: shown once it's been gathered (setBasketFill)
@@ -652,6 +654,41 @@ export function setBasketFill(ids) {
   filled.clear();
   ids.forEach((id) => filled.add(id));
   for (const p of world.querySelectorAll('.paper[data-fill]')) p.classList.toggle('is-gone', !filled.has(p.dataset.fill));
+}
+
+// A flower lights up again (2026-12-08, props-guide §2): once a picked flower's task is done, another flower that's
+// already in the same cluster, one you couldn't tap, takes over its button (same tap id, so config/objects.js and the
+// basket don't change). No new flower grows. Returns false when the cluster has no other flower left (it stays dark).
+// Kept across rebuilds (the build reads `retired` and `carriedBy`).
+const retired = new Set();    // flower cutout ids that were picked and handed their tap on
+const carriedBy = new Map();  // spare flower cutout id → the tap id it carries now
+export function retapFlower(tapId) {
+  const carrierId = [...carriedBy].find(([, t]) => t === tapId)?.[0] ?? tapId;
+  let spare = null;
+  for (const sc of Object.values(scenes)) {
+    const layers = sc.layers ?? [];
+    const carrier = layers.find((l) => l.id === carrierId);
+    if (!carrier) continue;
+    // its cluster: the spare flowers are `<bush id>_f<n>`; the first tappable flowers carry their own ids, so the
+    // cluster is the bush nearest to them on the same slope
+    let prefix = /^(.*)_f\d+$/.exec(carrierId)?.[1];
+    if (!prefix) {
+      const bush = layers.filter((l) => /_bush$/.test(l.id) && l.depth === carrier.depth)
+        .sort((a, b) => Math.abs(a.x - carrier.x) - Math.abs(b.x - carrier.x))[0];
+      prefix = bush?.id.replace(/_bush$/, '');
+    }
+    if (!prefix) continue;
+    const free = layers.filter((l) => new RegExp(`^${prefix}_f\\d+$`).test(l.id) && !l.tap && !retired.has(l.id) && !carriedBy.has(l.id))
+      .sort((a, b) => Math.abs(a.x - carrier.x) - Math.abs(b.x - carrier.x));
+    if (free.length) { spare = free[0].id; break; }
+  }
+  if (!spare) return false;
+  retired.add(carrierId);
+  carriedBy.delete(carrierId);
+  carriedBy.set(spare, tapId);
+  for (const p of world.querySelectorAll(`.paper[data-id="${carrierId}"]`)) { delete p.dataset.tap; p.classList.add('is-gone'); }
+  for (const p of world.querySelectorAll(`.paper[data-id="${spare}"]`)) { p.dataset.tap = tapId; p.classList.toggle('is-gone', gone.has(tapId)); }
+  return true;
 }
 
 // Which objects are used up (e.g. the twigs already in the fire). Hides them now and after rebuilds.
@@ -1710,6 +1747,7 @@ export function zoomStep(dir) {
 export const canZoom = (dir) => !!current && !!order[order.indexOf(current) + dir];
 export const currentScene = () => current;
 export const isBusy = () => busy;
+export const isSceneShowing = () => visible; // a scene is on the screen (not the weather choice, not the opening)
 export function onSceneChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);

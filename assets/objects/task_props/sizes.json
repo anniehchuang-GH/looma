@@ -1,0 +1,132 @@
+{
+ "prop_bag_donate": {
+  "w": 306,
+  "h": 2319,
+  "ratio": 0.132,
+  "birdTop": 1903,
+  "holeY": 1920,
+  "bottom": 2316,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_bag_grocery": {
+  "w": 325,
+  "h": 2232,
+  "ratio": 0.1456,
+  "birdTop": 1903,
+  "holeY": 1919,
+  "bottom": 2228,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_bag_pharmacy": {
+  "w": 343,
+  "h": 2314,
+  "ratio": 0.1482,
+  "birdTop": 1903,
+  "holeY": 1920,
+  "bottom": 2312,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_box": {
+  "w": 413,
+  "h": 2295,
+  "ratio": 0.18,
+  "birdTop": 1903,
+  "holeY": 1919,
+  "bottom": 2292,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_broom": {
+  "w": 292,
+  "h": 2496,
+  "ratio": 0.117,
+  "birdTop": 1903,
+  "holeY": 1919,
+  "bottom": 2494,
+  "scale": 0.5,
+  "hang": "tip"
+ },
+ "prop_coffee": {
+  "w": 305,
+  "h": 2348,
+  "ratio": 0.1299,
+  "birdTop": 1903,
+  "holeY": 1920,
+  "bottom": 2345,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_envelope": {
+  "w": 419,
+  "h": 2204,
+  "ratio": 0.1901,
+  "birdTop": 1903,
+  "holeY": 1920,
+  "bottom": 2202,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_key": {
+  "w": 234,
+  "h": 2484,
+  "ratio": 0.0942,
+  "birdTop": 1903,
+  "holeY": 1943,
+  "bottom": 2482,
+  "scale": 0.5,
+  "hang": "hole"
+ },
+ "prop_leaf": {
+  "w": 427,
+  "h": 2385,
+  "ratio": 0.179,
+  "birdTop": 1903,
+  "holeY": 1920,
+  "bottom": 2382,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_phone": {
+  "w": 360,
+  "h": 2454,
+  "ratio": 0.1467,
+  "birdTop": 1903,
+  "holeY": 1924,
+  "bottom": 2451,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_photo": {
+  "w": 333,
+  "h": 2302,
+  "ratio": 0.1447,
+  "birdTop": 1903,
+  "holeY": 1920,
+  "bottom": 2298,
+  "scale": 0.5,
+  "hang": "centre"
+ },
+ "prop_shirt": {
+  "w": 428,
+  "h": 2342,
+  "ratio": 0.1827,
+  "birdTop": 1903,
+  "holeY": 1907,
+  "bottom": 2340,
+  "scale": 0.5,
+  "hang": "top"
+ },
+ "prop_tag": {
+  "w": 291,
+  "h": 2336,
+  "ratio": 0.1246,
+  "birdTop": 1903,
+  "holeY": 1957,
+  "bottom": 2332,
+  "scale": 0.5,
+  "hang": "hole"
+ }
+}

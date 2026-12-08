@@ -10,8 +10,13 @@ const initial = () => ({
   intent: null,      // task type that answer points to: 'farewell' | 'errand'
   taskId: null,      // (old placeholder steps) id from config/tasks.js
   done: [],          // task ids finished this session (so they aren't offered again)
-  objects: {},       // tappable objects, keyed 'weather:id' → { status, answer, taskId, smaller }
-                     //   status: 'chosen' (task picked) | 'done' | 'resting' (pillow: other sparkles fade); absent = untouched
+  objects: {},       // tappable objects, keyed 'weather:id' → { status, answer, taskId, smaller, promise, picked }
+                     //   status: 'promised' (its prop hangs from the top of the screen: no sparkle, can't be tapped) | 'done' |
+                     //           'resting' (pillow: other sparkles fade); absent = can be tapped
+                     //   picked: a flower / mushroom that went into the basket when it was decided on (stays gone)
+  basket: [],        // what went into the basket today, 'weather:id' (kept when a flower's spot lights up again with another flower)
+  promises: [],      // hanging task props, all weathers (js/promises.js): { id, taskId, smaller, text, weather, object, prop, slot }
+                     //   plain data, so it could be saved as it is later (2026-12-07: memory only for now)
   hinted: false,     // "Tap something that sparkles." shows until the first tap
   lanternHue: 0,     // which color the lantern is on (rotates, never counts up)
 });

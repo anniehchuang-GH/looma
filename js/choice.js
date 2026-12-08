@@ -22,6 +22,10 @@
 //     line     – a closing line under the text ("Come back when you're ready.")   optional
 //     seconds  – how long it stays once it has faded in (default 4; designer, 2026-12-06: 6 felt too long)
 //     onClose  – called once it has gone, however it went
+//     flyTo    – () => DOMRect: when it goes, the words fly into this spot and vanish instead of fading where they
+//                are (a task flying to its hanging prop, like a flower into the basket; 2026-12-07)    optional
+//     onStart  – called as the words set off (the hanging prop comes down to meet them; also when they only fade)
+//     onArrive – called as the words reach flyTo
 //   closeStory()     fades it out; returns a promise
 //   storyOpen()
 //
@@ -160,7 +164,7 @@ export function lingerStory(o) {
   layer.classList.add('is-lingering');
   bottom?.setHint(null);
   const fadeIn = reducedMotion() ? 0.2 : 0.7;
-  linger = { left: (o.seconds ?? 4) + fadeIn, onClose: o.onClose, last: performance.now(), raf: 0 };
+  linger = { left: (o.seconds ?? 4) + fadeIn, onClose: o.onClose, flyTo: o.flyTo, onStart: o.onStart, onArrive: o.onArrive, last: performance.now(), raf: 0 };
   const tick = (now) => {
     if (!linger) return;
     const dt = (now - linger.last) / 1000;
@@ -217,18 +221,50 @@ function onDocDown(e) {
   else opts.exit.onExit();
 }
 
-// Ends the timer; hands back its onClose (to call once the story has faded).
+// Ends the timer; hands back its onClose (to call once the story has faded), and where its words fly to.
+let flying = null; // { flyTo, onArrive } of the lingering story being closed
 function stopLinger() {
+  flying = null;
   if (!linger) return null;
   cancelAnimationFrame(linger.raf);
   const cb = linger.onClose;
+  if (linger.flyTo) flying = { flyTo: linger.flyTo, onStart: linger.onStart, onArrive: linger.onArrive };
   linger = null;
   hovering = false;
   return cb;
 }
 
+// The words fly into a spot (the hanging prop) and vanish: an arc that shrinks as it goes, like a flower tossed into the
+// basket. The glow under them just fades. Reduce motion: they only fade (no flying).
+function flyAway(old, fly) {
+  const gsap = window.gsap;
+  const to = fly.flyTo?.();
+  const words = [...old.querySelectorAll('.story-kicker, .story-text, .story-line')].filter((el) => !el.classList.contains('is-empty'));
+  if (!to || !words.length || reducedMotion()) return null;
+  const tx = to.left + to.width / 2, ty = to.top + to.height * 0.45;
+  const dur = 1.0; // about when the prop coming down has reached its spot (js/promises.js drop: 1.1 s, eased)
+  const tl = gsap.timeline();
+  tl.to(old.querySelector('.story-glow'), { opacity: 0, duration: 0.4 }, 0);
+  old.querySelectorAll('.story-care').forEach((el) => tl.to(el, { opacity: 0, duration: 0.3 }, 0));
+  words.forEach((el, i) => {
+    const r = el.getBoundingClientRect();
+    const dx = tx - (r.left + r.width / 2), dy = ty - (r.top + r.height / 2);
+    const lift = Math.min(60, Math.abs(dx) * 0.25 + 24); // a soft arc, up and over
+    const at = i * 0.06;
+    tl.to(el, { x: dx, duration: dur, ease: 'power1.inOut' }, at)
+      .to(el, { y: Math.min(dy, 0) - lift, duration: dur * 0.4, ease: 'power2.out' }, at)
+      .to(el, { y: dy, duration: dur * 0.6, ease: 'power2.in' }, at + dur * 0.4)
+      .to(el, { scale: 0.08, duration: dur, ease: 'power2.in' }, at)
+      .to(el, { opacity: 0, duration: 0.18 }, at + dur - 0.18);
+  });
+  tl.add(() => fly.onArrive?.(), dur - 0.05);
+  return tl;
+}
+
 export function closeStory() {
   const done = stopLinger();
+  const fly = flying;
+  flying = null;
   if (!layer) { done?.(); return Promise.resolve(); }
   const old = layer;
   layer = null;
@@ -243,7 +279,11 @@ export function closeStory() {
   bottom?.setActions([]);
   bottom?.setHint(null);
   return new Promise((finished) => {
-    window.gsap.to(old, { opacity: 0, duration: reducedMotion() ? 0.15 : 0.5, onComplete: () => { old.remove(); finished(); done?.(); } });
+    const end = () => { old.remove(); finished(); done?.(); };
+    fly?.onStart?.();
+    const tl = fly && flyAway(old, fly);
+    if (tl) tl.eventCallback('onComplete', end);
+    else window.gsap.to(old, { opacity: 0, duration: reducedMotion() ? 0.15 : 0.5, onComplete: end });
   });
 }
 

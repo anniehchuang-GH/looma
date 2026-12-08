@@ -22,10 +22,8 @@ export const PRESETS = {
   // to tell which one sparkled. Tighter (radius 110 → 72) and filling in toward the middle (inner 0.35 → 0.15);
   // 60 / 0.1 was a little too crowded.
   object: { effect: 'twinkle', size: 13, count: 5, interval: 6, radius: 72, inner: 0.15, bright: 1, color: '#fff6dc', glow: true, refHeight: 400 },
-  // an object whose task is picked: the creature's indigo (designer, 2026-12-06; was amber), fewer and slower stars —
-  // "the creature has it now, it'll wait"
-  chosen: { effect: 'twinkle', size: 12, count: 3, interval: 7.5, radius: 60, inner: 0.15, bright: 1, color: '#7983c5', body: '#cfd4f6', glow: true, refHeight: 400 },
-  // (the creature's #7983C5 is the glow; the star itself is a lighter tint of it so it still reads on rainy blues)
+  // (2026-12-07: no more "picked" sparkle. Once a task is promised the object has no effect at all; its paper bird
+  // shows the promise, js/birds.js. One state left: warm white when it can be tapped.)
   objectRise: { effect: 'rise', size: 8, count: 4, interval: 5.2, radius: 60, bright: 1, color: '#fff6dc', glow: true, refHeight: 400 },
   // twig, 2026-12-07 (designer: too many, and they flew too high): count 2 → 1.2, and they rise about half as
   // far (lift 0.5: slower, same life). The 5 px floor (MIN_SIZE) is for the object stars only.

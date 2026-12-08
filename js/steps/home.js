@@ -3,8 +3,14 @@
 //   once the camera arrives the objects are there (2026-12-06: no small talk card in the way first)
 //   campfire      → no sparkle; tapping it opens the small talk (js/steps/talk.js); after that, only a flare
 //   tap an object → one question on the scene, answers one at a time (js/choice.js, frameless since
-//                   2026-12-06 evening) → one task, sent up to start it
-//   tap it again  → the task again, sent up when it's done, or pick a different one
+//                   2026-12-06 evening) → sending the answer up IS the decision: the task is the world's reply,
+//                   the task's prop comes down on a string from the top of the screen (js/promises.js) and the words fly into it;
+//                   the object's sparkle goes (it's promised: no effect, can't be tapped); flowers and mushrooms
+//                   go into the basket right then (2026-12-07, spec of 12/7 evening)
+//   tap the prop  → what you promised, and "Done" to send up: a paper bird (the one common in the weather you're in)
+//                   comes and carries it up into the clouds, a beam of light falls where the creature is (not on
+//                   Sunny: the bird flies into the sun), and once the light has faded the object quietly lights up
+//                   again (2026-12-08, props-guide §2 and §4)
 //   twigs         → no card: one tap, or a swipe up, tosses it into the fire
 //   pillow        → a few words of care; "Just resting" fades the other sparkles to about a third
 //   untouched objects just stay where they are: no wilting, no reminders (principle 9)
@@ -21,9 +27,11 @@ import { reducedMotion } from '../motion.js';
 import { fireTalk, closeTalk } from './talk.js';
 import { arrival } from '../arrival.js';
 import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention } from '../hotspots.js';
-import { tossToFire, tossToBasket, setGone, setBasketFill, openWindow } from '../stage.js';
+import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower } from '../stage.js';
+import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
+import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react } from '../creature.js';
 import { rustleBranch } from '../rustle.js';
 
@@ -53,10 +61,12 @@ const setObj = (id, patch) => {
 };
 const isResting = () => objState('pillow').status === 'resting';
 
-// Task ids already picked by another object today (so two flowers don't offer the same visit).
+// Task ids already given today: finished ones, the ones hanging as props (any weather), and any picked by
+// another object here (so two flowers don't offer the same visit).
 function takenTasks(exceptId) {
   const w = getState().weather;
   const taken = new Set(getState().done);
+  for (const b of promises()) taken.add(b.taskId);
   for (const [k, v] of Object.entries(getState().objects)) {
     if (k.startsWith(`${w}:`) && k !== `${w}:${exceptId}` && v.taskId) taken.add(v.taskId);
   }
@@ -99,7 +109,7 @@ function afterClose(refocus = true) {
 function linger(o) {
   document.body.classList.add('obj-open');
   focusSparkle(openerId); // only the chosen object keeps sparkling
-  lingerStory({ ...o, onClose: () => afterClose() });
+  lingerStory({ ...o, onClose: () => { o.onStart?.(); afterClose(); } }); // onStart again: a prop never stays waiting above the screen
 }
 
 function story(o) {
@@ -130,12 +140,38 @@ function askView(obj) {
   });
 }
 
-// 2. The task for that answer. Sending the answer up WAS the decision (2026-12-06 evening): the task is the
-//    world's reply, saved right away, with a closing line; it fades by itself after a few seconds.
+// 2. The task for that answer. Sending the answer up WAS the decision (2026-12-06 evening): the task is the world's
+//    reply, with a closing line. Since 2026-12-07 the promise hangs as the task's prop (envelope, box, phone…): the task
+//    stays about two seconds to be read, then as its words fly off the prop comes down on its string to receive them
+//    (designer, 2026-12-07 evening). Closing the words sooner (a tap, ✕, Esc) starts it sooner. The object is promised now (no sparkle, can't be tapped); a flower or mushroom goes into the basket
+//    at this moment (the flight that used to wait for "done").
 function offerView(obj, answer, taskId, smaller = false) {
   const t = tasks[taskId];
   const title = smaller ? t.smaller : t.title;
-  setObj(obj.id, { status: 'chosen', answer: answer.id, taskId, smaller });
+  const w = getState().weather;
+  let promiseId = objState(obj.id).promise;
+  if (!smaller || !promiseId) {
+    const rec = newPromise({ taskId, smaller, text: title, weather: w, object: obj.id, prop: t.prop });
+    if (!rec) return plenty(); // all three spots taken (shouldn't happen: objects say so before asking)
+    promiseId = rec.id;
+    addPromise(rec, { wait: true }); // waits above the screen for the words
+    // a flower / mushroom flies into the basket now (before the state changes, so the scene doesn't hide it mid-flight);
+    // it shows inside the basket once it lands
+    if (obj.pick) {
+      const k = key(obj.id);
+      tossToBasket(obj.id, { fill: obj.fill, onLand: (r) => {
+        sparksAt(r);
+        setObj(obj.id, { picked: true });
+        // the basket keeps it even after this flower's spot lights up again with another flower (state.basket)
+        if (!(getState().basket ?? []).includes(k)) setState({ basket: [...(getState().basket ?? []), k] });
+      } });
+    }
+    setObj(obj.id, { status: 'promised', answer: answer.id, taskId, smaller, promise: promiseId });
+  } else {
+    // "Make it smaller" after it was sent: the same prop, the smaller task
+    updatePromise(promiseId, { smaller: true, text: title });
+    setObj(obj.id, { smaller: true });
+  }
   const ready = line(READY_LINES);
   say(`For today: ${title}. ${ready}`);
   const actions = [];
@@ -146,24 +182,105 @@ function offerView(obj, answer, taskId, smaller = false) {
     line: ready,
     actions,
     exit: close(),
+    seconds: 2,
+    flyTo: () => promiseRect(promiseId),
+    onStart: () => releasePromise(promiseId),
+    onArrive: () => catchWords(promiseId),
   });
 }
 
-// 3. Tapped again after picking: send the task up when it's done, or something different.
-function chosenView(obj) {
-  const s = objState(obj.id);
-  const t = tasks[s.taskId];
+// All three props are hanging: one line, no question (batch 3 also fades the other sparkles).
+function plenty() {
+  const text = 'Three is plenty for now.';
+  say(text);
+  linger({ text, exit: close() });
+}
+
+// 3. Tapping a pinned prop: what you promised, the same frameless words, and one answer: "Done", sent up (swipe up,
+//    hold, or tap; like every decision). Close it (✕, a tap outside, Esc) to leave it on the line.
+function openPromise(id) {
+  if (storyOpen()) return;
+  const b = promises().find((x) => x.id === id);
+  if (!b) return;
+  openerId = null;
+  react('look');
+  const t = tasks[b.taskId];
   const actions = [];
-  if (t.smaller && !s.smaller) actions.push({ label: 'Make it smaller', onClick: () => { setObj(obj.id, { smaller: true }); chosenView(obj); } });
-  actions.push({ label: 'Choose a different one', onClick: () => { setObj(obj.id, null); askView(obj); } });
+  if (t?.smaller && !b.smaller) {
+    actions.push({ label: 'Make it smaller', onClick: () => {
+      updatePromise(id, { smaller: true, text: t.smaller });
+      for (const [k, v] of Object.entries(getState().objects)) if (v?.promise === id) setState({ objects: { ...getState().objects, [k]: { ...v, smaller: true } } });
+      closeStory().then(() => { afterClose(false); openPromise(id); });
+    } });
+  }
+  document.body.classList.add('obj-open');
+  focusSparkle(null);
   story({
-    kicker: 'You picked',
-    choices: [{ id: 'done', label: s.smaller ? t.smaller : t.title }],
+    kicker: 'For today',
+    text: b.text,
+    choices: [{ id: 'done', label: 'Done' }],
     verb: 'done',
-    onChoose: () => finish(obj),
+    onChoose: () => { closeStory().then(() => afterClose(false)); finishPromise(b); },
     actions,
-    exit: close(),
+    exit: { label: 'Close', onExit: () => { closeStory().then(() => afterClose(false)); } },
   });
+}
+
+// 4. Done. The bird comes for the prop; once it's out of sight the light falls where the creature is (Sunny: no light,
+//    the bird flew into the sun) and the creature leans back, content. The object lights up again only after the light
+//    has faded, quietly: otherwise it reads as "done one, here's your reward: another" (props-guide §2).
+// The beam of light (js/lightshaft.js) is off for now (designer, 2026-12-08: the effect isn't right yet). Turn it back
+// on here; with it off, every weather waits like Sunny before the object lights up again.
+const LIGHT_ON = false;
+const LIGHT_TIME = 8.4;   // s: the light's whole life (js/lightshaft.js: in 1.4 + stay 5.2 + out 1.8)
+const SUNNY_WAIT = 2.5;   // s after the bird has gone, on Sunny (no light)
+function finishPromise(b) {
+  const here = getState().weather;
+  const k = Object.entries(getState().objects).find(([, v]) => v?.promise === b.id)?.[0] ?? `${b.weather}:${b.object}`;
+  say(`Done: ${b.text}.`);
+  setState({ done: [...getState().done, b.taskId] });
+  const carried = carryAway(b.id, {
+    weather: here,
+    onGone: () => {
+      react('content'); // done: Content, then (fire days) warm by the fire (js/creature.js)
+      warmUp();
+      const lit = LIGHT_ON && getState().step === 'home' && here !== 'sunny';
+      if (lit) lightOnCreature();
+      markDone(k);
+      setTimeout(() => relight(k), (lit ? LIGHT_TIME : SUNNY_WAIT) * 1000);
+    },
+  });
+  if (!carried) { // not on the line (shouldn't happen): finish it all the same
+    setState({ promises: promises().filter((p) => p.id !== b.id) });
+    markDone(k);
+    relight(k);
+  }
+}
+
+// The object's own trace of the finished task: a window opens (Cloudy; permanent); everything else just counts as done.
+function markDone(k) {
+  const v = getState().objects[k];
+  if (!v) return;
+  setState({ objects: { ...getState().objects, [k]: { ...v, status: 'done' } } });
+  const [w, id] = k.split(':');
+  const obj = objectsFor(w).find((o) => o.id === id);
+  if (obj?.open && getState().weather === w && getState().step === 'home') openWindow(k, { onLit: (r) => sparksAt(r) });
+}
+
+// Lights up again (props-guide §2): the mailbox and the pillow as they were; a flower hands its spot to another flower
+// already in the same cluster (none left: that cluster stays dark); the mushrooms stay as they are (the biggest one is
+// in the basket, the rest faded); a window stays open (it's permanent). The object asks the same question again, but
+// never gives a task already given today.
+function relight(k) {
+  const [w, id] = k.split(':');
+  const obj = objectsFor(w).find((o) => o.id === id);
+  const v = getState().objects[k];
+  if (!obj || v?.status !== 'done') return;
+  if (obj.open || (obj.pick && obj.kind === 'mushroom')) return;
+  if (obj.pick && obj.kind === 'flower' && !retapFlower(id)) return;
+  const objects = { ...getState().objects };
+  delete objects[k];
+  setState({ objects });
 }
 
 // "Nothing" (Cloudy's mushrooms, 2026-12-07): nothing is picked, a short line, the object stays as it was.
@@ -201,45 +318,10 @@ function doneLine(obj) {
   return obj.done[Math.min(n, obj.done.length - 1)];
 }
 
+// A twig or a fallen leaf: not a task, one tap and it's done. (Tasks are finished from their pinned prop: finishPromise.)
 function finish(obj) {
-  const s = objState(obj.id);
-  // A flower (Sunny, 2026-12-07): picked and tossed into the basket, like a twig into the fire. The story closes
-  // first so the toss is seen; it counts as done once it lands (then it shows in the basket), and the creature
-  // reacts then. The line at the bottom, like a twig's.
-  if (obj.pick) {
-    const toss = () => tossToBasket(obj.id, {
-      fill: obj.fill,
-      onLand: (r) => {
-        sparksAt(r);
-        setObj(obj.id, { status: 'done' });
-        if (s.taskId) setState({ done: [...getState().done, s.taskId] });
-        react('content'); // done: Content (js/creature.js)
-      },
-    });
-    toast(doneLine(obj));
-    if (storyOpen()) closeStory().then(() => { afterClose(); toss(); });
-    else toss();
-    return;
-  }
-  const line = obj.open ? doneLine(obj) : null; // counted before this one is marked done
   setObj(obj.id, { status: 'done' });
-  if (s.taskId) setState({ done: [...getState().done, s.taskId] });
-  // A window (Cloudy, 2026-12-07): the hollow becomes a window, then its light comes on (js/stage.js openWindow)
-  if (obj.open) {
-    react('content');
-    syncGone();
-    const lit = () => openWindow(`cloudy:${obj.id}`, { onLit: (r) => sparksAt(r) });
-    if (storyOpen()) closeStory().then(() => { afterClose(); lit(); });
-    else lit();
-    return toast(line);
-  }
-  // Content, then (fire days) warm by the fire (js/creature.js). A twig: not a task; it warms up once it has
-  // landed in the fire (see openObject)
-  if (obj.tap !== 'toss') { react('content'); warmUp(); } // done: Content, then warm by the fire (fire days)
-  const done = doneLine(obj);
-  if (obj.tap === 'toss') return toast(done); // a twig: no story, just the line at the bottom
-  say(done);
-  linger({ text: done, exit: close() });
+  toast(doneLine(obj)); // no story, just the line at the bottom
 }
 
 // The entry point the scene will call once objects live in it.
@@ -255,14 +337,21 @@ export function openObject(id) {
   if (!obj) return;
   openerId = id;
   const s = objState(id);
-  if (s.status === 'done') return;
+  if (s.status === 'done' || s.status === 'promised') return; // promised: its prop hangs in the sky
   if (obj.tap === 'toss') {
     // the creature goes to warm itself only after the twig has landed and the fire has flared (designer, 2026-12-06)
-    tossToFire(id, { onFlare: (r) => { sparksAt(r); setTimeout(warmUp, 350); } });
+    // the fire grows a little as the twig lands (the flare then settles back to the new size)
+    tossToFire(id, { onFlare: (r) => { feedFire(); sparksAt(r); setTimeout(warmUp, 350); } });
+    return finish(obj);
+  }
+  if (obj.tap === 'gather') {
+    // a fallen leaf onto the pile (Stormy, 2026-12-08); the pile shows (or grows) once it lands. Kept for the day:
+    // the leaves come back each visit like the twigs, the pile stays (a reserve for a foggy day)
+    tossToPile(id, { onLand: () => { addToPile(); syncGone(); } });
     return finish(obj);
   }
   if (s.status === 'resting') return restingView(obj);
-  if (s.status === 'chosen') return chosenView(obj);
+  if (promises().length >= 3 && !isToss(obj)) return plenty();
   askView(obj);
 }
 
@@ -282,9 +371,47 @@ function toast(text) {
 // Which objects are used up (twigs in the fire), so the scene keeps them hidden.
 function syncGone() {
   const w = getState().weather;
-  setGone(objectsFor(w).filter((o) => (o.tap === 'toss' || o.pick || o.open) && objState(o.id).status === 'done').map((o) => o.id));
-  // the basket shows what was gathered today, on any day (flowers from Sunny, mushrooms from Cloudy)
-  setBasketFill(Object.entries(getState().objects).filter(([, v]) => v?.status === 'done').map(([k]) => k));
+  setGone(objectsFor(w).filter((o) => {
+    const s = objState(o.id);
+    return s.picked || (o.pick && s.status === 'promised') || ((isToss(o) || o.open) && s.status === 'done');
+  }).map((o) => o.id));
+  // The leaf bed on the rug (2026-12-08, second pass): every two of Stormy's leaves make one small bed, two at most;
+  // a leaf still waiting for its pair lies loose on the rug. Shown in every weather once it's there.
+  const n = getState().objects[PILE]?.leaves ?? 0;
+  const pile = [];
+  if (n >= 2) pile.push('bed:1');
+  if (n >= 4) pile.push('bed:2');
+  if (n === 1) pile.push('bed:loose1');
+  if (n === 3) pile.push('bed:loose2');
+  if (n >= 5) pile.push('bed:loose3');
+  setFireScale(fireScale());
+  // the basket shows what was gathered today, on any day (flowers from Sunny, mushrooms from Cloudy: in it from the
+  // moment they were decided on); a window shows its frame once it's opened (the same fill pictures)
+  setBasketFill([...new Set([...(getState().basket ?? []), ...Object.entries(getState().objects).filter(([k, v]) => v?.picked || (v?.status === 'done' && /:win\d/.test(k))).map(([k]) => k)]), ...pile]);
+}
+// How many leaves are on the pile today (in memory, like the twigs: a reload is a new day)
+const PILE = 'stormy:pile';
+
+// The campfire (designer, 2026-12-08, second pass): it starts a little smaller and each twig makes it a little bigger,
+// up to its full size (what it was before) after three. Today only (in memory). Stormy has no twigs: its fire is full,
+// holding out against the wind. (This replaces "the fire never grows": see the decision log.)
+const FIRE_MIN = 0.74, FIRE_STEP = (1 - FIRE_MIN) / 3;
+function fireScale() {
+  const w = getState().weather;
+  if (w === 'stormy') return 1;
+  const fed = getState().objects[`${w}:fire`]?.twigs ?? 0;
+  return Math.min(1, FIRE_MIN + FIRE_STEP * fed);
+}
+function feedFire() {
+  const w = getState().weather, objects = { ...getState().objects };
+  objects[`${w}:fire`] = { twigs: (objects[`${w}:fire`]?.twigs ?? 0) + 1 };
+  setState({ objects });
+  setFireScale(fireScale());
+}
+function addToPile() {
+  const objects = { ...getState().objects };
+  objects[PILE] = { leaves: (objects[PILE]?.leaves ?? 0) + 1 };
+  setState({ objects });
 }
 
 let showing = false; // the objects are out (once the camera has arrived)
@@ -324,19 +451,19 @@ function drawObjects() {
   if (!showing) return;
   const list = objectsFor(getState().weather);
   const anyFirst = list.some((o) => o.intent && o.intent === intent);
-  const items = list.map((o) => {
+  // a promised object has no effect at all and isn't a button (out of the keyboard order too) until its task is done
+  const items = list.filter((o) => objState(o.id).status !== 'promised').map((o) => {
     const s = objState(o.id);
     const state = s.status ?? 'idle';
-    const note = { chosen: ', task picked', resting: ', resting' }[state] ?? '';
+    const note = { resting: ', resting' }[state] ?? '';
     return {
       id: o.id,
       label: `${o.label}${note}`,
       state,
       ...(SPARK[o.kind] ?? SPARK.mailbox),
-      ...(state === 'chosen' && o.tap !== 'toss' ? { preset: 'chosen' } : {}), // picked: warm amber, calmer
       delay: !anyFirst || o.intent === intent ? 0 : FIRST_DELAY,
       keepBright: o.kind === 'pillow',
-      flick: o.tap === 'toss', // twigs: tap, or swipe up into the fire
+      flick: isToss(o), // twigs and fallen leaves: tap, or swipe up
     };
   });
   // The campfire: a button with no sparkle (preset null). Its button only shows where the scene has a fire.
@@ -400,6 +527,7 @@ export const homeStep = {
         }
       },
     });
+    onPromiseTap(openPromise);
     showing = false;
     refillTwigs();
     drawObjects();
@@ -427,6 +555,7 @@ export const homeStep = {
       if (s.step !== 'home') {
         closeCard({ refocus: false });
         closeTalk();
+        clearLight(); // the light belongs to this moment in this scene
         hideHotspots();
         focusSparkle(null);
         back.remove();

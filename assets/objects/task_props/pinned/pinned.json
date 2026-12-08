@@ -1,0 +1,106 @@
+{
+ "prop_bag_donate": {
+  "w": 299,
+  "h": 429,
+  "pinX": 137,
+  "pinY": 16,
+  "bottom": 429,
+  "scale": 0.5
+ },
+ "prop_bag_grocery": {
+  "w": 306,
+  "h": 467,
+  "pinX": 140,
+  "pinY": 141,
+  "bottom": 467,
+  "scale": 0.5
+ },
+ "prop_bag_pharmacy": {
+  "w": 337,
+  "h": 415,
+  "pinX": 177,
+  "pinY": 7,
+  "bottom": 415,
+  "scale": 0.5
+ },
+ "prop_box": {
+  "w": 406,
+  "h": 388,
+  "pinX": 205,
+  "pinY": 0,
+  "bottom": 388,
+  "scale": 0.5
+ },
+ "prop_broom": {
+  "w": 250,
+  "h": 588,
+  "pinX": 146,
+  "pinY": 0,
+  "bottom": 588,
+  "scale": 0.5
+ },
+ "prop_coffee": {
+  "w": 299,
+  "h": 443,
+  "pinX": 149,
+  "pinY": 1,
+  "bottom": 443,
+  "scale": 0.5
+ },
+ "prop_envelope": {
+  "w": 412,
+  "h": 299,
+  "pinX": 205,
+  "pinY": 2,
+  "bottom": 299,
+  "scale": 0.5
+ },
+ "prop_key": {
+  "w": 226,
+  "h": 578,
+  "pinX": 111,
+  "pinY": 1,
+  "bottom": 578,
+  "scale": 0.5
+ },
+ "prop_leaf": {
+  "w": 419,
+  "h": 478,
+  "pinX": 208,
+  "pinY": 0,
+  "bottom": 478,
+  "scale": 0.5
+ },
+ "prop_phone": {
+  "w": 324,
+  "h": 584,
+  "pinX": 189,
+  "pinY": 36,
+  "bottom": 584,
+  "scale": 0.5
+ },
+ "prop_photo": {
+  "w": 328,
+  "h": 399,
+  "pinX": 154,
+  "pinY": 3,
+  "bottom": 399,
+  "scale": 0.5
+ },
+ "prop_shirt": {
+  "w": 421,
+  "h": 363,
+  "pinX": 211,
+  "pinY": 0,
+  "bottom": 363,
+  "scale": 0.5
+ },
+ "prop_tag": {
+  "w": 281,
+  "h": 433,
+  "pinX": 132,
+  "pinY": 4,
+  "bottom": 433,
+  "scale": 0.5
+ }
+}
