@@ -561,10 +561,63 @@ const shadowUnder = (id, [px, py, pw], more = {}) => {
 // Twigs: three, somewhere new every day (like the grass), on the ground in front, never on the fire or each other.
 // Only when there's a campfire (designer, 2026-12-06: no fire, no twigs on the ground).
 // (The *_x2 pictures are the designer's 2× upscales, 2026-12-06.)
+// (2026-12-08) The places on the ground are shared with Stormy's fallen leaves (groundSpots below); each has its own
+// seed, so the leaves don't lie exactly where the twigs would.
+const TWIG_DAYS = 'rainy foggy'; // Stormy has fallen leaves to gather instead (decision log, "Rainy 靜、Stormy 動")
 function twigs() {
   const r = seeded(`${DAY}/twigs`);
   const pool = [['twigs/twig_straight_x2', 7.265], ['twigs/twig_fork_x2', 2.703], ['twigs/twig_leaf_top_x2', 3.043],
     ['twigs/twig_curved_x2', 4.086], ['twigs/twig_knot_x2', 3.728], ['twigs/twig_leaf_under_x2', 2.762]];
+  return groundSpots(r).map((t, i) => {
+    const [image, ratio] = pool[Math.floor(r() * pool.length)];
+    pool.splice(pool.findIndex((p) => p[0] === image), 1);
+    return obj(`twig${i + 1}`, image, ratio, [t.x, t.y, 9.5], { rotate: Math.round(r() * 70 - 35), flip: r() < 0.5, weather: TWIG_DAYS, tap: `twig${i + 1}` }); // (2026-12-07: no shadow under twigs, designer: it didn't sit right) // ±35° (was ±8°: they all lay flat)
+  });
+}
+// STORMY: FALLEN LEAVES (decision log, "Rainy 靜、Stormy 動", 2026-12-08). The storm has blown three leaves down onto
+// the open ground, where the twigs lie on other days. Tap one (or swipe it up) and it flies onto the pile by the
+// hollow: a thing to do with restless hands, gathering what the wind knocked down. The pile is a reserve: on a foggy
+// day it's the creature's bed (leafBed below). Old leaves in the pile's own colours (amber, rose, tan, a little sage),
+// not the canopy's green: these are last season's, knocked loose from the ground and the roots.
+// (2026-12-08, second pass, designer: too big, and too few for a restless day) five, smaller; each one tapped
+// flies onto the leaf bed in the hollow (LEAF BED below).
+const LEAF_COUNT = 5;
+function groundLeaves() {
+  const r = seeded(`${DAY}/leaves`);
+  const pool = Object.entries(LEAF_RATIO).map(([n, ratio]) => [`leaves/${n}`, ratio]);
+  return leafSpots(r).map((t, i) => {
+    const [image, ratio] = pool[Math.floor(r() * pool.length)];
+    pool.splice(pool.findIndex((p) => p[0] === image), 1);
+    return obj(`leaf${i + 1}`, image, ratio, [t.x, t.y, 3.3], { rotate: Math.round(r() * 120 - 60), flip: r() < 0.5, weather: 'stormy', tap: `leaf${i + 1}` });
+  });
+}
+// Five spots on the open ground, by the twigs' rules (groundSpots): phones in front of the fire, inside mailbox →
+// basket; landscape at the two sides (three on one, two on the other, swapping by day); never on each other.
+function leafSpots(r) {
+  const portrait = typeof innerWidth !== 'undefined' && innerHeight > innerWidth;
+  const spread = (a, b, n) => Array.from({ length: n }, (_, i) => [a + ((b - a) * i) / n + 0.4, a + ((b - a) * (i + 1)) / n - 0.4]);
+  let lanes = spread(34, 72, LEAF_COUNT), ys = lanes.map((_, i) => (i % 2 ? [101, 105] : [97, 100]));
+  if (portrait) {
+    lanes = spread(43, 70, LEAF_COUNT);
+    ys = lanes.map((_, i) => (i % 2 ? [111, 121] : [99, 107])); // two rows, so neighbours never touch
+  } else if (typeof innerWidth !== 'undefined') {
+    const s0 = Math.max(innerHeight / WORLD.h, innerWidth / WORLD.w);
+    const half = innerWidth / s0 / 2;
+    const pct = (wx) => ((wx - (ART4.x - ART4.w / 2)) / ART4.w) * 100;
+    const L = Math.max(4, pct(WORLD.w / 2 - half) + 5), R = Math.min(96, pct(WORLD.w / 2 + half) - 5);
+    const roomL = 27 - L >= 9, roomR = R - 79 >= 6;
+    const threeLeft = r() < 0.5;
+    if (roomL && roomR) lanes = [...spread(L, 27, threeLeft ? 3 : 2), ...spread(79, R, threeLeft ? 2 : 3)];
+    else if (roomL) lanes = spread(L, 27, LEAF_COUNT);
+    else if (roomR) lanes = spread(79, R, LEAF_COUNT);
+    if (roomL || roomR) ys = lanes.map((_, i) => (i % 2 ? [92, 96] : [86, 90]));
+  }
+  return lanes.map(([a, b], i) => ({ x: a + r() * (b - a), y: ys[i][0] + r() * (ys[i][1] - ys[i][0]) }));
+}
+// width ÷ height of the leaf pictures (assets/objects/leaves/)
+const LEAF_RATIO = { big_gold: 0.6, curl_rose: 1.07, oak_rose: 0.873, curled_amber: 1.261, long_tan: 1.473, bitten_amber: 0.668, plain_tan: 0.657 };
+// Three spots on the open ground in front, one per lane (the twigs' rules, 2026-12-06/07; see the notes inside).
+function groundSpots(r) {
   // (2026-12-06) on the open ground in front of (below) the fire, down to the bottom of the picture: they
   // used to land by the stool and the little table. One twig per lane across the ground, so the three are
   // always spread out (picking freely bunched them, or found room for only two); the card is put away by
@@ -601,12 +654,7 @@ function twigs() {
       if (!(roomL && roomR)) ys = [[85, 88], [89.5, 92.5], [94, 97]];
     }
   }
-  const spots = lanes.map(([a, b], i) => ({ x: a + r() * (b - a), y: ys[i][0] + r() * (ys[i][1] - ys[i][0]) }));
-  return spots.map((t, i) => {
-    const [image, ratio] = pool[Math.floor(r() * pool.length)];
-    pool.splice(pool.findIndex((p) => p[0] === image), 1);
-    return obj(`twig${i + 1}`, image, ratio, [t.x, t.y, 9.5], { rotate: Math.round(r() * 70 - 35), flip: r() < 0.5, weather: FIRE, tap: `twig${i + 1}` }); // (2026-12-07: no shadow under twigs, designer: it didn't sit right) // ±35° (was ±8°: they all lay flat)
-  });
+  return lanes.map(([a, b], i) => ({ x: a + r() * (b - a), y: ys[i][0] + r() * (ys[i][1] - ys[i][0]) }));
 }
 // (2026-12-06 night) no flowers around the roots any more (designer: too busy; Sunny stops on the meadow anyway,
 // and the big tree is Cloudy's, with mushrooms). Was treeFlowers().
@@ -708,6 +756,17 @@ const BY_TREE = [
   ...treeWindows(), // on the trunk, behind everything else
   obj('rug', 'furniture/rug_green_x2', 2.398, [63.0, 80.5, 10.6]),
   obj('pillow', 'rainy/pillow_square_pink_x2', 1.035, [64.5, 77.6, 6.4], { tap: 'pillow' }), // 67 → 64.5 (2026-12-06): too close to the basket, easy to tap the wrong one
+  // LEAF BED (designer's mockup, 2026-12-08, second pass). Stormy's fallen leaves go straight onto the rug in the
+  // hollow and become a bed: every two leaves make one small bed of leaves, two of them side by side at most. A leaf
+  // that's waiting for its pair lies loose on the rug, so every tap shows something at once (a portfolio piece: the
+  // feedback has to be right there). Once there's a bed it's there in every weather (and on the meadow's small copy):
+  // what you did on a restless day is waiting for you on a slow one. Never more than the two beds.
+  // (Placed low and wide, just under the line where the creature sits, so the leaves show around and below it.)
+  obj('leaf_bed_1', 'leaves/bed', 3.09, [59.6, 83.6, 8.8], { fill: 'bed:1' }),
+  obj('leaf_bed_2', 'leaves/bed', 3.09, [66.6, 83.2, 8.4], { fill: 'bed:2', flip: true }),
+  obj('leaf_loose_1', 'leaves/curled_amber', 1.261, [58.8, 83.4, 2.4], { fill: 'bed:loose1', rotate: -18 }),
+  obj('leaf_loose_2', 'leaves/oak_rose', 0.873, [67.2, 83.0, 2.2], { fill: 'bed:loose2', rotate: 24 }),
+  obj('leaf_loose_3', 'leaves/big_gold', 0.6, [63.3, 83.8, 1.9], { fill: 'bed:loose3', rotate: 70 }),
   // a small lantern on the rug, right of the pillow (designer's sketch, 2026-12-06): the hollow picture is shaded
   // as if lit from inside on the right, the opposite of the campfire's light; the lantern gives that shading
   // its own source. The unlit picture (no flame drawn): two flames on screen fought each other, so the light
@@ -741,6 +800,7 @@ const BY_TREE = [
     { weather: FIRE, tap: 'fire', frames: [['objects/campfire_old/flame_2', 191 / 164], ['objects/campfire_old/flame_3', 175 / 164]] }),
   CREATURE4, // in front of the fire (on the stump it sits nearer than the fire), behind the twigs
   ...twigs(),
+  ...groundLeaves(),
   ...treeMushrooms(),
 ];
 // The meadow copy: undo the closer looks of the big tree and of layer 4 (each scales the picture's plane

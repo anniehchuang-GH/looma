@@ -607,14 +607,26 @@ export function setGone(ids) {
 export function flareFire({ onFlare } = {}) {
   const fire = world.querySelector(':scope > .plane .paper[data-id="fire_flame"]');
   if (!fire) return;
-  onFlare?.(fire.getBoundingClientRect());
-  if (reducedMotion()) return;
+  onFlare?.(fire.getBoundingClientRect()); // (may feed the fire: then it settles back to its new size, fireBase)
+  if (reducedMotion()) { window.gsap.set(fire, { scaleX: fireBase, scaleY: fireBase }); return; }
   const gsap = window.gsap;
   gsap.killTweensOf(fire);
-  gsap.timeline()
-    .to(fire, { scaleX: 1.2, scaleY: 1.45, filter: 'brightness(1.12) saturate(1.3)', duration: 0.22, ease: 'power2.out' })
-    .to(fire, { scaleX: 1, scaleY: 1, filter: 'brightness(1) saturate(1)', duration: 1.1, ease: 'sine.inOut',
+  flaring = true;
+  gsap.timeline({ onComplete: () => { flaring = false; } })
+    .set(fire, { transformOrigin: '50% 100%' })
+    .to(fire, { scaleX: fireBase * 1.2, scaleY: fireBase * 1.45, filter: 'brightness(1.12) saturate(1.3)', duration: 0.22, ease: 'power2.out' })
+    .to(fire, { scaleX: fireBase, scaleY: fireBase, filter: 'brightness(1) saturate(1)', duration: 1.1, ease: 'sine.inOut',
       onComplete: () => { fire.style.filter = ''; } });
+}
+// The campfire's size (designer, 2026-12-08, second pass): a little smaller to start, a little bigger with each twig,
+// never past its full size (1). js/steps/home.js decides it; the flames grow from their base, on the logs.
+let fireBase = 1, flaring = false;
+export function setFireScale(s) {
+  fireBase = Math.min(1, s);
+  if (flaring) return; // the flare in progress settles to the new size by itself
+  for (const fire of world.querySelectorAll(':scope > .plane .paper[data-id="fire_flame"]')) {
+    window.gsap.set(fire, { transformOrigin: '50% 100%', scaleX: fireBase, scaleY: fireBase });
+  }
 }
 
 // Swipe up on an object (js/hotspots.js): the cutout follows the finger (dx, dy in screen px), and settles
@@ -671,6 +683,54 @@ export function tossToFire(id, { onFlare } = {}) {
       .to(twig, { rotation: `+=${dx > 0 ? 240 : -240}`, scaleX: sx * 0.4, scaleY: 0.4, duration: dur, ease: 'power1.in' }, 0)
       .to(twig, { opacity: 0, duration: 0.14 }, dur - 0.14)
       .add(flare, dur - 0.08);
+  });
+}
+
+// Fallen leaf → the pile by the hollow (Stormy, 2026-12-08): the leaf lifts, arcs over and settles onto the pile
+// with a little flutter, spinning a half turn; as it lands the pile gives a small puff. Leaf and pile share a plane,
+// so the distance comes straight from their boxes (the pile may still be hidden: its box is set all the same).
+// `onLand()` once it's down (then the pile is shown or grows: js/steps/home.js).
+export function tossToPile(id, { onLand } = {}) {
+  const gsap = window.gsap;
+  const leaf = world.querySelector(`:scope > .plane .paper[data-tap="${id}"]`);
+  // where it lands: the first bed until it's made, then the second (both are on the rug; the boxes are set even
+  // while they're still hidden)
+  const firstMade = !!world.querySelector(':scope > .plane .paper[data-id="leaf_bed_1"]:not(.is-gone)');
+  const pile = [...world.querySelectorAll(`:scope > .plane .paper[data-id="${firstMade ? 'leaf_bed_2' : 'leaf_bed_1'}"]`)].find((p) => p.parentElement === leaf?.parentElement);
+  gone.add(id);
+  if (!leaf) { onLand?.(); return Promise.resolve(); }
+  gsap.killTweensOf(leaf, 'x,y');
+  if (!leaf.dataset.home) {
+    const g = (k) => gsap.getProperty(leaf, k);
+    leaf.dataset.home = JSON.stringify({ rotation: g('rotation'), scaleX: g('scaleX'), scaleY: g('scaleY') });
+  }
+  return new Promise((resolve) => {
+    leaf.dataset.flying = '1';
+    const end = () => { delete leaf.dataset.flying; leaf.classList.add('is-gone'); gsap.set(leaf, { opacity: 1 }); resolve(); };
+    const landed = () => {
+      onLand?.();
+      if (reducedMotion()) return;
+      const shown = [...leaf.parentElement.querySelectorAll('.paper[data-id^="leaf_bed"], .paper[data-id^="leaf_loose"]')].filter((p) => !p.classList.contains('is-gone'));
+      gsap.fromTo(shown, { scaleY: 0.86, scaleX: 1.06, transformOrigin: '50% 100%' }, { scaleY: 1, scaleX: 1, duration: 0.5, ease: 'back.out(3)' });
+    };
+    if (!pile || reducedMotion()) {
+      gsap.to(leaf, { opacity: 0, duration: 0.3, onComplete: () => { landed(); end(); } });
+      return;
+    }
+    const box = (p) => ({ cx: parseFloat(p.style.left) + parseFloat(p.style.width) / 2, b: parseFloat(p.style.bottom), h: parseFloat(p.style.height) });
+    const L = box(leaf), P = box(pile);
+    const dx = P.cx - L.cx;
+    const dy = -((P.b + P.h * 0.55) - (L.b + L.h / 2)); // gsap y grows downward
+    const lift = Math.max(90, Math.abs(dx) * 0.4);
+    const sx = gsap.getProperty(leaf, 'scaleX');
+    const dur = 0.95;
+    gsap.timeline({ onComplete: end })
+      .to(leaf, { x: `+=${dx}`, duration: dur, ease: 'sine.inOut' }, 0)
+      .to(leaf, { y: `-=${lift}`, duration: dur * 0.45, ease: 'power2.out' }, 0)
+      .to(leaf, { y: `+=${dy + lift}`, duration: dur * 0.55, ease: 'sine.in' }, dur * 0.45)
+      .to(leaf, { rotation: `+=${dx > 0 ? 180 : -180}`, scaleX: sx * 0.8, scaleY: 0.8, duration: dur, ease: 'sine.inOut' }, 0)
+      .to(leaf, { opacity: 0, duration: 0.16 }, dur - 0.12)
+      .add(landed, dur - 0.05);
   });
 }
 

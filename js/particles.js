@@ -367,7 +367,8 @@ function storm() {
     }
     return pts;
   };
-  const strike = () => { rising = 1; bolt = makeBolt(); };
+  // (2026-12-08) each strike is announced, so the world can answer it: on Stormy the creature may jump (js/creature.js)
+  const strike = () => { rising = 1; bolt = makeBolt(); window.dispatchEvent(new CustomEvent('looma:lightning')); };
 
   return {
     lightBack: true,

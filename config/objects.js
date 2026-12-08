@@ -57,6 +57,18 @@ const twig = (n, more = []) => ({
   done: [...TWIG, ...more], // `more`: a line just for that weather
 });
 
+// Stormy's fallen leaves (2026-12-08): like a twig, not a task. One tap (or a swipe up) and it flies onto the rug in
+// the hollow (js/stage.js tossToPile); every two make a small leaf bed, which stays in every weather.
+const LEAF = ['Onto the bed.', 'One less for the wind to take.', 'Saved for a softer day.'];
+const leaf = (n) => ({
+  id: `leaf${n}`,
+  kind: 'leaf',
+  label: `Fallen leaf ${n}`,
+  tap: 'gather',
+  small: true,
+  done: LEAF,
+});
+
 // The mailbox: errands (Rainy, Cloudy); on a Stormy day, somewhere to put the energy.
 const mailbox = (done) => ({
   id: 'mailbox',
@@ -97,7 +109,7 @@ const mushroom = (n, label) => ({
   tap: 'card',
   question: 'What can you gather today?',
   answers: [
-    { id: 'meds', label: 'My meds', tasks: ['m_meds'] },
+    { id: 'meds', label: 'My prescription', tasks: ['m_meds'] },
     { id: 'groceries', label: 'Groceries', tasks: ['c_groceries'] },
     { id: 'boxes', label: 'Boxes', tasks: ['m_boxes'] },
     { id: 'nothing', label: 'Nothing', none: true },
@@ -171,9 +183,10 @@ export const objects = {
     }),
   ],
 
-  // Stormy: somewhere to put the energy, and a way to stop.
+  // Stormy: somewhere to put the energy, and a way to stop. Fallen leaves to gather instead of twigs (2026-12-08):
+  // Rainy tends the fire, Stormy tidies what the wind knocked down (decision log, "Rainy 靜、Stormy 動").
   stormy: [
-    ...[1, 2, 3].map((n) => twig(n, ['The wind tries. The fire wins.'])),
+    ...[1, 2, 3, 4, 5].map(leaf), // five: a restless day gets more to do (designer, 2026-12-08)
     {
       ...mailbox(WARM),
       question: 'Put that energy somewhere?',

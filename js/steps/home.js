@@ -37,7 +37,10 @@ const SPARK = {
   mushroom: { preset: 'object', anchor: [0.5, 0.3] }, // the caps
   window: { preset: 'object', anchor: [0.5, 0.5] },
   twig: { preset: 'twig', anchor: [0.5, 0.5] },
+  leaf: { preset: 'twig', anchor: [0.5, 0.5] }, // Stormy's fallen leaves: the same quiet specks as a twig (not a task)
 };
+// A twig (into the fire) or a fallen leaf (onto the pile): one tap, no question, not a task (2026-12-08: leaves)
+const isToss = (o) => o.tap === 'toss' || o.tap === 'gather';
 
 // ─── object state helpers ─────────────────────────────────────────────────────
 const key = (id) => `${getState().weather}:${id}`;
@@ -291,12 +294,18 @@ let showing = false; // the objects are out (once the camera has arrived)
 // ones is random). A visit = each time this scene opens, same day or not. Kept in memory only: a reload
 // counts as a new day and starts with three again (fine for the prototype).
 const twigVisits = {}; // weather → visits so far
+let lastRefill = { w: null, t: 0 };
 function refillTwigs() {
   const w = getState().weather;
-  const twigs = objectsFor(w).filter((o) => o.tap === 'toss');
+  const twigs = objectsFor(w).filter(isToss); // the fallen leaves come back the same way (Stormy)
   if (!twigs.length) return;
+  // one visit, one refill: opening straight into a scene from the address (#step=home) draws this step twice, which
+  // counted as a second visit and left only 1–2 on the ground (2026-12-08)
+  if (lastRefill.w === w && performance.now() - lastRefill.t < 3000) return;
+  lastRefill = { w, t: performance.now() };
   const visit = (twigVisits[w] = (twigVisits[w] ?? 0) + 1);
-  const keep = visit === 1 ? twigs.length : 1 + Math.floor(Math.random() * 2); // 3, then 1 or 2
+  // 3 twigs, then 1 or 2; Stormy's 5 leaves, then 2 or 3 (a restless day gets more to do)
+  const keep = visit === 1 ? twigs.length : twigs.length > 3 ? 2 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 2);
   const order = twigs.map((o) => o.id).sort(() => Math.random() - 0.5);
   const objects = { ...getState().objects };
   order.forEach((id, i) => {

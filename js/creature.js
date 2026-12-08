@@ -46,6 +46,7 @@ const FIRE_DAYS = new Set(['rainy', 'stormy', 'foggy']);
 const warmed = new Set(); // weathers where it has warmed up today (Rainy)
 let drinking = null;      // the weather where it holds its tea, until another object is tapped
 let startled = false;
+let scanPose = 'look_left', scanTimer = 0; // Stormy's look-around (IDLE below)
 let startleTimer = 0;
 let placed = 'frizzy'; // the pose whose spot it's in (startled stays where it was)
 let startledPic = 'startled_b'; // the two startle pictures take turns
@@ -70,6 +71,7 @@ function pose() {
   // fire days: it warms itself by the fire for a little while after each twig (or finished task), then goes back
   // to its own things (designer, 2026-12-07: not warming itself forever)
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return 'warm';
+  if (idleOf[w] === 'scan') return scanPose;
   if (idleOf[w]) return idleOf[w];
   // its base pose until the first idle: Rainy / Stormy arrive frizzy (damp, windblown); Foggy and Cloudy rest
   if (w === 'rainy' || w === 'stormy') return warmed.has(w) ? 'warm' : 'frizzy';
@@ -87,7 +89,10 @@ function place(p, spotPose) {
 
 function apply({ wobble = true } = {}) {
   const now = pose();
-  const sp = spotFor(now);
+  // Stormy's restless look-around stands where it arrived (frizzy); a glance in reply to a tap stays where it is
+  const scanning = idleOf[getState().weather] === 'scan';
+  if (scanning && !scanTimer) scanTick(); // however it got there (the idle cycle, or back from warming up)
+  const sp = !reaction && !startled && scanning ? 'frizzy' : spotFor(now);
   if (sp) placed = sp;
   const glow = now === 'rest' && GLOW_DAYS.has(getState().weather);
   for (const p of papers()) {
@@ -120,7 +125,7 @@ function apply({ wobble = true } = {}) {
 // Tapped (an easter egg, kept: designer, 2026-12-07): it jumps up, puffed out, a small blue-violet burst; it hops
 // away from the finger (mirrored when it jumps left; the drawings jump right; no direction, e.g. a key: either
 // way), and lands back where it was. The two startle pictures take turns.
-export function startle() {
+export function startle({ quiet = false } = {}) {
   clearTimeout(startleTimer);
   startled = true;
   startledPic = startledPic === 'startled_a' ? 'startled_b' : 'startled_a';
@@ -137,13 +142,13 @@ export function startle() {
     if (!p.offsetParent || getComputedStyle(p).display === 'none') continue;
     const img = p.querySelector('.paper-img');
     const r = p.getBoundingClientRect();
-    const fresh = lastPointer && performance.now() - lastPointer.t < 800;
+    const fresh = !quiet && lastPointer && performance.now() - lastPointer.t < 800;
     const away = fresh ? (lastPointer.x > r.left + r.width / 2 ? -1 : 1) : (Math.random() < 0.5 ? -1 : 1); // on screen
     const pf = gsap.getProperty(p, 'scaleX') < 0 ? -1 : 1; // Sunny's walking cutout may be mirrored itself
     const face = away * pf;
     gsap.killTweensOf(img, 'x,y,xPercent,yPercent,scale,scaleX,scaleY,rotation');
     if (reducedMotion()) { gsap.set(img, { scaleX: face, scaleY: 1, xPercent: 0, yPercent: 0, transformOrigin: '50% 96%' }); continue; }
-    sparksAt({ left: r.left + r.width * 0.25, top: r.top - r.height * 0.05, width: r.width * 0.5, height: r.height * 0.6 },
+    if (!quiet) sparksAt({ left: r.left + r.width * 0.25, top: r.top - r.height * 0.05, width: r.width * 0.5, height: r.height * 0.6 },
       { count: 12, color: '#7983c5', size: Math.max(4, Math.min(9, r.height * 0.05)), speed: 140 }); // blue-violet, like a picked object's sparkle (designer, 2026-12-06)
     gsap.timeline()
       .set(img, { transformOrigin: '50% 96%', rotation: 0, scaleX: face, scaleY: 1 })
@@ -215,14 +220,16 @@ export function tappedObject() {
 // goes back to this cycle. Only when nothing is going on: not while a question is open, not mid-reaction, not
 // holding its tea, not resting on the pillow; any tap restarts the wait. Not in reduced motion.
 // One set per weather (the day's pace, principle 6; designer, 2026-12-07):
-//   Rainy, Stormy – flop flat, spin the cup with its feet, chew its tail, watch the weather (Stormy keeps the
-//                   flop: the face is too funny)
+//   Rainy         – flop flat, spin the cup with its feet, chew its tail, watch the weather
+//   Stormy        – restless (decision log, "Rainy 靜、Stormy 動", 2026-12-08): looks left, right, left again
+//                   (`scan`), watches the sky, chews its tail, and still flops (the face is too funny); no calm cup.
+//                   It switches sooner (STORMY_IDLE_SECS), and a lightning strike may make it jump (below)
 //   Foggy         – only lying down: flop, cup, tail, curled up resting (no standing to watch the weather)
 //   Cloudy        – the same as Rainy plus resting, out on the lawn in front of the tree (a nicer day)
 //   Sunny         – its roaming is its idle (below)
 const IDLE_SETS = {
   rainy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
-  stormy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
+  stormy: ['scan', 'idle_watch', 'idle_tail', 'idle_flop'],
   foggy: ['idle_flop', 'idle_cup', 'idle_tail', 'rest'],
   cloudy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch', 'rest'],
 };
@@ -232,10 +239,41 @@ const pickIdle = (w) => {
   return c[Math.floor(Math.random() * c.length)];
 };
 let idleTimer = 0;
+const STORMY_IDLE_SECS = [8, 14]; // restless: it doesn't settle into anything for long
 function restartIdle() {
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(idleStep, (15 + Math.random() * 15) * 1000);
+  const [a, b] = getState().weather === 'stormy' ? STORMY_IDLE_SECS : [15, 30];
+  idleTimer = setTimeout(idleStep, (a + Math.random() * (b - a)) * 1000);
 }
+
+// Stormy's look-around: the two glance pictures take turns, cut straight from one to the other (paper theatre),
+// every 1.2–2.2 s, for as long as `scan` is its idle.
+function scanTick() {
+  clearTimeout(scanTimer);
+  scanTimer = 0;
+  if (idleOf[getState().weather] !== 'scan') return;
+  scanTimer = setTimeout(() => {
+    if (idleOf[getState().weather] !== 'scan') { scanTimer = 0; return; }
+    scanPose = scanPose === 'look_left' ? 'look_right' : 'look_left';
+    if (!startled && !reaction) apply({ wobble: false });
+    scanTick();
+  }, (1.2 + Math.random()) * 1000);
+}
+
+// Lightning (js/particles.js, Stormy): sometimes it jumps, puffed out, like when it's tapped but without the sparks.
+// Not every strike (they come every 4–8 s), at most once in LIGHTNING_REST seconds, and only when nothing else is
+// going on (no question open, not mid-reaction, not drinking, not resting on the pillow).
+const LIGHTNING_REST = 18;
+let lastJolt = 0;
+window.addEventListener('looma:lightning', () => {
+  const { weather: w, step, objects } = getState();
+  if (w !== 'stormy' || step !== 'home' || reducedMotion()) return;
+  if (startled || reaction || drinking === w || objects[`${w}:pillow`]?.status === 'resting') return;
+  if (document.body.classList.contains('obj-open')) return;
+  if (performance.now() - lastJolt < LIGHTNING_REST * 1000 || Math.random() > 0.5) return;
+  lastJolt = performance.now();
+  setTimeout(() => startle({ quiet: true }), 120); // just after the flash
+});
 function idleStep() {
   restartIdle();
   const { weather: w, step, objects } = getState();
@@ -244,6 +282,7 @@ function idleStep() {
   if (document.body.classList.contains('obj-open')) return; // a question or a line is open
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return; // still by the fire
   idleOf[w] = pickIdle(w);
+  if (idleOf[w] === 'scan') { scanPose = Math.random() < 0.5 ? 'look_left' : 'look_right'; scanTick(); }
   roam();
   apply();
 }
