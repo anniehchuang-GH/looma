@@ -148,6 +148,20 @@ function patch(id, ground, [x0, x1], [h0, h1], pool, more = {}) {
   if (!grows) return [];
   return [grass(id, name, x, Math.round(crestAt(ground, x) - 0.22 * h), h, { flip, sway: sways, ...rest })];
 }
+// The same daily choice for a clump on open ground (no crest to hide behind): its bottom at `y`, usually below the
+// screen's bottom edge, so only the blades show. Used for layer 4's front corners (2026-12-08).
+function tuft(id, [x0, x1], y, [h0, h1], pool, more = {}) {
+  const r = seeded(`${DAY}/${id}`);
+  const { chance = 0.9, sway = 0.85, ...rest } = more;
+  const grows = r() < chance;
+  const x = Math.round(x0 + r() * (x1 - x0));
+  const h = Math.round(h0 + r() * (h1 - h0));
+  const name = pool[Math.floor(r() * pool.length)];
+  const flip = r() < 0.5;
+  const sways = r() < sway;
+  if (!grows) return [];
+  return [grass(id, name, x, y, h, { flip, sway: sways, ...rest })];
+}
 
 
 // ---------- FLOWERS (2026-12-06) ----------
@@ -289,18 +303,34 @@ export const scenes = {
       // (2026-12-05) character placeholder removed: plain shapes (not pictures) flickered during the push
       // { id: 'creature', depth: 0.5, x: 1398, y: 290, w: 30, h: 38, color: '#c98b5b', shape: 'blob' },
       // grass behind the wide hill's edge (rises with it)
-      ...patch('grass_a1', 'hill_arc', [460, 650], [145, 180], MID, { depth: 0.58, enter: 'rise', delay: 0.3 }),
-      ...patch('grass_a2', 'hill_arc', [930, 1100], [95, 120], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
-      ...patch('grass_a3', 'hill_arc', [1250, 1420], [90, 115], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
-      ...patch('grass_a4', 'hill_arc', [1600, 1790], [150, 185], MID, { depth: 0.58, enter: 'rise', delay: 0.3 }),
-      ...patch('grass_a5', 'hill_arc', [1960, 2150], [100, 125], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
-      ...patch('grass_a6', 'hill_arc', [740, 860], [90, 115], SMALL, { ...{ depth: 0.58, enter: 'rise', delay: 0.3 }, chance: 0.5 }),
+      // PHONES (2026-12-08, designer: on a phone most of the grass grew off the screen): a portrait screen sees only
+      // x ≈ 969–1431 of the meadow, so there the clumps grow inside that window instead, one near each edge (the middle
+      // belongs to the flower clusters and the hollow). Wide screens keep the spread below.
+      ...(PORTRAIT ? [
+        // (2026-12-08, third pass: on the big tree, layer 3, these loomed huge in front of its foreground bushes, so
+        // they're Sunny's only; Cloudy has its own small grass behind the bushes, see CLOUDY'S FOREGROUND)
+        ...patch('grass_a2', 'hill_arc', [1050, 1090], [95, 120], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3, chance: 1, weather: 'sunny' }),
+        ...patch('grass_a3', 'hill_arc', [1305, 1340], [90, 115], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3, chance: 1, weather: 'sunny' }),
+      ] : [
+        ...patch('grass_a1', 'hill_arc', [460, 650], [145, 180], MID, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+        ...patch('grass_a2', 'hill_arc', [930, 1100], [95, 120], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+        ...patch('grass_a3', 'hill_arc', [1250, 1420], [90, 115], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+        ...patch('grass_a4', 'hill_arc', [1600, 1790], [150, 185], MID, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+        ...patch('grass_a5', 'hill_arc', [1960, 2150], [100, 125], SMALL, { depth: 0.58, enter: 'rise', delay: 0.3 }),
+        ...patch('grass_a6', 'hill_arc', [740, 860], [90, 115], SMALL, { ...{ depth: 0.58, enter: 'rise', delay: 0.3 }, chance: 0.5 }),
+      ]),
       { id: 'hill_arc', wet: true, depth: 0.58, x: 1200, y: -380, w: 3000, h: 601, image: 'props/hill_arc', enter: 'rise', delay: 0.3 },
-      // grass behind the front ground's edge: the closest, so the biggest
-      ...patch('grass_w1', 'ground_wave', [1500, 1680], [175, 210], MID, { depth: 0.66, enter: 'rise', delay: 0.45 }),
-      ...patch('grass_w2', 'ground_wave', [1170, 1330], [105, 130], SMALL, { depth: 0.66, enter: 'rise', delay: 0.45 }),
-      ...patch('grass_w3', 'ground_wave', [1900, 2080], [145, 180], MID, { depth: 0.66, enter: 'rise', delay: 0.45 }),
-      ...patch('grass_w4', 'ground_wave', [820, 960], [150, 185], MID, { ...{ depth: 0.66, enter: 'rise', delay: 0.45 }, chance: 0.5 }),
+      // grass behind the front ground's edge: the closest, so the biggest (phones: inside their window, as above)
+      ...(PORTRAIT ? [
+        ...patch('grass_w1', 'ground_wave', [985, 1045], [150, 185], MID, { depth: 0.66, enter: 'rise', delay: 0.45, chance: 0.95 }),
+        ...patch('grass_w2', 'ground_wave', [1170, 1330], [105, 130], SMALL, { depth: 0.66, enter: 'rise', delay: 0.45 }),
+        ...patch('grass_w3', 'ground_wave', [1355, 1415], [145, 180], MID, { depth: 0.66, enter: 'rise', delay: 0.45, chance: 0.95 }),
+      ] : [
+        ...patch('grass_w1', 'ground_wave', [1500, 1680], [175, 210], MID, { depth: 0.66, enter: 'rise', delay: 0.45 }),
+        ...patch('grass_w2', 'ground_wave', [1170, 1330], [105, 130], SMALL, { depth: 0.66, enter: 'rise', delay: 0.45 }),
+        ...patch('grass_w3', 'ground_wave', [1900, 2080], [145, 180], MID, { depth: 0.66, enter: 'rise', delay: 0.45 }),
+        ...patch('grass_w4', 'ground_wave', [820, 960], [150, 185], MID, { ...{ depth: 0.66, enter: 'rise', delay: 0.45 }, chance: 0.5 }),
+      ]),
       { id: 'ground_wave', wet: true, depth: 0.66, x: 1200, y: -420, w: 3100, h: 526, image: 'props/ground_wave', enter: 'rise', delay: 0.45 },
       // new clouds (designer, 2026-12-06): the string is drawn in the picture, long enough to leave the top of the screen;
       // y is the bottom of the cloud, h the whole picture (mostly string)
@@ -392,6 +422,20 @@ export const scenes = {
       grass('grass_t2', 'tall_dark', 728, 244, 292, { withPicture: true, sway: true }),
       grass('grass_t3', 'tuft_grey', 470, 192, 150, { withPicture: true }), // low clumps at their feet
       grass('grass_t4', 'tuft_dark', 778, 240, 128, { withPicture: true }),
+      // FRONT CORNERS (2026-12-08, designer: the middle of layer 4 looked empty and still): a few clumps on the open
+      // ground nearest you, in front of the picture, growing up from below the bottom edge like the front of a stage.
+      // Inside what a 4:3 screen sees (x ≈ 515–1954) on landscape, the corners of a phone's view (x ≈ 984–1762) on
+      // portrait; clear of the twigs, the fire, the stump and the line of text at the bottom. They sway (and answer
+      // the gusts). Fade in with the picture.
+      ...(PORTRAIT ? [
+        // (2026-12-08, second pass: hardly seen in the corners) further in and higher, standing on the ground
+        ...tuft('grass_c1', [1040, 1075], -255, [190, 225], ['tuft_dark', 'tall_dark'], { depth: 0.5, withPicture: true, chance: 1 }),
+        ...tuft('grass_c2', [1670, 1705], -255, [175, 210], ['tuft_grey', 'tall_grey'], { depth: 0.5, withPicture: true, chance: 1 }),
+      ] : [
+        ...tuft('grass_c1', [545, 600], -70, [190, 230], ['tuft_dark', 'tall_dark'], { depth: 0.5, withPicture: true, chance: 1 }),
+        ...tuft('grass_c2', [1500, 1580], -20, [110, 140], ['tuft_grey', 'tuft_dark'], { depth: 0.5, withPicture: true }),
+        ...tuft('grass_c3', [1880, 1930], -70, [190, 230], ['tuft_grey', 'tall_grey'], { depth: 0.5, withPicture: true, chance: 1 }),
+      ]),
       // the left roots cut out of this layer's picture, laid exactly over it: the two clumps on the right
       // stand behind the roots instead of on top of them
       { id: 'root_left', depth: 0.5, x: 770.08, y: 230.3, w: 260.45, h: 330.1, image: 'props/root_left', withPicture: true },
@@ -413,14 +457,21 @@ export const scenes = {
       ...patch('grass_b2', 'floor_back', [2080, 2220], [80, 100], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0, dur: 0.7 }),
       { id: 'floor_back', wet: true, depth: 0.47, x: 1244, y: -230, w: 3000, h: 638, image: 'props/floor_arc_back', enter: 'rise', delay: 0, dur: 0.7 },
       // grass behind the floor's front slope, in front of the back one; the tree stands in front of it all,
-      // so near the roots the grass is behind the trunk
-      ...patch('grass_f1', 'floor_front', [280, 380], [90, 115], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
-      ...patch('grass_f2', 'floor_front', [540, 660], [135, 165], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
-      ...patch('grass_f3', 'floor_front', [940, 1030], [180, 215], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
-      ...patch('grass_f4', 'floor_front', [1580, 1670], [195, 235], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
-      ...patch('grass_f5', 'floor_front', [1700, 1770], [160, 195], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
-      ...patch('grass_f6', 'floor_front', [1830, 1930], [180, 215], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
-      ...patch('grass_f7', 'floor_front', [1960, 2040], [150, 185], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      // so near the roots the grass is behind the trunk.
+      // (2026-12-08, designer: most of it grew behind the trunk, even on a desktop, and a phone saw almost none.)
+      // Only where the slope's edge actually shows: left of the mailbox's roots, and right of the basket's roots
+      // (the trunk and its roots hide x ≈ 1050–1750). A phone sees x ≈ 984–1762, so only the two edges of that.
+      ...(PORTRAIT ? [
+        ...patch('grass_f1', 'floor_front', [990, 1035], [130, 160], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7, chance: 0.95 }),
+        ...patch('grass_f2', 'floor_front', [1720, 1760], [120, 150], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7, chance: 0.95 }),
+      ] : [
+        ...patch('grass_f1', 'floor_front', [280, 380], [90, 115], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+        ...patch('grass_f2', 'floor_front', [540, 660], [135, 165], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+        ...patch('grass_f3', 'floor_front', [940, 1030], [180, 215], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+        ...patch('grass_f4', 'floor_front', [1765, 1820], [170, 205], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7, chance: 0.95 }),
+        ...patch('grass_f6', 'floor_front', [1845, 1900], [180, 215], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+        ...patch('grass_f7', 'floor_front', [1920, 1980], [150, 185], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
+      ]),
       { id: 'floor_front', wet: true, depth: 0.47, x: 1244, y: -310, w: 3100, h: 664, image: 'props/floor_arc_front', enter: 'rise', delay: 0.05, dur: 0.7 },
       // dur: the floor rises fast (0.7 s) so it's in place before the meadow picture has faded out
       // (≈0.9 s); otherwise the ground behind the tree is empty for a moment and the hills show through
@@ -751,6 +802,32 @@ function onMeadow(l) {
     : [[962, 254], [1031, 249], [1380, 257], [1440, 252]]).map(([x, feet]) => ({ x, y: +(feet - CREATURE_FEET * 140).toFixed(1) }));
   m.splice(at + BY_TREE.length, 0,
     creature('creature_cloudy', roam[0].x, roam[0].y + CREATURE_FEET * 140, 140, { weather: 'cloudy', image: 'creature/web/creature_rest' }));
+  // CLOUDY'S FOREGROUND (designer's mockup, 2026-12-08: the lawn in front of the big tree looked empty). Watercolor
+  // bushes and grass clumps along the bottom edge, in front of the tree, its objects and the creature (designer: the
+  // creature stays behind the foreground). Placed in what each screen shape sees of the big tree (phones: x ≈ 1024–1377, the
+  // bottom edge at y ≈ 6–52; 4:3 to wide landscape: x ≈ 842–1528, the bottom at y ≈ 210–237), clear of the creature's
+  // spots on the lawn and the line of text. On the picture's plane, so on the way in they're simply small bushes on
+  // the lawn that grow with the tree. Cloudy only. The bushes stay still; the grass clumps sway (and answer the gusts).
+  // Pictures: the ~330 px cutouts for now (soft this big on a phone): 4× versions to come.
+  {
+    const fg = (id, name, ratio, x, y, w, more = {}) =>
+      ({ id, depth: 0.5, x, y, w, h: Math.round(w / ratio), image: `objects/ground/${name}`, weather: 'cloudy', prop: true, ...more });
+    const CLUMP = { grass_clump_wide: 2.514, grass_clump_blue: 1.954 };
+    const front = PORTRAIT ? [
+      fg('fg3_clump_r', 'grass_clump_wide', CLUMP.grass_clump_wide, 1235, 30, 270, { sway: true }),
+      fg('fg3_clump_l', 'grass_clump_blue', CLUMP.grass_clump_blue, 1040, 40, 150, { sway: true }),
+      fg('fg3_bush_l', 'bush_bluegreen', BUSH.bush_bluegreen, 1090, -6, 310),
+      fg('fg3_bush_r', 'bush_olive_wide', BUSH.bush_olive_wide, 1345, -14, 430),
+    ] : [
+      fg('fg3_clump_l', 'grass_clump_blue', CLUMP.grass_clump_blue, 1000, 205, 150, { sway: true }),
+      fg('fg3_clump_r', 'grass_clump_wide', CLUMP.grass_clump_wide, 1380, 212, 200, { sway: true }),
+      fg('fg3_bush_l', 'bush_bluegreen', BUSH.bush_bluegreen, 860, 172, 340),
+      fg('fg3_bush_r', 'bush_olive_wide', BUSH.bush_olive_wide, 1505, 166, 380),
+    ];
+    // (2026-12-08, designer: no small grass out on the middle of the lawn: it cut into the creature. Back to front:
+    // the creature → the grass clumps → the bushes; everything in the foreground stands in front of the creature.)
+    m.splice(at + BY_TREE.length + 1, 0, ...front.filter((l) => l.id.includes('clump')), ...front.filter((l) => l.id.includes('bush')));
+  }
   // where each creature cutout goes for each pose (js/creature.js moves it when the pose changes)
   for (const [pose, spot] of Object.entries(SPOTS4)) {
     const big = { ...CREATURE4, ...box(spot) };
