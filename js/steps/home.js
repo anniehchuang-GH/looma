@@ -464,7 +464,7 @@ function refillTwigs() {
 function drawObjects() {
   if (!home) return;
   const { intent, hinted } = getState();
-  home.querySelector('[data-hint]').hidden = hinted || storyOpen();
+  home.querySelector('[data-hint]').hidden = !hintOn || storyOpen(); // when it shows: see the hint, below
   setAttention(!hinted); // until the first tap, the sparkles say "look here" a little louder (2026-12-07)
   syncGone();
   if (!showing) return;
@@ -505,6 +505,60 @@ function drawObjects() {
 }
 
 let unsub = null;
+
+// ─── "Tap something that sparkles." (designer, 2026-12-08) ─────────────────────
+// It used to show as soon as the camera arrived, while the clouds and the branch were still being lowered in and
+// couldn't be tapped yet. Now:
+//   - first visit (nobody has tapped an object yet): it waits until every piece has finished entering, then a
+//     little longer (HINT_AFTER), so the world is really ready and you've had a moment to look around
+//   - it doesn't stay: it fades after HINT_HOLD, or as soon as you tap something that answers
+//   - MISSES taps in a row that land on nothing you can tap bring it back (for the same while)
+const HINT_AFTER = 2.5; // s after everything has settled
+const HINT_HOLD = 6;    // s it stays
+const MISSES = 3;       // taps in a row on nothing tappable
+let hintOn = false, hintTimer = null, misses = 0;
+
+const hintEl = () => home?.querySelector('[data-hint]');
+function showHint() {
+  const h = hintEl();
+  if (!h || !showing || storyOpen() || talking()) return;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(hideHint, HINT_HOLD * 1000);
+  if (hintOn) return;
+  hintOn = true;
+  h.hidden = false;
+  window.gsap.fromTo(h, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.15 : 0.8 });
+}
+function hideHint() {
+  clearTimeout(hintTimer);
+  hintTimer = null;
+  const h = hintEl();
+  if (!hintOn || !h) { hintOn = false; return; }
+  hintOn = false;
+  window.gsap.to(h, { opacity: 0, duration: reducedMotion() ? 0.15 : 0.6, onComplete: () => { if (!hintOn) h.hidden = true; } });
+}
+// every piece of the scene has finished entering (clouds and branch lowered, things pushed up): js/stage.js marks
+// a piece with data-entering until its entrance ends
+function settled(card) {
+  return new Promise((done) => {
+    const check = () => {
+      if (home !== card) return;
+      if (document.querySelector('#stage [data-entering]')) setTimeout(check, 200);
+      else done();
+    };
+    check();
+  });
+}
+// a tap anywhere: on something that answers (an object, a cloud, the fire, the creature, a prop, any button) or not
+function onSceneTap(e) {
+  if (!home || !showing || storyOpen() || talking()) { misses = 0; return; }
+  if (e.target.closest?.('button, a, [role="button"], .hotspot, [data-obj]')) {
+    misses = 0;
+    hideHint();
+    return;
+  }
+  if (++misses >= MISSES) { misses = 0; showHint(); }
+}
 
 // the hanging clouds' tap ids (config/scenes.js): the meadow's four, the two hung for phones and for Cloudy,
 // and layer 4's (Rainy, Stormy, Foggy): those only swing, nothing asks there (2026-12-08: every visible cloud is tappable)
@@ -559,6 +613,11 @@ export const homeStep = {
     });
     onPromiseTap(openPromise);
     showing = false;
+    hintOn = false;
+    misses = 0;
+    clearTimeout(hintTimer);
+    document.removeEventListener('pointerdown', onSceneTap, true);
+    document.addEventListener('pointerdown', onSceneTap, true);
     refillTwigs();
     drawObjects();
 
@@ -573,6 +632,12 @@ export const homeStep = {
       showHotspots([], openObject);
       drawObjects();
       window.gsap.fromTo(after, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.2 : 0.5 });
+      // first visit: the hint, once the world is really ready (see the hint, above)
+      if (!getState().hinted) {
+        settled(card).then(() => setTimeout(() => {
+          if (home === card && !getState().hinted) showHint();
+        }, (reducedMotion() ? 0.5 : HINT_AFTER) * 1000));
+      }
     };
     arrival().then(() => {
       if (home !== card) return;
@@ -590,6 +655,8 @@ export const homeStep = {
         focusSparkle(null);
         back.remove();
         showing = false;
+        hideHint();
+        document.removeEventListener('pointerdown', onSceneTap, true);
         unsub?.();
         unsub = null;
         home = null;

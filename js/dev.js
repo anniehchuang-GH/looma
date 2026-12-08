@@ -7,6 +7,8 @@
 //                             steps: feeling, mind, home, notyet (see `steps` in main.js);
 //                             offer / golive / closure / trace / after are old placeholders,
 //                             to be replaced by the tappable objects on the main scene
+//   #talk=<question id>       that small talk question comes first on its spot, no 30-second pause,
+//                             e.g. #step=home&weather=sunny&talk=q_sunny_season (ids in config/smalltalk.js)
 //   #nointro                  skip the opening logo (js/intro.js); #step=… skips it too
 //   #dev                      this panel (below): each paper cutout shows its id,
 //                             Zoom out / Zoom in (stepped) and "Meadow → outside"
