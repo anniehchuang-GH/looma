@@ -177,24 +177,29 @@ function refreshGround() {
 // They're turned into ordinary pictures (a blob URL for an <img>), like every other cutout: a canvas
 // is a different kind of layer for the browser, and it flickered next to the hills.
 const bandUrl = new Map(); // id → Promise of a blob URL
-const paintBands = () => {
-  for (const sc of Object.values(scenes)) {
-    // every weather's bands, not only the weather on screen (2026-12-07 performance pass: extrasOf skipped the
-    // bands of weathers not yet chosen, so a rainy band was painted on the spot, mid-push, ~0.3 s on a laptop)
-    for (const l of (sc.extra ?? []).filter((x) => !testDrops(x))) {
-      if (!l.band || bandUrl.has(l.id)) continue;
-      bandUrl.set(l.id, new Promise((res) => paintBand(l.band, l.w, l.h).toBlob((b) => {
-        const url = URL.createObjectURL(b);
-        const img = new Image();
-        img.src = url;
-        img.decode?.().catch(() => {});
-        preloaded.push(img);
-        res(url);
-      }, 'image/png')));
-    }
-  }
-};
-(window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500)))(paintBands, { timeout: 2000 });
+// every weather's bands, not only the weather on screen (2026-12-07 performance pass: the bands of weathers not yet
+// chosen were skipped, so a rainy band was painted on the spot, mid-push, ~0.3 s on a laptop)
+const bandLayers = () => Object.values(scenes).flatMap((sc) => (sc.extra ?? []).filter((l) => l.band && !testDrops(l)));
+function paintOne(l) {
+  if (bandUrl.has(l.id)) return;
+  bandUrl.set(l.id, new Promise((res) => paintBand(l.band, l.w, l.h).toBlob((b) => {
+    const url = URL.createObjectURL(b);
+    const img = new Image();
+    img.src = url;
+    img.decode?.().catch(() => {});
+    preloaded.push(img);
+    res(url);
+  }, 'image/png')));
+}
+// One band per idle moment, not all of them in one go (2026-12-07: together they held up the page ~0.3 s on a
+// laptop, during the weather check-in, where a swipe could land on it).
+const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 300));
+function paintBandsSoon() {
+  const next = bandLayers().find((l) => !bandUrl.has(l.id));
+  if (!next) return;
+  idle(() => { paintOne(next); paintBandsSoon(); }, { timeout: 1500 });
+}
+paintBandsSoon();
 
 const DEFAULT_SKY = '#2b3e72'; // before a weather is chosen: the pre-dawn sky (the gradient itself is css/stage.css .stage::before; designer, 2026-12-07)
 const PULL_BACK = -0.4; // how far the camera backs away when a cut goes outward
@@ -472,7 +477,7 @@ function makePaper(l, opts) {
     const cv = document.createElement('img');
     cv.alt = '';
     cv.draggable = false;
-    if (!bandUrl.has(l.id)) paintBands();
+    if (!bandUrl.has(l.id)) paintOne(l); // not painted yet: just this one, now
     bandUrl.get(l.id).then((url) => { cv.src = url; cv.decode?.().catch(() => {}); });
     cv.className = 'paper-img';
     if (l.alpha != null) cv.style.opacity = l.alpha; // on the canvas, so the entrance fade (on the cutout) still works

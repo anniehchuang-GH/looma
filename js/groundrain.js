@@ -36,15 +36,30 @@ export function shakeCanopy(list) {
 // ---------- the ground and the tree, measured once from the pictures (only their transparency) ----------
 let geo = null;
 let geoLoading = null;
-async function pixels(src) {
-  const img = new Image();
-  img.src = src;
-  await img.decode();
+// `scale`: read a smaller copy. 2026-12-07 performance pass: reading the tree (2752 × 1536) held up the page for
+// ~1 s on a phone-speed CPU right as the planet fades in; the picture was decoded again on the page's own thread
+// to be read. Now it's decoded and shrunk off that thread (createImageBitmap from the file), and only the small
+// copy is read. Only the outlines are needed (the tree was sampled at half size anyway).
+async function pixels(src, scale = 1) {
+  let pic, w, h;
+  try {
+    const probe = new Image(); // its size (loading reads the header; it isn't decoded unless drawn)
+    probe.src = src;
+    await new Promise((ok, no) => { probe.onload = ok; probe.onerror = no; if (probe.complete && probe.naturalWidth) ok(); });
+    w = Math.ceil(probe.naturalWidth * scale); h = Math.ceil(probe.naturalHeight * scale);
+    const blob = await (await fetch(src)).blob();
+    pic = await createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' });
+  } catch {
+    pic = new Image(); // older browsers: the old way
+    pic.src = src;
+    await pic.decode();
+    w = Math.ceil(pic.naturalWidth * scale); h = Math.ceil(pic.naturalHeight * scale);
+  }
   const c = document.createElement('canvas');
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
+  c.width = w; c.height = h;
   const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(img, 0, 0);
+  x.drawImage(pic, 0, 0, w, h);
+  pic.close?.();
   const d = x.getImageData(0, 0, c.width, c.height);
   c.width = c.height = 0;
   return d;
@@ -64,10 +79,10 @@ function loadGeo() {
     }
     // the tree: its transparency at half size, and its upward edges (opaque with sky just above)
     const T = spec(TREE);
-    const d = await pixels(`assets/placeholder/${T.image}.webp`);
-    const S = 2, aw = Math.ceil(d.width / S), ah = Math.ceil(d.height / S);
+    const d = await pixels(`assets/placeholder/${T.image}.webp`, 0.5); // read at half size directly
+    const aw = d.width, ah = d.height;
     const alpha = new Uint8Array(aw * ah);
-    for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) alpha[y * aw + x] = d.data[((y * S) * d.width + x * S) * 4 + 3];
+    for (let i = 0; i < aw * ah; i++) alpha[i] = d.data[i * 4 + 3];
     const tops = [], cols = [];
     const GAP = 2;
     for (let x = 0; x < aw; x++) {
@@ -84,9 +99,9 @@ function loadGeo() {
     // the hanging paper clouds (their transparency, quarter size): nothing lands where they cover the tree
     const clouds = {};
     for (const id of CLOUDS) {
-      const C = spec(id), cd = await pixels(`assets/${C.image}.webp`), CS = 4;
-      const cw = Math.ceil(cd.width / CS), ch = Math.ceil(cd.height / CS), ca = new Uint8Array(cw * ch);
-      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) ca[y * cw + x] = cd.data[((y * CS) * cd.width + x * CS) * 4 + 3];
+      const C = spec(id), cd = await pixels(`assets/${C.image}.webp`, 0.25); // read at quarter size directly
+      const cw = cd.width, ch = cd.height, ca = new Uint8Array(cw * ch);
+      for (let i = 0; i < cw * ch; i++) ca[i] = cd.data[i * 4 + 3];
       clouds[id] = { aw: cw, ah: ch, alpha: ca };
     }
     geo = { floors, tree: { L: T, aw, ah, alpha, tops: new Float32Array(tops), cols }, clouds };
