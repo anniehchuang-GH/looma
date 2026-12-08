@@ -508,7 +508,7 @@ let unsub = null;
 
 // the hanging clouds' tap ids (config/scenes.js): the meadow's four, the two hung for phones and for Cloudy,
 // and layer 4's (Rainy, Stormy, Foggy): those only swing, nothing asks there (2026-12-08: every visible cloud is tappable)
-const CLOUD_SPOTS = ['cloud_left', 'cloud_small_left', 'cloud_right', 'cloud_small_right', 'cloud_sunny', 'cloud_cloudy',
+const CLOUD_SPOTS = ['cloud_left', 'cloud_small_left', 'cloud_right', 'cloud_sunny', 'cloud_cloudy', 'cloud_cloudy2', 'cloud_cloudy3', 'cloud_cloudy4',
   'cloud4_left', 'cloud4_right', 'cloud4_back'];
 
 export const homeStep = {

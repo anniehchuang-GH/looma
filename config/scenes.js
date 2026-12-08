@@ -71,9 +71,6 @@ export const order = ['planet', 'meadow', 'tree', 'outside'];
 
 // Portrait screen (phones, a tablet held upright), read once when the page loads (like the twigs' spread).
 const PORTRAIT = typeof innerWidth !== 'undefined' && innerHeight > innerWidth;
-// Cloudy's phone cloud (2026-12-08): shorter phones show less sky above the tree, so it hangs lower on them
-// (measured: 375×667 → 506, 360×740 → 530, 390×844 → 542; bottom of the cloud about 100 px from the top)
-const CLOUDY_PHONE_Y = PORTRAIT ? Math.round(Math.min(545, Math.max(500, 506 + (innerHeight / innerWidth - 1.78) * 93.5))) : 0;
 const SHELTER_Y_TALL = 680; // Rainy / Stormy's lowered branch on phones (see shelter_branch below)
 
 // one placeholder picture filling the scene: 1000 units tall, centered, at the middle depth.
@@ -343,14 +340,27 @@ export const scenes = {
       { ...cloud('cloud_left', 'cloud_long', 330, 640, 600, 0.5), tap: 'cloud_left' },
       { ...cloud('cloud_small_left', 'cloud_small', 730, 500, 220, 0.75), tap: 'cloud_small_left' },
       { ...cloud('cloud_right', 'cloud_large', 2070, 700, 580, 0.6), tap: 'cloud_right' },
-      { ...cloud('cloud_small_right', 'cloud_medium', 1640, 545, 260, 0.85), tap: 'cloud_small_right' },
+      // (2026-12-08, designer: Sunny has three clouds, the far left and far right stay; cloud_small_right was removed)
       // Phones (portrait) see none of the four above, so Sunny hangs one in the top-right corner of the sky, and Cloudy
       // (which stops at the big tree, where the meadow's clouds are gone) hangs one top-right on every screen.
       // Placed by measuring where the camera stops (Sunny: the meadow; Cloudy: layer 3), 2026-12-08.
       ...(PORTRAIT ? [{ ...cloud('cloud_sunny', 'cloud_medium', 1354, 655, 154, 0.9), tap: 'cloud_sunny', weather: 'sunny' }] : []),
       PORTRAIT
-        ? { ...cloud('cloud_cloudy', 'cloud_medium', 1238, CLOUDY_PHONE_Y, 34, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' }
+        // phones (designer, 2026-12-08): three clouds. The first one is bigger and hangs over the pale patch under the
+        // right branch (where the tree picture's colour runs out), so it stays put in the scene rather than following
+        // the screen's top edge; the other two sit in the gaps of sky. Measured at 395×668 (the designer's phone).
+        ? { ...cloud('cloud_cloudy', 'cloud_medium', 1214, 485, 43, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' }
         : { ...cloud('cloud_cloudy', 'cloud_medium', 1286, 503, 41, 0.9), tap: 'cloud_cloudy', weather: 'cloudy' },
+      // Cloudy is cloudy (designer, 2026-12-08): four clouds on wide screens, around the crown (measured at 1440×900).
+      // Phones have three (below): the crown fills most of their sky.
+      ...(PORTRAIT ? [
+        { ...cloud('cloud_cloudy2', 'cloud_small', 1237, 443, 26, 1.05), tap: 'cloud_cloudy2', weather: 'cloudy' },
+        { ...cloud('cloud_cloudy3', 'cloud_large', 1171, 487, 23, 0.8), tap: 'cloud_cloudy3', weather: 'cloudy' },
+      ] : [
+        { ...cloud('cloud_cloudy2', 'cloud_large', 1309, 459, 31, 1.05), tap: 'cloud_cloudy2', weather: 'cloudy' },
+        { ...cloud('cloud_cloudy3', 'cloud_small', 1098, 505, 38, 0.8), tap: 'cloud_cloudy3', weather: 'cloudy' },
+        { ...cloud('cloud_cloudy4', 'cloud_medium', 1069, 449, 27, 1.0), tap: 'cloud_cloudy4', weather: 'cloudy' },
+      ]),
     ],
   },
 
@@ -372,7 +382,7 @@ export const scenes = {
     // phones: the tree's foot, from the mushrooms on the left roots to the ones on the right
     band: { x0: 870, x1: 1610, y0: 60, y1: 330 },
     // covered – see COVERED below
-    covered: ['cloud_left', 'cloud_right', 'cloud_small_left', 'cloud_small_right', 'hill_arc', 'ground_wave'],
+    covered: ['cloud_left', 'cloud_right', 'cloud_small_left', 'hill_arc', 'ground_wave'],
     layers: [], // filled in below: the meadow's own cutouts
   },
 
@@ -391,7 +401,7 @@ export const scenes = {
     viewScale: 1.695,
     viewFocus: { x: 991, y: 30 }, // the big tree's push focus
     push: null, // inside the hollow (layer 5) comes after this weekend
-    covered: ['cloud_left', 'cloud_right', 'cloud_small_left', 'cloud_small_right', 'hill_arc', 'ground_wave', 'grass_dome'],
+    covered: ['cloud_left', 'cloud_right', 'cloud_small_left', 'hill_arc', 'ground_wave', 'grass_dome'],
     // lead: the picture swap starts this many timeline seconds before the camera stops
     //   (2026-12-05: 0 → 1.6, at the stop felt too late. 2026-12-06: back to 0 — swapping while the camera
     //   was still moving made Chrome drop tiles of the big hill / floor pictures (Safari was fine); with the

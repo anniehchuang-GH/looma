@@ -33,6 +33,19 @@ function overCard(x, y, r, min = 0.3) {
   const d = Math.hypot(dx, dy);
   return d >= r ? 1 : min + (1 - min) * (d / r);
 }
+// The same for the hanging clouds you can tap (2026-12-08): Cloudy's drifting front clouds are white like them and
+// hid them completely on desktop. Thinned out over each visible cloud's button, so the paper cloud always shows.
+let spotBoxes = [];
+let spotK = 0; // eases from 0 to 1 once the clouds become buttons (on arrival), so nothing pops
+function overSpots(x, y, r, min) {
+  if (spotK < 0.01) return 1;
+  let a = 1;
+  for (const b of spotBoxes) {
+    const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+    if (d < r) a = Math.min(a, min + (1 - min) * (d / r));
+  }
+  return 1 - spotK * (1 - a);
+}
 let raf = 0;
 let last = 0;
 
@@ -811,7 +824,9 @@ function clouds({ cloudStyle = 'painted' } = {}) {
       for (const c of paper) {
         c.x += c.v * dt;
         if (c.x - c.s * 0.9 > W) Object.assign(c, makePaper(-c.s * 0.9, c.size, c.yRange));
-        if (c.front) drawPaper(f, c, cloudStyle === 'paper' ? overCard(c.x, c.y, c.s * 0.75, 0.25) : overCard(c.x, c.y, c.s * 1.1, 0.12));
+        if (c.front) drawPaper(f, c, Math.min(
+          cloudStyle === 'paper' ? overCard(c.x, c.y, c.s * 0.75, 0.25) : overCard(c.x, c.y, c.s * 1.1, 0.12),
+          overSpots(c.x, c.y, c.s * 0.9, 0.1))); // never in front of a hanging cloud
         else drawPaper(b, c, 1);
       }
       // cloud shadows sweep slowly across everything, so the light dims and comes back
@@ -1146,7 +1161,11 @@ function frame(t) {
   // (2026-12-05 late: fading them out during the push was tried and dropped — the designer saw the clouds
   // vanish after picking a weather and come back at the end, and the flicker stayed even with t=nonear)
   // where the card is: measured every 10th frame, not every frame (measuring forces a layout mid-frame)
-  if (!(frameNo++ % 10)) cardBox = document.querySelector('.card')?.getBoundingClientRect() ?? null;
+  if (!(frameNo++ % 10)) {
+    cardBox = document.querySelector('.card')?.getBoundingClientRect() ?? null;
+    spotBoxes = [...document.querySelectorAll('.hotspot[data-obj^="cloud"]')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect());
+  }
+  spotK += ((spotBoxes.length ? 1 : 0) - spotK) * Math.min(1, dt * 1.5);
   back.ctx.clearRect(0, 0, W, H);
   front.ctx.clearRect(0, 0, W, H);
   drawFading(dt); // the weather going away, under the new one (setEffect)
