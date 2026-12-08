@@ -12,6 +12,8 @@ import { homeStep } from './steps/home.js';
 import { playIntro } from './intro.js';
 import { showEndDay } from './endday.js';
 import './creature.js'; // the creature's poses (listens to the state and the small talk)
+import './gust.js'; // the shared gust: leaves across the sky, and the grass, clouds, props and canopy answer it
+import './fireflies.js'; // Foggy: one or two fireflies drift low at the sides, glowing on and off
 
 // Each step is one object with a render(card) function.
 // home = the main scene with tappable objects (replaces the old offer / golive / closure cards).

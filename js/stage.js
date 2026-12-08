@@ -493,7 +493,13 @@ function makePaper(l, opts) {
   }
   else p.style.borderRadius = SHAPES[l.shape] ?? SHAPES.rect;
   window.gsap.set(p, { rotation: l.rotate ?? 0, scaleX: l.flip ? -1 : 1 });
+  if (l.id === 'fire_flame') window.gsap.set(p, { transformOrigin: '50% 100%', scaleX: fireBase, scaleY: fireBase }); // today's size (setFireScale)
   if (l.enter && opts.enterAt != null && !reducedMotion()) enterPiece(p, l, (performance.now() - opts.enterAt) / 1000);
+  if (l.ownString) {
+    // a hanging cloud: swings a little on its string when a gust blows through (see `looma:gust` below)
+    const img = p.querySelector('.paper-img');
+    if (img) { img.style.transformOrigin = '50% 0%'; p.dataset.hang = l.x; }
+  }
   if (l.sway) {
     // moves in the wind (see the grass ticker below); the picture inside turns, so entrances on the
     // cutout itself (rise, drop) never fight with it
@@ -514,10 +520,74 @@ function makePaper(l, opts) {
 // across the screen from right to left (the way the rain slants), so it reads as one wind, not each
 // clump on its own. While the camera moves, the grass holds still (no extra changing layers during a
 // push, see the GPU budget in the decision log) and carries on from the same point afterwards.
+// Gusts (2026-12-08): no longer timed here. The shared gust (js/gust.js) blows for every weather and sends a
+// `looma:gust` event; the grass leans by its `grass` degrees (config/weathers.js `gust`).
 const swaying = new Set();
-const wind = { amp: 0, period: 4, lean: 0, gust: 0 };
-let windPhase = 0, gustClock = 0, gustNext = 4, gustT = 99;
-const CALM = { amp: 1, period: 4, lean: 0, gust: 0 };
+const wind = { amp: 0, period: 4, lean: 0 };
+let windPhase = 0, gustT = 99, gustAmp = 0;
+const CALM = { amp: 1, period: 4, lean: 0 };
+window.addEventListener('looma:gust', (e) => {
+  gustT = 0;
+  gustAmp = e.detail.grass ?? 0;
+  swingClouds(e.detail.strength ?? 0.5);
+  stirLeaves(e.detail.strength ?? 0.5);
+  stirBasket(e.detail.strength ?? 0.5);
+});
+// The flowers in the basket (2026-12-08, designer) nod as a gust goes over: each turns a little on its stem (its
+// bottom, inside the basket), one after another, then settles. Mushrooms are firm: they stay still.
+function stirBasket(strength) {
+  if (!visible || busy) return;
+  const gsap = window.gsap;
+  const flowers = [...world.querySelectorAll(':scope > .plane .paper[data-fill^="sunny:flower"]')]
+    .filter((p) => !p.classList.contains('is-gone') && getComputedStyle(p).display !== 'none');
+  flowers.forEach((p, i) => {
+    const img = p.querySelector('.paper-img');
+    if (!img) return;
+    const a = (4 + 5 * strength) * (0.8 + Math.random() * 0.4); // pushed left, with the wind
+    gsap.killTweensOf(img, 'rotation');
+    gsap.timeline({ delay: 0.35 + i * 0.12 }) // right to left: the basket is near the right, the grass feels it first
+      .set(img, { transformOrigin: '50% 100%' })
+      .to(img, { rotation: -a, duration: 0.35, ease: 'sine.out' })
+      .to(img, { rotation: a * 0.45, duration: 0.6, ease: 'sine.inOut' })
+      .to(img, { rotation: -a * 0.15, duration: 0.6, ease: 'sine.inOut' })
+      .to(img, { rotation: 0, duration: 0.7, ease: 'sine.inOut' });
+  });
+}
+// Stormy's fallen leaves on the ground stir as a gust goes over: a quick flutter, then they lie still again.
+function stirLeaves(strength) {
+  if (!visible || busy) return;
+  const gsap = window.gsap;
+  for (const p of world.querySelectorAll(':scope > .plane .paper[data-tap^="leaf"]')) {
+    if (p.dataset.flying || p.classList.contains('is-gone') || getComputedStyle(p).display === 'none') continue;
+    const img = p.querySelector('.paper-img');
+    const a = 10 * strength * (Math.random() < 0.5 ? -1 : 1);
+    gsap.killTweensOf(img, 'rotation');
+    gsap.timeline({ delay: 0.2 + Math.random() * 0.4 })
+      .set(img, { transformOrigin: '30% 80%' })
+      .to(img, { rotation: a, duration: 0.18, ease: 'sine.out' })
+      .to(img, { rotation: -a * 0.5, duration: 0.25, ease: 'sine.inOut' })
+      .to(img, { rotation: 0, duration: 0.4, ease: 'sine.inOut' });
+  }
+}
+// The hanging clouds answer a gust: a small push on the string from the right, then they settle. The cloud furthest
+// right feels it first, like the grass. Only the picture inside turns (around the top of its string), so it never
+// fights the cutout's own entrance.
+function swingClouds(strength) {
+  if (!visible || busy) return;
+  const gsap = window.gsap;
+  const a = 1.1 * strength;
+  for (const p of world.querySelectorAll(':scope > .plane .paper[data-hang]')) {
+    if (p.dataset.entering || p.style.visibility === 'hidden') continue;
+    const img = p.querySelector('.paper-img');
+    const delay = Math.max(0, (WORLD.w - +p.dataset.hang) / 1200);
+    gsap.killTweensOf(img, 'rotation');
+    gsap.timeline({ delay })
+      .to(img, { rotation: a, duration: 0.7, ease: 'sine.out' })
+      .to(img, { rotation: -a * 0.45, duration: 1.1, ease: 'sine.inOut' })
+      .to(img, { rotation: a * 0.18, duration: 1.2, ease: 'sine.inOut' })
+      .to(img, { rotation: 0, duration: 1.3, ease: 'sine.inOut' });
+  }
+}
 window.gsap.ticker.add((time, deltaMs) => {
   if (!swaying.size || !visible || busy || document.hidden || reducedMotion()) return;
   const s = Math.min(deltaMs, 50) / 1000;
@@ -525,16 +595,14 @@ window.gsap.ticker.add((time, deltaMs) => {
   const k = 1 - Math.exp(-s / 0.8);
   for (const key in wind) wind[key] += (target[key] - wind[key]) * k;
   windPhase += s * (2 * Math.PI / wind.period); // changing the period never makes a jump
-  gustClock += s;
   gustT += s;
-  if (wind.gust > 0.1 && gustClock > gustNext) { gustT = 0; gustNext = gustClock + 5 + Math.random() * 5; }
   for (const img of swaying) {
     if (!img.isConnected) { swaying.delete(img); continue; }
     const x = +img.dataset.wx, f = +img.dataset.k;
     let r = wind.lean + wind.amp * f * Math.sin(windPhase + x * 0.004);
     // a gust: one push that reaches the right side first and passes left in about 2 s
     const g = gustT - (WORLD.w - x) / 1200;
-    if (g > 0 && g < 1.6) r -= wind.gust * f * Math.sin(Math.PI * g / 1.6) ** 2;
+    if (g > 0 && g < 1.6) r -= gustAmp * f * Math.sin(Math.PI * g / 1.6) ** 2;
     img.style.transform = `rotate(${r.toFixed(2)}deg)`;
   }
 });

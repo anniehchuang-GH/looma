@@ -39,6 +39,22 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const srcs = LEAVES.map((n) => `assets/objects/leaves/${n}.webp`);
 srcs.forEach((s) => { const i = new Image(); i.src = s; });
 
+// A gust (js/gust.js, 2026-12-08): the canopy gives a small, heavy sway from where it hangs, nothing falls.
+// Stormy pushes it the most; on Rainy it barely moves. Skipped while it's being lowered in or rustling from a tap.
+let rustling = false;
+window.addEventListener('looma:gust', (e) => {
+  const gsap = window.gsap;
+  const p = tapPapers().get(TAP)?.[0];
+  if (!p || p.dataset.entering || rustling || reducedMotion()) return;
+  const k = 0.55 * (e.detail.strength ?? 0.5);
+  gsap.set(p, { transformOrigin: PIVOT });
+  gsap.killTweensOf(p, 'rotation');
+  gsap.timeline({ delay: 0.3 }) // the grass on the right feels it first
+    .to(p, { rotation: SHAKE[0] * k, duration: 0.6, ease: 'sine.out' })
+    .to(p, { rotation: SHAKE[1] * k, duration: 0.9, ease: 'sine.inOut' })
+    .to(p, { rotation: 0, duration: 1.1, ease: 'sine.inOut' });
+});
+
 export function rustleBranch() {
   const gsap = window.gsap;
   const p = tapPapers().get(TAP)?.[0];
@@ -51,7 +67,8 @@ export function rustleBranch() {
     // the whole branch shakes from where it hangs; the picture inside shivers a little faster
     gsap.set(p, { transformOrigin: PIVOT });
     gsap.killTweensOf(p, 'rotation');
-    const tl = gsap.timeline();
+    rustling = true;
+    const tl = gsap.timeline({ onComplete: () => { rustling = false; } });
     SHAKE.forEach((r, i) => tl.to(p, { rotation: r, duration: SHAKE_T[i], ease: i ? 'sine.inOut' : 'power2.out' }));
     const img = p.querySelector('.paper-img');
     if (img) {
