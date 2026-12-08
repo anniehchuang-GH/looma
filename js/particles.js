@@ -435,7 +435,7 @@ function sun() {
     spikes = Array.from({ length: 14 }, (_, i) => ({
       angle: (i / 14) * Math.PI * 2 + rand(-0.08, 0.08),
       length: i % 3 === 0 ? rand(0.32, 0.5) : rand(0.12, 0.24),
-      width: rand(0.006, 0.014), a: rand(0.35, 0.6), phase: rand(0, 6.3),
+      width: rand(0.006, 0.014), a: rand(0.28, 0.48), phase: rand(0, 6.3), // was 0.35–0.6 (softer sun, 2026-12-07)
     }));
     // lens-flare spots along the line from the sun through the middle of the screen
     ghosts = [
@@ -508,8 +508,10 @@ function sun() {
         const sh = calm() ? 1 : 0.8 + 0.2 * Math.sin(t * 0.8 + k.phase);
         wedge(f, k.angle, k.width, k.length * (unit / diag()) * 2, k.a * sh);
       }
-      glow(f, sx, sy, unit * 0.32, 0.9);
-      glow(f, sx, sy, unit * 0.09, 1);
+      // the sun's centre (2026-12-07, designer: too bright, hurt to look at): bloom 0.9 → 0.6, core 1 → 0.7 and a
+      // touch warm, so the middle is no longer a pure white disc
+      glow(f, sx, sy, unit * 0.32, 0.6);
+      glow(f, sx, sy, unit * 0.09, 0.7, '255, 247, 228');
       const cx = W * 0.5, cy = H * 0.55;
       for (const g of ghosts) {
         const gx = sx + (cx - sx) * g.k, gy = sy + (cy - sy) * g.k;
