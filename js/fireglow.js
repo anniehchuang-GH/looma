@@ -1,7 +1,7 @@
 // The campfire's warm light (designer, 2026-12-06: the scene felt too wet and cold, the middle not warm
 // enough). On the days with a campfire (Rainy, Stormy, Foggy), at layer 4, once the camera has stopped:
 //   - a soft peach glow around the fire, lying on the ground (wider than tall)
-//   - the same light on the underside of Rainy's sheltering canopy, clipped to the canopy's own outline
+//   - the same light on the underside of the sheltering canopy (Rainy and Stormy), clipped to the canopy's own outline
 //     (under the shelter it's dry and warm, outside it's wet and cold)
 //   - the lantern on the rug in the hollow: a smaller, steadier golden light coming out of the (unlit) picture (the hollow picture is shaded as if
 //     lit from inside on the right; this gives that shading its source, so it doesn't fight the campfire)
@@ -96,7 +96,7 @@ export function fireGlow() {
       const fx = px(fr.left + fr.width / 2), fy = py(fr.top + fr.height * 0.7);
       const R = br.width * 1.245 * (small ? V.radiusSmall : V.radius) * kx * (1 + (m - 1) * 0.15);
 
-      // under Rainy's canopy (the branch is only there on Rainy)
+      // under the canopy (the branch is only there on Rainy and Stormy)
       const branch = paperEl('shelter_branch');
       if (V.bounce > 0 && visible(branch)) {
         if (!branchImg) { branchImg = branch.querySelector('img'); }

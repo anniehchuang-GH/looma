@@ -438,7 +438,8 @@ export const scenes = {
       // a cloud drop in on layer 4. On the mist's plane (0.47, behind the tree, in front of the hills): an
       // existing plane, since new planes appearing at the end of the push made the hills flicker.
       // Not on Rainy (2026-12-06): the shelter branch's canopy hides it there, and the branch is the piece phones see drop in.
-      { ...cloud('cloud4_back', 'cloud_long', 1150, 650, 260, 0.6), depth: 0.47, weather: 'stormy foggy' }, // small and flat, clear of the branch (2026-12-06)
+      // (2026-12-07: Foggy only — Stormy has the shelter branch now, and its canopy hides it there too)
+      { ...cloud('cloud4_back', 'cloud_long', 1150, 650, 260, 0.6), depth: 0.47, weather: 'foggy' }, // small and flat, clear of the branch (2026-12-06)
       // RAINY: THE TREE SHELTERS YOU (decision log, "Rainy：大樹替你擋雨", 2026-12-06). One of the tree's branches
       // is lowered from above like a stage piece and holds its canopy over the fire and the hollow. No string:
       // the branch itself comes in from the top edge (its cut end stays above the screen) and swings from
@@ -451,8 +452,10 @@ export const scenes = {
       //             branch going up), everything under its top edge is dry (js/shelter.js: the near rain stops
       //             at the canopy, nothing lands on the ground below it)
       //   drips   – where water drips from the canopy's lower edge, as [u, v] in the picture (0–1 from top left)
+      //   tap     – tapping the canopy rustles it: it shakes off water and a few leaves (js/rustle.js, 2026-12-07)
+      // Stormy too (designer, 2026-12-07): the same branch and canopy over the fire.
       { id: 'shelter_branch', depth: 0.5, x: 1496, y: 590, w: 884, h: 590, image: 'objects/rainy/shelter_branch',
-        weather: 'rainy', enter: 'drop', pivot: '93.6% 0%', delay: 1.2,
+        weather: 'rainy stormy', enter: 'drop', pivot: '93.6% 0%', delay: 1.2, tap: 'shelter',
         shelter: { u0: 0.015, u1: 0.70 },
         drips: [[0.271, 0.828], [0.395, 0.851], [0.571, 0.788]] }, // none on the far left: it fell over the mailbox
     ],

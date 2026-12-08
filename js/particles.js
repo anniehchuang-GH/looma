@@ -102,8 +102,10 @@ function rainField({ density, speed, slant, alpha, len, width, color = '220, 230
         for (const d of list) {
           let y = d.y;
           if (sheltered) {
-            // cut where the streak lands on the canopy (straight-down approximation: the slant is small)
-            const top = shelterStop(d.x, d.f);
+            // cut where the streak lands on the canopy: first straight down from its head, then once more where
+            // the slanted streak actually crosses that height (Stormy's rain slants a lot, 2026-12-07)
+            let top = shelterStop(d.x, d.f);
+            if (slant && d.y > top && top !== Infinity) top = shelterStop(d.x - (d.y - top) * slant, d.f);
             if (d.y - d.len >= top) continue; // all of it under the canopy
             if (y > top) y = top;
           }
@@ -321,7 +323,8 @@ const CLOUD_STORM = { top: '118, 108, 118', mid: '68, 63, 72', base: '38, 36, 44
 // With Reduce motion there is no lightning at all.
 function storm() {
   const far = rainField({ density: 2200, speed: 1050, slant: -0.36, alpha: [0.2, 0.5], len: [14, 28], width: 1.3 });
-  const near = rainField({ density: 26000, speed: 1450, slant: -0.36, alpha: [0.3, 0.46], len: [50, 90], width: 2.2, color: '150, 172, 200' });
+  // sheltered: the lowered branch's canopy keeps the rain off the fire on Stormy too (2026-12-07, js/shelter.js)
+  const near = rainField({ density: 26000, speed: 1450, slant: -0.36, alpha: [0.3, 0.46], len: [50, 90], width: 2.2, color: '150, 172, 200', sheltered: true });
   const glass = windowDrops({ every: [0.1, 0.4], max: 40, wind: -0.36 });
   const ground = groundRain('stormy');
   const glow = fireGlow(); // the campfire's warm light (js/fireglow.js)
@@ -374,6 +377,7 @@ function storm() {
       sky.draw(b, dt);
       far.draw(b, dt);
       if (nearFade > 0.01) nearSky.draw(f, dt, (c) => nearFade * 0.6 * overCard(c.x, c.y, c.s * 1.1, 0.15));
+      updateShelter(); // where the branch's canopy is this frame (Stormy has it too, 2026-12-07)
       ground?.draw(f, dt, groundOpts());
       glow.draw(dt, groundOpts());
       if (!calm()) near.draw(f, dt);

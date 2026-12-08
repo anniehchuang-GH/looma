@@ -11,6 +11,8 @@
 //
 //   groundRain(weatherId) → { draw(ctx, dt, { light, overCard, small, calm }) } or null
 //   light: the camera is pushing (nothing is drawn, and what was there is dropped)
+//   shakeCanopy(list)  Rainy's branch rustled (js/rustle.js): a burst of drops falls from its canopy.
+//                      list: [{ x, y, vx, vy, delay }] in world units (y up), seconds
 
 import wet from '../config/wetground.js';
 import { scenes } from '../config/scenes.js';
@@ -24,6 +26,12 @@ const spec = (id) => (scenes[SCENE].extra ?? []).find((l) => l.id === id);
 // the paper clouds hanging in front of the tree (2026-12-06, designer: the clouds aren't touched by the rain)
 const CLOUDS = (scenes[SCENE].extra ?? []).filter((l) => l.ownString).map((l) => l.id);
 const rand = (a, b) => a + Math.random() * (b - a);
+
+// drops shaken off the lowered branch, waiting for the next frame (dropped if the ground rain isn't showing)
+let shakeQueue = [];
+export function shakeCanopy(list) {
+  shakeQueue = shakeQueue.concat(list).slice(-80);
+}
 
 // ---------- the ground and the tree, measured once from the pictures (only their transparency) ----------
 let geo = null;
@@ -136,9 +144,9 @@ export function groundRain(weatherId) {
   };
   const rgba = (hex, a) => `rgba(${rgb(hex)}, ${Math.max(0, Math.min(1, a))})`;
 
-  let drops = [], splashes = [], bits = [], spats = [], trickles = [], wets = [], dripState = [];
+  let drops = [], splashes = [], bits = [], spats = [], trickles = [], wets = [], dripState = [], shook = [];
   let acc = 0, on = 0, frameNo = 0, artShown = false;
-  const reset = () => { drops = []; splashes = []; bits = []; spats = []; trickles = []; wets = []; dripState = []; acc = 0; };
+  const reset = () => { drops = []; splashes = []; bits = []; spats = []; trickles = []; wets = []; dripState = []; shook = []; acc = 0; };
 
   // where a drop at x lands on the ground: a visible spot on one of the slopes, not behind the tree
   function landing(x, box, maxY = Infinity, forceFront = null) {
@@ -230,7 +238,7 @@ export function groundRain(weatherId) {
         artShown = !!art && +getComputedStyle(art).opacity > 0.9;
       }
       const active = sceneId === SCENE && !light && artShown && sceneAlpha > 0.02;
-      if (!active) { if (on) { on = 0; reset(); } return; }
+      if (!active) { shakeQueue = []; if (on) { on = 0; reset(); } return; }
       on = Math.min(1, on + dt / 0.8); // eases in after arriving
       const vis = on * sceneAlpha; // and fades out with the world
       const mf = mapping('floor_front'), mt = mapping(TREE);
@@ -324,6 +332,29 @@ export function groundRain(weatherId) {
         });
       }
 
+      // drops shaken off the branch (js/rustle.js): flung a little, then they fall like drips and splash below
+      const dsz = fx.dripSize ?? 3;
+      for (const q of shakeQueue) {
+        const land = landing(q.x, box, q.y - dsz * 2, true);
+        const top = treeTopBelow(q.x, q.y - dsz * 2);
+        shook.push({ ...q, r: dsz * rand(0.9, 1.4), land: top !== null && (!land || top > land.y) ? { y: top, scale: fx.treeRing, tree: true } : land });
+      }
+      shakeQueue = [];
+      for (const d of shook) {
+        if (d.delay > 0) { d.delay -= dt; continue; }
+        d.vy -= fx.gravity * dt; d.y += d.vy * dt;
+        // the day's wind carries them like the rain: the same slant as the rain's streaks (Stormy leans hard,
+        // Rainy barely; designer, 2026-12-07), on top of how they were flung off
+        d.x += (d.vx + (fx.slant ?? 0) * Math.max(0, -d.vy) * 0.8) * dt;
+      }
+      shook = shook.filter((d) => {
+        if (d.delay > 0) return true;
+        const ly = d.land ? d.land.y : box.y0 - 50;
+        if (d.y > ly) return true;
+        if (d.land && fx.dripSplash !== false) addSplash(d.x, ly, (d.land.scale ?? 1) * 0.9, !!d.land.tree, maxSplash);
+        return false;
+      });
+
       // ---- draw ---- (ground marks on the floor's plane, tree marks on the tree's)
       const m = (tree) => (tree ? mt : mf);
       // nothing shows where a hanging cloud is in front (they may still be swinging in when a drop is sent)
@@ -396,6 +427,16 @@ export function groundRain(weatherId) {
           ctx.fillStyle = `rgba(255, 255, 255, ${fx.dripAlpha * 0.7 * f * dim})`;
           ctx.beginPath(); ctx.arc(X - r * 0.25, Y - r * 0.35, r * 0.25, 0, Math.PI * 2); ctx.fill();
         });
+      }
+      for (const d of shook) {
+        if (d.delay > 0) continue;
+        // a little bigger than the drips and never thinner than about 2.4 px across, so they read on a phone
+        // (designer, 2026-12-07: 0.6–1.1× the drip was too thin, 1.3–2.1× with 3.6 px at least too big)
+        const X = sx(mt, d.x), Y = sy(mt, d.y), r = Math.max(1.2, d.r * mt.k), f = fade(X, Y);
+        ctx.fillStyle = rgba(fx.dripColor ?? fx.color, Math.min(1, (fx.dripAlpha ?? 0.6) * 1.2) * f);
+        ctx.beginPath(); ctx.ellipse(X, Y, r * 0.8, r * 1.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255, 255, 255, ${(fx.dripAlpha ?? 0.6) * 0.7 * f * dim})`;
+        ctx.beginPath(); ctx.arc(X - r * 0.25, Y - r * 0.35, r * 0.25, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     },

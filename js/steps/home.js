@@ -25,6 +25,7 @@ import { tossToFire, tossToBasket, setGone, setBasketFill, openWindow } from '..
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
 import { startle, warmUp, tappedObject, react } from '../creature.js';
+import { rustleBranch } from '../rustle.js';
 
 const FIRST_DELAY = 1.4; // s: objects that match "What's on your mind?" sparkle first, the rest this much later
 // where each kind's sparkle sits on its cutout (0–1 across, 0–1 down) and which lab preset it uses
@@ -243,6 +244,8 @@ export function openObject(id) {
   if (id === 'creature') return startle(); // tapped: it startles for a moment (js/creature.js)
   if (storyOpen()) return; // a question or the small talk is open
   react('look', id); // a tap: just a glance toward it (js/creature.js)
+  // the sheltering branch (Rainy, Stormy): not a task. It rustles and shakes off water and a few leaves (js/rustle.js)
+  if (id === 'shelter') { if (rustleBranch()) say('The branch rustles and shakes off a few drops.'); return; }
   if (id === 'fire') return fireTalk();
   tappedObject(); // reaching for something else: the creature puts its tea down
   const obj = objectsFor(getState().weather).find((o) => o.id === id);
@@ -332,6 +335,10 @@ function drawObjects() {
   // The creature: a button with no sparkle too; tapping it makes it startle (2026-12-06). First in the list, so
   // where its box overlaps an object (the pillow behind it), the object's button is on top and wins the tap.
   items.unshift({ id: 'creature', label: 'The creature', state: 'idle', preset: null, anchor: [0.5, 0.5], delay: 0 });
+  // The sheltering branch (Rainy, Stormy) (2026-12-07): no sparkle, a tap rustles it. First of all, so every object and the
+  // creature win where their boxes overlap it; only its canopy is a button (the picture's u 0–0.72, v 0.38–0.86).
+  // Its button only shows where the scene has the branch (Rainy and Stormy, layer 4).
+  items.unshift({ id: 'shelter', label: 'The branch over the fire', state: 'idle', preset: null, anchor: [0.4, 0.6], delay: 0, area: [0, 0.38, 0.72, 0.86] });
   setRestDim(isResting());
   updateHotspots(items);
   return items;

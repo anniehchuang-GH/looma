@@ -8,6 +8,8 @@
 //   showHotspots(items, onTap)  items: [{ id, label, preset, anchor, state, delay, keepBright }]
 //                               preset: null = a button with no sparkle (the campfire)
 //                               flick: true = can also be swiped up (the twigs into the fire)
+//                               area: [u0, v0, u1, v1] = the button covers only this part of the cutout's box
+//                                     (0–1 from its top left; Rainy's branch: the canopy, not the empty corner)
 //   updateHotspots(items)        same list after a change (task picked, done, resting…)
 //   setRestDim(on)               pillow rest: the other sparkles fade to about a third
 //   sparksAt(rect)               a spray of sparks from the middle of a rectangle (the fire)
@@ -27,6 +29,9 @@ const MIN = 44; // px, smallest touch target
 // like a tap: the twig flies into the fire). Less than that, it settles back. A plain tap still works.
 const SWIPE = 48;   // px up to send (same as js/choice.js)
 const FOLLOW = 0.6; // how much of the finger's move the cutout follows
+// these answer a tap with their own motion, not the small burst of light (the fire flares, the creature
+// startles, Rainy's branch rustles)
+const NO_TAP_SPARKS = new Set(['fire', 'creature', 'shelter']);
 
 let box = null;      // the buttons
 let canvas = null;   // the sparkles
@@ -60,7 +65,7 @@ function ensure() {
     const b = e.target.closest('[data-obj]');
     if (swallowClick) { swallowClick = false; return; }
     const tb = e.target.closest('.hotspot[data-obj]');
-    if (tb && !tb.disabled && !tb.dataset.flick && tb.dataset.obj !== 'fire' && tb.dataset.obj !== 'creature') tapSparks(tb.getBoundingClientRect());
+    if (tb && !tb.disabled && !tb.dataset.flick && !NO_TAP_SPARKS.has(tb.dataset.obj)) tapSparks(tb.getBoundingClientRect());
     if (b && !b.disabled) onTap?.(b.dataset.obj);
   });
 
@@ -141,6 +146,10 @@ function follow() {
     for (const el of els) {
       const q = el.getBoundingClientRect();
       l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+    }
+    if (h.item.area) {
+      const [u0, v0, u1, v1] = h.item.area, bw = r - l, bh = b - t;
+      [l, t, r, b] = [l + u0 * bw, t + v0 * bh, l + u1 * bw, t + v1 * bh];
     }
     const w = Math.max(MIN, r - l), hh = Math.max(MIN, b - t);
     const x = (l + r) / 2 - w / 2, y = (t + b) / 2 - hh / 2;

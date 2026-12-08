@@ -1,4 +1,4 @@
-// Rainy: the tree's branch keeps the rain off (decision log, "Rainy：大樹替你擋雨", 2026-12-06).
+// Rainy (and Stormy, 2026-12-07): the tree's branch keeps the rain off (decision log, "Rainy：大樹替你擋雨", 2026-12-06).
 // The lowered branch (shelter_branch in config/scenes.js, layer 4) catches the rain on its canopy:
 //   - the canopy's face, from its top edge down to the CATCH LINE (the lower edge of the light front layers,
 //     designer's sketch 2026-12-06), is where the rain lands: near rain streaks stop somewhere on it
@@ -17,6 +17,8 @@
 //   shelterDrips()         – the drip points in world units, once the branch has landed (else [])
 //   canopyCatchWorld(x, f) – world y on the canopy's face at world x (the picture's plane), f as above;
 //                            null where there's no canopy or before the branch has landed
+//   canopySpan()           – { x0, x1 }: the sheltering part's left and right edge in world units, or null
+//                            before the branch has landed (js/rustle.js shakes drops and leaves from it)
 
 import { scenes } from '../config/scenes.js';
 
@@ -106,4 +108,10 @@ export function canopyCatchWorld(x, f) {
   const i = Math.floor(((x - (L.x - L.w / 2)) / L.w) * BINS);
   if (i < 0 || i >= BINS || tops[i] === null) return null;
   return L.y + (1 - (tops[i] + f * (lows[i] - tops[i]))) * L.h;
+}
+
+export function canopySpan() {
+  if (!box || !landed) return null;
+  const left = L.x - L.w / 2;
+  return { x0: left + LINE[0][0] * L.w, x1: left + LINE[LINE.length - 1][0] * L.w };
 }
