@@ -102,5 +102,13 @@
   "pinY": 4,
   "bottom": 433,
   "scale": 0.5
+ },
+ "prop_pillow": {
+  "w": 312,
+  "h": 302,
+  "pinX": 156,
+  "pinY": 2,
+  "bottom": 302,
+  "scale": 0.5
  }
 }

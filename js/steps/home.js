@@ -22,6 +22,7 @@
 import { objectsFor, READY_LINES, PLENTY_LINES } from '../../config/objects.js';
 import { line } from '../lines.js'; // a copy field can be a list of wordings (2026-12-07)
 import { tasks } from '../../config/tasks.js';
+import { answerTasks, optionsFor, newVisit } from '../options.js'; // chapters + rotating answers (2026-12-08)
 import { getState, setState, subscribe, go } from '../state.js';
 import { reducedMotion } from '../motion.js';
 import { spotTapped, closeTalk, talking, startTalkVisit } from './talk.js';
@@ -77,7 +78,7 @@ function takenTasks(exceptId) {
 function taskFor(obj, answer) {
   const taken = takenTasks(obj.id);
   const { tags } = getState();
-  return (answer.tasks ?? []).find((t) => tasks[t] && !taken.has(t) && (!tasks[t].needsTag || tags.includes(tasks[t].needsTag)));
+  return answerTasks(answer).find((t) => !taken.has(t) && (!tasks[t].needsTag || tags.includes(tasks[t].needsTag)));
 }
 
 const say = (text) => {
@@ -125,7 +126,8 @@ function askView(obj) {
   story({
     care: line(obj.care),
     text: line(obj.question),
-    choices: obj.answers.map((a) => {
+    // at most three answers, taking turns from visit to visit, plus the way out (js/options.js, 2026-12-08)
+    choices: optionsFor(getState().weather, obj, (a) => !!taskFor(obj, a)).map((a) => {
       const free = a.rest || a.none || taskFor(obj, a);
       return { id: a.id, label: a.label, disabled: !free, note: free ? '' : 'picked already' };
     }),
@@ -569,6 +571,7 @@ export const homeStep = {
   render(card) {
     home = card;
     startTalkVisit(); // a new visit: spots closed with "not today" may ask again
+    newVisit(); // and the objects draw their answers again (js/options.js)
     card.classList.add('card-home');
     // The bottom line, frameless like the weather screen: the hint, a feedback line, and while a question is
     // open, any quiet extras (Make it smaller). The way out of a question is the ✕ in the corner.

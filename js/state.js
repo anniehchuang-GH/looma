@@ -4,6 +4,8 @@
 const initial = () => ({
   step: 'feeling',   // feeling → home (small talk is asked in the scene; "What's on your mind?" is off for now) (tappable objects; Cloudy / Stormy / Foggy: notyet)
   weather: null,     // id from config/weathers.js
+  chapter: ['job', 'moving'], // chapters picked in the opening: 'job' | 'moving' | 'lot' (Just a lot at once). The opening
+                     // isn't built yet, so this is Skip's default (decision log "定義重大事件"); test others with #chapter=lot
   talk: {},          // small talk answers: { questionId: optionId }
   tags: [],          // tags from 'remember' small talk (unlock tasks later)
   mind: null,        // id from config/intents.js
@@ -48,5 +50,6 @@ export function readHash() {
   for (const key of ['step', 'weather', 'mind', 'intent', 'taskId']) {
     if (params.has(key)) patch[key] = params.get(key);
   }
+  if (params.has('chapter')) patch.chapter = params.get('chapter').split(',').filter(Boolean); // #chapter=lot or job,moving
   return patch;
 }
