@@ -32,6 +32,34 @@ export function showEndDay(on) {
   window.gsap.fromTo(btn, { opacity: 0 }, { opacity: 0.85, duration: reducedMotion() ? 0.2 : 0.8, delay: 0.4 });
 }
 
+// The tiny stars behind the hanging ones (2026-12-08): scattered at random, thicker near the top and thinning out
+// toward the words; each twinkles gently on its own beat (no twinkle with "Reduce motion": css/endday.css).
+function scatterStars(box) {
+  const W = innerWidth, H = innerHeight;
+  const n = Math.round(Math.min(110, Math.max(45, (W * H) / 16000)));
+  const r = (a, b) => a + Math.random() * (b - a);
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    const star = document.createElement('span');
+    const roll = Math.random();
+    let size, kind = '';
+    if (roll < 0.06) { size = r(9, 14); kind = 'glint'; }          // a few four-pointed glints
+    else if (roll < 0.22) { size = r(2.2, 3.2); kind = 'glow'; }   // brighter stars with a soft glow
+    else size = r(1, 2);                                          // the rest: fine dust
+    star.className = `night-star ${kind}`;
+    // more up high, none behind the words; phones spread them further down, so the middle isn't empty (designer, 2026-12-08)
+    const y = Math.pow(Math.random(), W < 720 ? 1.15 : 1.6) * 0.68;
+    const hi = kind ? r(0.75, 1) : r(0.45, 0.85);
+    star.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+    star.style.top = `${(y * 100).toFixed(2)}%`;
+    const vars = { '--s': `${size.toFixed(1)}px`, '--hi': hi.toFixed(2), '--lo': (hi * r(0.25, 0.5)).toFixed(2),
+      '--t': `${r(2.4, 5.5).toFixed(2)}s`, '--d': `${(-Math.random() * 6).toFixed(2)}s` };
+    for (const k in vars) star.style.setProperty(k, vars[k]);
+    frag.appendChild(star);
+  }
+  box.appendChild(frag);
+}
+
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function endDay() {
@@ -45,7 +73,12 @@ function endDay() {
   night.className = 'night';
   night.setAttribute('aria-label', 'The end of the day');
   night.innerHTML = `
-    <div class="night-sky" aria-hidden="true"></div>
+    <div class="night-sky" aria-hidden="true">
+      <div class="night-band"></div>
+      <div class="night-stars"></div>
+      <div class="night-cloud c1"></div><div class="night-cloud c2"></div><div class="night-cloud c3"></div>
+      <div class="night-grain"></div>
+    </div>
     <div class="night-hang" aria-hidden="true"></div>
     <div class="night-words">
       <p class="night-line" tabindex="-1">${LINE}</p>
@@ -55,6 +88,8 @@ function endDay() {
   night.querySelector('.night-new').addEventListener('click', () => {
     gsap.to(night, { autoAlpha: 0, duration: calm ? 0.2 : 0.8, onComplete: () => { location.hash = ''; location.reload(); } });
   });
+
+  scatterStars(night.querySelector('.night-stars'));
 
   // the hanging things: one moon and some stars, spread across the width at random heights
   const hang = night.querySelector('.night-hang');
@@ -81,9 +116,12 @@ function endDay() {
     // where the star or moon ends up: on computers a wide spread of heights, so the row never looks lined up
     // (all above the words at the bottom)
     const [lo, hi] = W < 720 ? [0.14, 0.42] : [0.14, 0.52]; // low enough that every star shows whole
-    const bottom = Math.round(H * (lo + Math.random() * (hi - lo)));
+    // never so high that the star or moon goes off the top: the picture is the bottom ~30% of the item, the rest is
+    // string (designer, 2026-12-08: on a short window the moon's top was cut off)
+    const bottom = Math.max(Math.round(H * (lo + Math.random() * (hi - lo))), Math.round(h * 0.32) + 24);
     const top = bottom - h;
     Object.assign(item.style, { width: `${w}px`, height: `${h}px`, left: `${Math.round(x)}px`, top: `${top}px` });
+    if (big > 1) { item.classList.add('is-moon'); item.style.setProperty('--mw', `${w}px`); }
     const line = document.createElement('span');
     line.className = 'night-string';
     item.append(line, img);

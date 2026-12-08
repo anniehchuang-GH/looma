@@ -3,22 +3,71 @@
 
 /* Over everything (the weather, its near layer, the corner buttons), under the intro. */
 .night { position: fixed; inset: 0; z-index: 40; overflow: hidden; }
-/* a clear night: deep blue to indigo, a soft glow low down, and a scatter of tiny stars */
+/* a clear night: deep blue to indigo with a soft glow low down. On top of it (2026-12-08, so the ending has the
+   same depth as the worlds): a faint milky band, slow night clouds low down, paper grain, and twinkling stars
+   (js/endday.js scatters them) */
 .night-sky {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; overflow: hidden;
   background:
-    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 248, 230, 0.9), transparent 60%),
-    radial-gradient(1px 1px at 27% 42%, rgba(255, 248, 230, 0.7), transparent 60%),
-    radial-gradient(1.5px 1.5px at 41% 12%, rgba(255, 248, 230, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 56% 33%, rgba(255, 248, 230, 0.6), transparent 60%),
-    radial-gradient(1.5px 1.5px at 68% 21%, rgba(255, 248, 230, 0.85), transparent 60%),
-    radial-gradient(1px 1px at 79% 47%, rgba(255, 248, 230, 0.6), transparent 60%),
-    radial-gradient(1.5px 1.5px at 88% 9%, rgba(255, 248, 230, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 8% 58%, rgba(255, 248, 230, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 35% 66%, rgba(255, 248, 230, 0.45), transparent 60%),
-    radial-gradient(1px 1px at 93% 62%, rgba(255, 248, 230, 0.45), transparent 60%),
     radial-gradient(120% 60% at 50% 115%, rgba(120, 104, 170, 0.45), transparent 70%),
+    radial-gradient(70% 45% at 50% -10%, rgba(10, 14, 38, 0.6), transparent 70%),
     linear-gradient(180deg, #0f1631 0%, #1b2350 45%, #2d2f63 80%, #3a3467 100%);
+}
+/* the milky band: a wide soft streak across the sky, lilac in the middle */
+.night-band {
+  position: absolute; left: -30%; top: 6%; width: 160%; height: 34%;
+  transform: rotate(-14deg);
+  background:
+    radial-gradient(50% 50% at 42% 50%, rgba(196, 178, 235, 0.16), transparent 70%),
+    radial-gradient(40% 35% at 62% 46%, rgba(255, 228, 214, 0.08), transparent 70%),
+    radial-gradient(70% 50% at 50% 50%, rgba(120, 140, 210, 0.12), transparent 75%);
+  filter: blur(18px);
+}
+/* night clouds: soft dusky shapes low down, behind the words (they also keep the words easy to read) */
+.night-cloud {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(92, 82, 140, 0.55), rgba(70, 64, 120, 0.25) 60%, transparent);
+  filter: blur(24px);
+  animation: night-drift var(--t, 90s) ease-in-out infinite alternate;
+}
+.night-cloud.c1 { left: -12%; bottom: 4%;  width: 62%; height: 26%; --t: 80s; }
+.night-cloud.c2 { right: -14%; bottom: 10%; width: 58%; height: 22%; --t: 110s; animation-direction: alternate-reverse; }
+.night-cloud.c3 { left: 24%;  bottom: -8%; width: 56%; height: 24%; --t: 95s; opacity: 0.8; }
+@keyframes night-drift { from { transform: translateX(-3%); } to { transform: translateX(4%); } }
+/* paper grain, so the sky reads as the same paper as the worlds */
+.night-grain {
+  position: absolute; inset: 0; opacity: 0.09; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* the stars: dots of three sizes, the bigger ones with a soft glow, and a few four-pointed glints */
+.night-stars { position: absolute; inset: 0; }
+.night-star {
+  position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%; background: #fff8e6; opacity: var(--hi);
+  animation: night-twinkle var(--t) ease-in-out var(--d) infinite;
+}
+.night-star.glow { box-shadow: 0 0 calc(var(--s) * 2.5) calc(var(--s) * 0.6) rgba(255, 240, 210, 0.35); }
+.night-star.glint {
+  border-radius: 0; background:
+    linear-gradient(90deg, transparent 0 46%, #fff8e6 46% 54%, transparent 54%),
+    linear-gradient(0deg, transparent 0 46%, #fff8e6 46% 54%, transparent 54%);
+  -webkit-mask: radial-gradient(closest-side, #000 15%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+          mask: radial-gradient(closest-side, #000 15%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  filter: drop-shadow(0 0 3px rgba(255, 240, 210, 0.7));
+}
+@keyframes night-twinkle {
+  0%, 100% { opacity: var(--hi); transform: scale(1); }
+  50%      { opacity: var(--lo); transform: scale(0.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-star, .night-cloud { animation: none; }
+}
+/* the moon's soft glow, carried on its string with it */
+.night-item.is-moon::before {
+  content: ''; position: absolute; left: 50%; bottom: calc(var(--mw) * 0.5);
+  width: calc(var(--mw) * 3.2); height: calc(var(--mw) * 3.2); transform: translate(-50%, 50%);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 238, 196, 0.28), rgba(255, 238, 196, 0.08) 55%, transparent);
 }
 .night-hang { position: absolute; inset: 0; pointer-events: none; }
 .night-item { position: absolute; will-change: transform; }
