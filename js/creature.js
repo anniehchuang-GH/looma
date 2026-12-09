@@ -175,7 +175,7 @@ export function startle({ quiet = false } = {}) {
     gsap.killTweensOf(img, 'x,y,xPercent,yPercent,scale,scaleX,scaleY,rotation');
     if (reducedMotion()) { gsap.set(img, { scaleX: face, scaleY: 1, xPercent: 0, yPercent: 0, transformOrigin: '50% 96%' }); continue; }
     if (!quiet) sparksAt({ left: r.left + r.width * 0.25, top: r.top - r.height * 0.05, width: r.width * 0.5, height: r.height * 0.6 },
-      { count: L.sparks, color: '#7983c5', size: Math.max(4, Math.min(9, r.height * 0.05)), speed: L.hop ? 140 : 90 }); // blue-violet, like a picked object's sparkle (designer, 2026-12-06)
+      { count: L.sparks, color: '#8fc49a', size: Math.max(4, Math.min(9, r.height * 0.05)), speed: L.hop ? 140 : 90 }); // pale green, a lighter tint of the cup's leaf green (designer, 2026-12-09; was blue-violet)
     gsap.timeline()
       .set(img, { transformOrigin: '50% 96%', rotation: 0, scaleX: face, scaleY: 1 })
       .to(img, { yPercent: -L.jump * 100, xPercent: L.hop * face, scaleX: L.puff * face, scaleY: L.puff, duration: 0.18, ease: 'power2.out' })
