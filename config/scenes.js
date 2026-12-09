@@ -359,9 +359,9 @@ export const scenes = {
         { ...cloud('cloud_cloudy2', 'cloud_small', 1237, 443, 26, 1.05), tap: 'cloud_cloudy2', weather: 'cloudy' },
         { ...cloud('cloud_cloudy3', 'cloud_large', 1171, 487, 23, 0.8), tap: 'cloud_cloudy3', weather: 'cloudy' },
       ] : [
-        { ...cloud('cloud_cloudy2', 'cloud_large', 1309, 459, 31, 1.05), tap: 'cloud_cloudy2', weather: 'cloudy' },
+        { ...cloud('cloud_cloudy2', 'cloud_large', 1309, 503, 31, 1.05), tap: 'cloud_cloudy2', weather: 'cloudy' }, // (2026-12-08, designer) was y 459: raised so its string runs off the top of the screen
         { ...cloud('cloud_cloudy3', 'cloud_small', 1098, 505, 38, 0.8), tap: 'cloud_cloudy3', weather: 'cloudy' },
-        { ...cloud('cloud_cloudy4', 'cloud_medium', 1069, 449, 27, 1.0), tap: 'cloud_cloudy4', weather: 'cloudy' },
+        { ...cloud('cloud_cloudy4', 'cloud_medium', 1069, 481, 27, 1.0), tap: 'cloud_cloudy4', weather: 'cloudy' }, // (2026-12-08, designer) was y 449: same
       ]),
     ],
   },
