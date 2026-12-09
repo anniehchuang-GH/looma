@@ -31,7 +31,7 @@ import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focus
 import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
 import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
-import { makeReturn, showReturn } from '../corner.js';
+import { makeDaySkip, showDaySkip } from '../corner.js';
 import { advanceDay } from '../day.js';
 import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
@@ -639,12 +639,11 @@ export const homeStep = {
         <p class="home-toast" data-toast aria-hidden="true"></p>
       </div>
       <p class="home-temp"><span data-actions></span></p>`;
-    // "Return" (back to choosing the weather) sits small and quiet in the top-left corner (designer,
-    // 2026-12-06: "Start over" at the bottom centre looked like the next thing to press). It waits until
-    // the camera has arrived, and hides while a question is open (answer or close it first).
+    // "Skip to afternoon / dusk / night" sits small and quiet in the top-right corner (designer, 2026-12-09; it
+    // replaced Return). It waits until the camera has arrived, and the ✕ takes its place while a question is open.
     // Outside the card on purpose: the card is moved with transforms, which would carry a fixed button along.
     // Keyboard order: it's last in the page, so Tab reaches the scene's objects first.
-    const back = makeReturn(() => go('feeling')); // js/corner.js
+    const back = makeDaySkip(); // js/corner.js
     useBottom({
       setActions: (list) => {
         if (home !== card) return;
@@ -686,7 +685,7 @@ export const homeStep = {
       if (home !== card) return;
       const after = card.querySelector('[data-after-arrival]');
       after.hidden = false;
-      showReturn(back, reducedMotion());
+      showDaySkip(back, reducedMotion());
       showing = true;
       showHotspots([], openObject);
       drawObjects();

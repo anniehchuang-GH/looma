@@ -11,12 +11,12 @@
 }
 
 /* The time sign (js/day.js; world-guide §4, interaction-guide §9): the designer's wooden sign (sign_time, 707 × 750:
-   two strings on top, the plank in the lower 40%), top right, its strings running off the top of the screen.
+   two strings on top, the plank in the lower 40%), top left (designer, 2026-12-09; the corner Skip has the right), its strings running off the top of the screen.
    The words are real text over the plank: the time of day, and for a moment at each step the day above it. */
 .time-tag {
   position: fixed;
   top: calc(-1 * var(--tag-w) * 0.36);   /* the strings' tops are off-screen */
-  right: max(14px, calc(env(safe-area-inset-right) + 10px));
+  left: max(26px, calc(env(safe-area-inset-left) + 18px));   /* a little in from the edge (designer, 2026-12-09) */
   --tag-w: clamp(128px, 36vw, 156px);
   width: var(--tag-w);
   z-index: 60;
@@ -45,5 +45,5 @@
 .time-tag-day { font-size: calc(var(--tag-w) * 0.085); letter-spacing: 0.04em; }
 .time-tag-time { font-size: calc(var(--tag-w) * 0.135); }
 @media (min-width: 900px) {
-  .time-tag { --tag-w: 220px; right: 40px; }
+  .time-tag { --tag-w: 220px; left: 64px; }
 }

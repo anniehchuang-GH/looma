@@ -102,8 +102,9 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
 /* The objects' question used to be a white card here (.obj-card); since 2026-12-06 evening it's the
    frameless story (js/choice.js, styles in ui.css). */
 
-/* Quiet corner controls (2026-12-06): "Return" top-left on the main scene, "Skip" top-right while the
-   camera travels in. Small and faint so they never look like the next step; clear on hover / focus.
+/* Quiet corner controls (2026-12-06; one Skip top-right since 2026-12-09, js/corner.js): "Skip" on the logo,
+   "Skip" while the camera travels in, "Skip to afternoon / dusk / night" in the world; the ✕ in the same spot while
+   the words are open (the time sign hangs top-left). Small and faint so they never look like the next step; clear on hover / focus.
    Over the near weather and the story (z 12). Tap area at least 44 px. */
 .corner-btn {
   position: fixed;
@@ -130,15 +131,17 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
 .corner-btn:hover, .corner-btn:focus-visible { opacity: 1 !important; }
 .corner-btn:focus-visible { outline: 2px solid #fff; border-radius: 10px; }
 .corner-btn[hidden] { display: none; }
-.corner-return, .corner-close { left: max(16px, calc(env(safe-area-inset-left) + 8px)); }
+.corner-skip, .corner-close { right: max(16px, calc(env(safe-area-inset-right) + 8px)); }
 .corner-close { font-size: 1.25rem; line-height: 1; }   /* ✕: closes the open words (js/choice.js) */
-.corner-skip { right: max(16px, calc(env(safe-area-inset-right) + 8px)); }
+/* smaller since it says where it goes ("Skip to dusk", designer 2026-12-09) */
+.corner-skip { font-size: 1rem; }
 @media (min-width: 720px) {
   .corner-btn { top: 36px; font-size: 1.35rem; padding: 18px 26px; }
-  .corner-return, .corner-close { left: 40px; }
-  .corner-skip { right: 40px; }
+  .corner-skip, .corner-close { right: 40px; }
+  .corner-skip { font-size: 1.1rem; }
 }
-body.story-open .corner-return { display: none; }   /* answer or close the question first */
+body.story-open .corner-skip { display: none; }   /* the ✕ takes its place: answer or close the question first */
+.corner-dayskip[data-night="yes"] { display: none; }   /* night: nothing left to skip to */
 
 /* The "still being built" weathers (Cloudy / Stormy / Foggy), frameless like the main scene: two lines on
    the scene at the bottom (js/steps/checkin.js notyetStep). They step back while the small talk is open. */

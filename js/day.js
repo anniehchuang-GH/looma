@@ -9,7 +9,7 @@
 // with `multiply` so it only ever warms or darkens what's there. Shown only while in the world: the weather question
 // keeps its own pre-dawn sky.
 // The time sign (2026-12-09, world-guide §4, interaction-guide §9): the designer's wooden sign (sign_time) hangs
-// top right while you're in the world and names the time of day in words (*Afternoon*). At each step it's lifted away
+// top left while you're in the world and names the time of day in words (*Afternoon*). At each step it's lifted away
 // and lowered again with the new time; only in that moment does it also say *Day 1*, which then fades. No clock, no
 // standing count. It answers the shared gust with a small swing. The chapter tag that will hang under it comes later.
 
@@ -86,7 +86,7 @@ function showTag({ withDay = true } = {}) {
   if (reducedMotion()) {
     tagTl = gsap.timeline();
     if (hanging) tagTl.to(tag, { autoAlpha: 0, duration: 0.3 });
-    tagTl.add(words).set(tag, { y: 0, rotation: 0 }).to(tag, { autoAlpha: 1, duration: 0.3 });
+    tagTl.add(words).set(tag, { y: 0, rotation: 0 }).to(tag, { autoAlpha: 1, duration: 0.3 }).call(landed);
     dayGoes(tagTl);
     hanging = true;
     return;
@@ -98,10 +98,13 @@ function showTag({ withDay = true } = {}) {
   // lowered on its strings, a small swing as it settles
   tagTl.add(words)
     .fromTo(tag, { autoAlpha: 1, y: DROP(), rotation: -2 }, { y: 0, rotation: 0, duration: 1.3, ease: 'back.out(1.3)', immediateRender: false })
-    .to(tag, { rotation: 1.1, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<0.6');
+    .to(tag, { rotation: 1.1, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<0.6')
+    .call(landed);
   dayGoes(tagTl);
   hanging = true;
 }
+// The sign has come down and stopped swinging: the corner's Skip waits for this (js/corner.js, designer 2026-12-09)
+const landed = () => window.dispatchEvent(new CustomEvent('looma:tag-landed'));
 function hideTag() {
   tagTl?.kill();
   hanging = false;
@@ -132,14 +135,29 @@ function schedule(why) {
   stepTimer = setTimeout(() => {
     stepTimer = 0;
     wanted = Math.max(0, wanted - 1);
-    const now = getState();
-    const time = Math.min((now.time ?? 0) + 1, TIMES.length - 1);
-    setState({ time, steps: [...(now.steps ?? []), why] });
-    paint();
-    showTag();
-    if (time === TIMES.length - 1) setTimeout(closeDay, (reducedMotion() ? 2 : NIGHT_HOLD) * 1000);
-    else if (wanted) schedule(why);
+    if (!stepNow(why) && wanted) schedule(why);
   }, (reducedMotion() ? 0.6 : last ? LAST_AFTER : STEP_AFTER) * 1000);
+}
+// The day moves on one step now. True when that step was night (the day then closes after NIGHT_HOLD).
+function stepNow(why) {
+  const now = getState();
+  const time = Math.min((now.time ?? 0) + 1, TIMES.length - 1);
+  setState({ time, steps: [...(now.steps ?? []), why] });
+  paint();
+  showTag();
+  if (time < TIMES.length - 1) return false;
+  ending = true;
+  setTimeout(closeDay, (reducedMotion() ? 2 : NIGHT_HOLD) * 1000);
+  return true;
+}
+
+// The corner's "Skip to afternoon / dusk / night" (js/corner.js, designer 2026-12-09): one step now. A step already
+// waiting (something just done) is the one that happens, at once, so a skip never adds a second step on top of it.
+export function skipDay() {
+  if (!inWorld() || (getState().time ?? 0) >= TIMES.length - 1) return;
+  if (stepTimer) { clearTimeout(stepTimer); stepTimer = 0; wanted = Math.max(0, wanted - 1); }
+  else if (ending) return; // night is already falling
+  if (!stepNow('skip') && wanted) schedule('done');
 }
 
 // The world fades out slowly, then the ending (js/endday.js) takes over.
@@ -178,4 +196,4 @@ subscribe((s, prev) => {
   }), 0);
 });
 
-if (location.hash.includes('dev')) window.__day = { advanceDay, TIMES };
+if (location.hash.includes('dev')) window.__day = { advanceDay, skipDay, TIMES };

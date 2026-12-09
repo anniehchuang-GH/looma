@@ -15,7 +15,7 @@ import { showHotspots, hideHotspots } from '../hotspots.js';
 import { arrival } from '../arrival.js';
 import { asks } from '../../config/asks.js';
 import { bindBottom, lift } from '../choice.js';
-import { makeReturn, showReturn } from '../corner.js';
+import { makeDaySkip, showDaySkip } from '../corner.js';
 import { reducedMotion } from '../motion.js';
 
 // The question, worded differently each time (config/asks.js). Coming back from the world (a weather was
@@ -452,14 +452,14 @@ export const notyetStep = {
     card.classList.add('is-waiting'); // hidden while the camera travels (an empty box over the push costs the GPU)
     const after = card.querySelector('[data-after-arrival]');
     bindBottom(card);
-    const back = makeReturn(() => go('feeling'));
-    // Once the camera has arrived: the lines, Return, and the campfire as a button (Stormy, Foggy) that opens
+    const back = makeDaySkip(); // no Return any more (2026-12-09): the corner's Skip, as in the world
+    // Once the camera has arrived: the lines, the corner's Skip, and the campfire as a button (Stormy, Foggy) that opens
     // the small talk. No sparkle; the button only shows where the scene has a fire (not Cloudy).
     arrival().then(() => {
       if (!card.isConnected) return;
       card.classList.remove('is-waiting');
       after.hidden = false;
-      showReturn(back, reducedMotion());
+      showDaySkip(back, reducedMotion());
       after.querySelector('.notyet-title').focus({ preventScroll: true });
       showHotspots([
         { id: 'creature', label: 'The creature', state: 'idle', preset: null, anchor: [0.5, 0.5], delay: 0 }, // resting; tap: it startles

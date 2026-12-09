@@ -5,7 +5,7 @@
 
 import { reducedMotion } from './motion.js';
 
-const TEXT = 'This is an exploration build: each weather tests a different mechanic. The next version turns it into one complete day.';
+const TEXT = 'This build shows one complete day.\nNext: days that build on each other.'; // (designer, 2026-12-09; one line each)
 let el = null;
 
 function make() {

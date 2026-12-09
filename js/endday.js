@@ -1,6 +1,6 @@
 // End the day (designer, 2026-12-07): a quick, quiet ending for the prototype.
-// Once someone has been into a world, choosing the weather shows "End the day" in the top-left corner (where
-// Return sits inside a world). Pressing it: the sky turns into a clear night, paper stars and a moon drop in on
+// The day reaches night (js/day.js; the corner's "Skip to night" gets there too). The "End the day" button on the
+// weather screen is gone (designer, 2026-12-09). Then: the sky turns into a clear night, paper stars and a moon drop in on
 // their strings at random (one effect, the same every day: it doesn't count what was done, principle 1),
 // then one line: "That's more than enough for today. Rest well." and a quiet "Start a new day" (a new day =
 // the page starts over, logo and all). Pictures: assets/objects/hanging/ (strings drawn in, so they sway from the top).
@@ -17,20 +17,7 @@ const STARS = [
   ['star_lilac_big', 145 / 558], ['star_lilac_small', 77 / 398], ['star_peach', 104 / 474], ['star_peach_small', 67 / 293],
 ];
 
-let btn = null;
 let night = null;
-
-export function showEndDay(on) {
-  if (!on) { btn?.remove(); btn = null; return; }
-  if (btn) return;
-  btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'corner-btn corner-endday';
-  btn.textContent = 'End the day';
-  btn.addEventListener('click', endDay);
-  document.body.appendChild(btn);
-  window.gsap.fromTo(btn, { opacity: 0 }, { opacity: 0.85, duration: reducedMotion() ? 0.2 : 0.8, delay: 0.4 });
-}
 
 // The tiny stars behind the hanging ones (2026-12-08): scattered at random, thicker near the top and thinning out
 // toward the words; each twinkles gently on its own beat (no twinkle with "Reduce motion": css/endday.css).
@@ -66,7 +53,6 @@ export function endDay() { // also called by js/day.js when the day reaches nigh
   if (night) return;
   const gsap = window.gsap;
   const calm = reducedMotion();
-  showEndDay(false);
   gsap.to('#ui', { autoAlpha: 0, duration: calm ? 0.2 : 0.8 });
 
   night = document.createElement('section');

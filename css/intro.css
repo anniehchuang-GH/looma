@@ -37,6 +37,7 @@
    Readable on bright skies (Cloudy, Foggy) by light, not a frame: a soft dark glow behind it that fades fully
    to transparent, the same way story text reads (no blur filters: they flicker on the GPU). */
 .build-note {
+  white-space: pre-line;   /* the \n in js/buildnote.js breaks the line */
   position: fixed;
   top: 52%;             /* the default when there's no intro to sit under (#nointro); js moves it under the tagline */
   left: 0;
@@ -49,9 +50,9 @@
   opacity: 0;
   pointer-events: none;
   font: 500 1rem/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: #fff;
+  color: rgba(255, 255, 255, 0.7);   /* the same soft white as the weather screen's hint, "Swipe to look around" (designer, 2026-12-09) */
   text-align: center;
-  text-shadow: 0 0 2px rgba(20, 16, 14, 0.55), 0 1px 12px rgba(20, 16, 14, 0.6);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);   /* the hint's shadow too */
 }
 .build-note::before {
   content: '';

@@ -12,7 +12,7 @@
 //     choices  – [{ id, label, note?, disabled? }]; one at a time, dots below when there's more than one
 //     verb     – what sending does, for the hints: 'choose' (default) | 'start' | 'done'
 //     onChoose – (choice) => …   called after the send animation
-//     exit     – { label, onExit }: the way out: an ✕ in the top-left corner (where "Return" sits, hidden
+//     exit     – { label, onExit }: the way out: an ✕ in the top-right corner (where the Skip sits, hidden
 //                meanwhile), a tap anywhere outside the words, or Escape (2026-12-06; was a link at the bottom)
 //     feature  – { label, onClick }: Make it smaller, under everything else with clear space above it (it's its own
 //                thing, not part of the sentence), upright and underlined, larger than the closing line. No frame, no
@@ -191,7 +191,7 @@ const paused = () => {
 };
 addEventListener('pointerover', (e) => { hovering = !!e.target.closest?.('.story.is-lingering, .home-temp'); });
 
-// The ✕ in the top-left corner (styles: .corner-btn in css/objects.css).
+// The ✕ in the top-right corner, in the corner Skip's spot (2026-12-09) (styles: .corner-btn in css/objects.css).
 let closeBtn = null;
 function setClose(exit) {
   if (!exit) { closeBtn?.remove(); closeBtn = null; return; }

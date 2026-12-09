@@ -1,23 +1,64 @@
-// Quiet corner controls (2026-12-06). "Return" (top-left): back to choosing the weather. Small and faint so it
-// never looks like the next step; hidden while a question is open (CSS: body.story-open). Styles in
-// css/objects.css (.corner-btn). On the body, not in #ui: #ui's layer sits under the front clouds and the
-// dimming. Last in the page, so Tab reaches the scene's objects first.
+// The corner Skip (designer, 2026-12-09): one control in one place, top right (the time sign hangs top left). It replaces Return (gone) and End the
+// day (gone). While the words are open, the ✕ takes its place (CSS: body.story-open hides it; js/choice.js puts the ✕
+// in the same spot). What it skips depends on where you are:
+//   - the logo: "Skip" goes straight to the weather (js/intro.js)
+//   - the camera's push in: "Skip" fast-forwards it (js/main.js)
+//   - the world: "Skip to afternoon / dusk / night" moves the day on one step; at night it's gone (below)
+// Styles in css/objects.css (.corner-btn, .corner-skip). On the body, not in #ui: #ui's layer sits under the front
+// clouds and the dimming. Last in the page, so Tab reaches the scene's objects first.
 
-export function makeReturn(onClick) {
-  document.querySelector('.corner-return')?.remove();
-  const back = document.createElement('button');
-  back.type = 'button';
-  back.className = 'corner-btn corner-return';
-  back.hidden = true;
-  back.setAttribute('aria-label', 'Return to choosing the weather');
-  back.innerHTML = '<span aria-hidden="true">‹</span> Return';
-  back.addEventListener('click', onClick);
-  document.body.appendChild(back);
-  return back;
+import { getState, subscribe } from './state.js';
+import { TIMES, skipDay } from './day.js';
+import { reducedMotion } from './motion.js';
+
+// The world's Skip: made hidden; showDaySkip() brings it in once the camera has arrived.
+export function makeDaySkip() {
+  document.querySelector('.corner-dayskip')?.remove();
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'corner-btn corner-skip corner-dayskip';
+  b.hidden = true;
+  b.addEventListener('click', () => skipDay());
+  document.body.appendChild(b);
+  const label = () => {
+    const t = getState().time ?? 0;
+    const next = TIMES[t + 1];
+    b.dataset.night = next ? '' : 'yes'; // night: nothing left to skip to
+    if (!next) return;
+    b.setAttribute('aria-label', `Skip to ${next.toLowerCase()}`);
+    b.innerHTML = `Skip to ${next.toLowerCase()} <span aria-hidden="true">›</span>`;
+  };
+  label();
+  // Each step of the day: it steps aside while the time sign is lifted and lowered again, and comes back only once
+  // the sign has settled (designer, 2026-12-09: the same reason as on arrival, it was easy to tap by mistake).
+  const unsub = subscribe((s, prev) => {
+    if (s.time === prev.time) return;
+    label();
+    if (b.hidden) return; // not shown yet (still arriving): showDaySkip waits for the sign anyway
+    b.hidden = true;
+    waitForSign(b, reducedMotion());
+  });
+  const remove = b.remove.bind(b);
+  b.remove = () => { unsub(); remove(); };
+  return b;
 }
 
-// Fade it in once the camera has arrived.
-export function showReturn(back, reduced) {
-  back.hidden = false;
-  window.gsap.fromTo(back, { opacity: 0 }, { opacity: 1, duration: reduced ? 0.2 : 0.8 });
+// Fade it in once the time sign has come down and settled, and a little after (designer, 2026-12-09: right on
+// arrival it was easy to tap by mistake). If the sign never lands (it was already hanging), it still comes, later.
+const AFTER_TAG = 2;     // s after the sign has settled
+const FALLBACK = 9;      // s at the most
+export const showDaySkip = (b, reduced) => waitForSign(b, reduced);
+function waitForSign(b, reduced) {
+  let shown = false;
+  const show = () => {
+    if (shown || !b.isConnected) return;
+    shown = true;
+    window.removeEventListener('looma:tag-landed', onLanded);
+    clearTimeout(fallback);
+    b.hidden = false;
+    window.gsap.fromTo(b, { opacity: 0 }, { opacity: 0.85, duration: reduced ? 0.2 : 0.8 });
+  };
+  const onLanded = () => setTimeout(show, (reduced ? 0.5 : AFTER_TAG) * 1000);
+  window.addEventListener('looma:tag-landed', onLanded, { once: true });
+  const fallback = setTimeout(show, FALLBACK * 1000);
 }

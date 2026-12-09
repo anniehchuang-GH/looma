@@ -144,7 +144,7 @@ export async function playIntro(onStart) {
   btn.type = 'button';
   btn.className = 'corner-btn corner-skip intro-skip';
   btn.setAttribute('aria-label', 'Skip the intro');
-  btn.innerHTML = 'Skip <span aria-hidden="true">›</span>';
+  btn.innerHTML = 'Skip <span aria-hidden="true">›</span>'; // just "Skip": the screen is busy enough (designer, 2026-12-09)
   document.body.appendChild(btn);
   const dropBtn = () => { btn.disabled = true; gsap.to(btn, { opacity: 0, duration: 0.2, onComplete: () => btn.remove() }); };
 

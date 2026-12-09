@@ -10,7 +10,6 @@ import { setArrival } from './arrival.js';
 import * as placeholder from './steps/placeholder.js';
 import { homeStep } from './steps/home.js';
 import { playIntro } from './intro.js';
-import { showEndDay } from './endday.js';
 import { showBuildNote } from './buildnote.js';
 import './day.js'; // one day in steps: the light of each hour, the time tag, night after the third thing (2026-12-09)
 import './creature.js'; // the creature's poses (listens to the state and the small talk)
@@ -109,11 +108,9 @@ function showSkip(travel) {
   Promise.resolve(travel).then(done, done);
 }
 
-// "End the day" (js/endday.js, 2026-12-07): on the weather screen, once someone has been into a world.
-let visited = false;
+// (2026-12-09) no "End the day" on the weather screen any more: the day ends at night, or with the corner's
+// "Skip to night" (js/corner.js).
 subscribe((s, prev) => {
-  if (s.step === 'home' || s.step === 'notyet') visited = true;
-  if (s.step !== prev.step) showEndDay(visited && s.step === 'feeling');
   // the exploration-build note: only on the weather screen (js/buildnote.js, 2026-12-08)
   if (s.step !== prev.step) showBuildNote(s.step === 'feeling');
 });
