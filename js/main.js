@@ -11,6 +11,7 @@ import * as placeholder from './steps/placeholder.js';
 import { homeStep } from './steps/home.js';
 import { playIntro } from './intro.js';
 import { showEndDay } from './endday.js';
+import { showBuildNote } from './buildnote.js';
 import './creature.js'; // the creature's poses (listens to the state and the small talk)
 import './promises.js'; // the hanging task props: their own layer, shown on the main scene in every weather
 import './gust.js'; // the shared gust: leaves across the sky, and the grass, clouds, props and canopy answer it
@@ -108,6 +109,8 @@ let visited = false;
 subscribe((s, prev) => {
   if (s.step === 'home' || s.step === 'notyet') visited = true;
   if (s.step !== prev.step) showEndDay(visited && s.step === 'feeling');
+  // the exploration-build note: only on the weather screen (js/buildnote.js, 2026-12-08)
+  if (s.step !== prev.step) showBuildNote(s.step === 'feeling');
 });
 
 subscribe((s, prev) => {
@@ -125,7 +128,7 @@ startDev();
 // Opening logo on every visit, then the weather (2026-12-06). Jumping ahead with #step=… skips it,
 // and so does #nointro. First visit → define the big event goes here once that step exists.
 const noIntro = jump.step || new URLSearchParams(location.hash.slice(1)).has('nointro');
-if (noIntro) showStep(getState().step);
+if (noIntro) { showStep(getState().step); showBuildNote(getState().step === 'feeling'); }
 else playIntro(({ quick } = {}) => {
   // first screen comes up slowly under the logo, instead of the usual quick rise (skipped: quickly)
   showStep(getState().step);

@@ -9,12 +9,14 @@
 
 import { reducedMotion } from './motion.js';
 import { LOGO_VIEWBOX, LOGO_STROKES } from './logo-path.js';
+import { placeBuildNote, showBuildNote } from './buildnote.js';
 
 const SOURCE = new URLSearchParams(location.hash.slice(1)).get('logo') === 'font' ? 'font' : 'hand';
 const WRITE = 2;    // seconds to write the word
 const HOLD = 1.2;   // how long the finished word stays before fading (long enough to read the line under it)
 const TAG = 'Small steps through big life changes.'; // one line that says what Looma is for (designer, 2026-12-07)
 const TAG_IN = 1.8; // s after opening: the line fades in as the word finishes
+const NOTE_IN = TAG_IN + 0.8; // the exploration-build note follows the tagline (js/buildnote.js, 2026-12-08)
 const FADE = 1;
 const UI_IN = 2.2;  // the weather choice starts fading in this long after the pen starts (2.4s after opening: after the line under the word, 2026-12-07)
 const PEN = 38;     // 'font' only: line width, in font units (1000 = one em)
@@ -159,7 +161,7 @@ export async function playIntro(onStart) {
     const d = await Promise.race([loadHand().catch(() => null), new Promise((r) => setTimeout(() => r(null), LOAD_WAIT))]);
     logo = d ? buildHand(d) : buildFont(); // late or missing recording: the font strokes
   } else logo = buildFont();
-  if (skippedEarly) { unlisten(); dropBtn(); start(true); return; }
+  if (skippedEarly) { unlisten(); dropBtn(); start(true); showBuildNote(true, { quick: true }); return; }
 
   const el = document.createElement('div');
   el.className = 'intro';
@@ -173,6 +175,7 @@ export async function playIntro(onStart) {
   logo.el.setAttribute('aria-hidden', 'true'); // the whole intro is read once, as one image
   document.body.appendChild(el);
   logo.mount?.();
+  placeBuildNote(tag); // the note sits under the tagline and stays there after the logo fades
   const pen = { at: 0 };
   const draw = () => logo.draw(pen.at);
   draw();
@@ -188,6 +191,7 @@ export async function playIntro(onStart) {
       unlisten();
       dropBtn();
       start(quick);
+      showBuildNote(true, { quick }); // already in, unless skipped before its turn
       gsap.to(el, { autoAlpha: 0, duration: quick ? SKIP_FADE : FADE, ease: 'sine.inOut', onComplete: () => { el.remove(); resolve(); } });
     };
 
@@ -198,6 +202,7 @@ export async function playIntro(onStart) {
       tl.to(pen, { at: logo.total, duration: WRITE, ease: logo.ease, delay: 0.2, onUpdate: draw })
         .call(start, null, 0.2 + UI_IN)
         .fromTo(tag, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power1.out' }, TAG_IN)
+        .call(() => showBuildNote(true), null, NOTE_IN)
         .call(fade, null, 0.2 + WRITE + HOLD);
     }
 

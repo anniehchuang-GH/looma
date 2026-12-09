@@ -31,3 +31,33 @@
 }
 /* "Skip ›" in the top-right from the first frame (js/intro.js, 2026-12-07): above the logo layer */
 .intro-skip { z-index: 51; }
+
+/* The exploration-build note (js/buildnote.js, 2026-12-08): under the tagline, then stays on the weather screen.
+   Control text (white, sans-serif), over the near weather (10), under the night (40); never takes a tap.
+   Readable on bright skies (Cloudy, Foggy) by light, not a frame: a soft dark glow behind it that fades fully
+   to transparent, the same way story text reads (no blur filters: they flicker on the GPU). */
+.build-note {
+  position: fixed;
+  top: 52%;             /* the default when there's no intro to sit under (#nointro); js moves it under the tagline */
+  left: 0;
+  right: 0;
+  z-index: 11;
+  margin: 0 auto;
+  max-width: 26em;
+  padding: 0 28px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  font: 500 1rem/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 0 2px rgba(20, 16, 14, 0.55), 0 1px 12px rgba(20, 16, 14, 0.6);
+}
+.build-note::before {
+  content: '';
+  position: absolute;
+  inset: -36px -12px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(24, 20, 18, 0.42), rgba(24, 20, 18, 0.22) 55%, rgba(24, 20, 18, 0));
+}
+@media (min-width: 720px) { .build-note { font-size: 1.1rem; } }
