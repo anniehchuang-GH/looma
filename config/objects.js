@@ -205,6 +205,14 @@ export const objects = {
     flower(2),
     flower(3),
     // no mushroom: Sunny has only flowers, mushrooms grow on Cloudy days (designer, 2026-12-06)
+    // the pillow on Sunny too (designer, 2026-12-09): a good day can still be a resting day; the pillow already sits on
+    // layer 4 in every weather, it only needed its button here
+    pillow({
+      care: ["A bright day doesn't have to be a busy one.", 'Good days can be easy days too.'],
+      answers: [REST, HEAR, EASY(['b_walk', 'b_music', 'b_cook', 'j_hobby_back', 'j_idea', 'j_make'])],
+      done: ['Stretching out in the sun.', 'A long, warm stretch.', 'Rolling over to warm the other side.'],
+      restLine: ['A nap in a patch of sun. Everything else can wait.', 'Stretched out in the sun. Nothing else needs doing.'],
+    }),
   ],
 
   // Rainy: twigs, the campfire's tea (small talk), the pillow, the mailbox. The basket isn't a button any more:

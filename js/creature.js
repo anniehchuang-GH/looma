@@ -43,7 +43,7 @@ const held = POSES.map((p) => { const i = new Image(); i.src = src(p); i.decode?
 
 // the startle's size (how long, how high × the picture box's height, how far sideways in % of its width, how much
 // it puffs out): STARTLE_LEVELS below, one per day's energy
-const GLOW_DAYS = new Set(['cloudy', 'rainy', 'foggy', 'stormy']); // Stormy: it only rests when choosing to stop (the pillow)
+const GLOW_DAYS = new Set(['cloudy', 'rainy', 'foggy', 'stormy', 'sunny']); // Stormy and Sunny: it only rests when choosing to (the pillow)
 const FIRE_DAYS = new Set(['rainy', 'stormy', 'foggy']);
 
 const warmed = new Set(); // weathers where it has warmed up today (Rainy)
