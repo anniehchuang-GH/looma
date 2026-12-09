@@ -829,11 +829,32 @@ function treeWindows() {
   // one comes down beside the hollow's top (it becomes the weather window later, interaction-guide §2). Measured from
   // the mockup by lining up the mailbox, pillow, fire and basket; the round one then a touch higher and bigger, clear of
   // the hollow's rim below and the arched window above (designer). Was round 77.1, 34.7, 8.3 / arch 71.3, 52.6, 9.5.
-  return [['round', 'win1', 71.6, 51.2, 9.0], ['arch', 'win2', 72.3, 31.2, 6.9]].flatMap(([shape, tap, x, y, w]) => [
+  // (2026-12-09) the round one is now the weather window (weatherWindow below), so Cloudy keeps one window: the arched one.
+  return [...weatherWindow([71.6, 51.2, 9.0]), ...[['arch', 'win2', 72.3, 31.2, 6.9]].flatMap(([shape, tap, x, y, w]) => [
     obj(`${tap}_hole`, `windows/window_${shape}_hole`, R[shape], [x, y, w], { tap }),
     obj(`${tap}_done`, `windows/window_${shape}_done`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
     obj(`${tap}_glow`, `windows/window_${shape}_glow`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
-  ]);
+  ])];
+}
+// THE WEATHER WINDOW (2026-12-09; interaction-guide §2): the round hollow in the trunk, where you see today's weather.
+// No glass: the bark hole (windows/window_weather, its middle cut out) in front of one round watercolor sky per weather
+// (windows/sky_<weather>, only the day's shows), with a soft shadow inside the hole's top edge so the sky sits inside
+// the trunk. Rain lines and the hour's light come from code (the rain, the day's wash) like everywhere else.
+// Not tappable yet: changing the weather from it comes with to-do row 55.
+// HOLE: the hole in window_weather's own pixels (assets/objects/windows/window_weather.json).
+const HOLE = { cx: 252, cy: 262.7, r: 143.4, w: 508, h: 506 };
+function weatherWindow([x, y, w]) {
+  const k = (ART4.w * w) / 100 / HOLE.w;                       // world units per pixel of the window picture
+  const r = HOLE.r + 6;                                          // the sky's radius: a little past the hole, so no edge shows
+  const sx = x + (((HOLE.cx - HOLE.w / 2) * k) / ART4.w) * 100;  // the hole's middle, in % of layer 4's picture
+  const sy = y - (((HOLE.h - HOLE.cy - r) * k) / ART4.h) * 100;  // the sky's bottom (y% counts down from the top)
+  const sw = ((2 * r * k) / ART4.w) * 100;
+  const skies = ['sunny', 'cloudy', 'rainy', 'stormy', 'foggy'].map((wx) =>
+    obj(`wxsky_${wx}`, `windows/sky_${wx}`, 1, [sx, sy, sw], { weather: wx }));
+  // the shadow inside the top edge: a ring that's darker where the hole's rim overhangs (light from above)
+  const { image, ...shade } = obj('wxsky_shade', 'none', 1, [sx, sy, sw], { shape: 'round',
+    color: 'radial-gradient(circle at 50% 60%, rgba(70, 45, 25, 0) 58%, rgba(70, 45, 25, 0.38) 70%)' });
+  return [...skies, shade, obj('wxwindow', 'windows/window_weather', HOLE.w / HOLE.h, [x, y, w])];
 }
 // ---------- THE CREATURE (2026-12-06 night; decision log, "小獸的設計方向") ----------
 // The designer's hand-drawn poses (assets/creature/, 1400 × 1050, feet on y 990), cropped to one shared box with a

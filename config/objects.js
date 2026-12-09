@@ -227,7 +227,7 @@ export const objects = {
     mushroom(1, 'Cream mushrooms'),
     mushroom(2, 'Gray mushrooms'),
     mushroom(3, 'Red mushrooms'),
-    win(1, 'Round hollow in the trunk'),
+    // (2026-12-09) the round hollow is the weather window now (config/scenes.js weatherWindow): one window for Cloudy
     win(2, 'Arched hollow in the trunk'),
     mailbox(STRETCH, { mail: true }),
     pillow({

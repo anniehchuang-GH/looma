@@ -10,32 +10,40 @@
   opacity: 0;
 }
 
-/* The time tag. PLACEHOLDER until the chapter sign's art (to-do row 56): a small paper card on a string, top right,
-   that comes down at each step of the day and goes again. */
+/* The time sign (js/day.js; world-guide §4, interaction-guide §9): the designer's wooden sign (sign_time, 707 × 750:
+   two strings on top, the plank in the lower 40%), top right, its strings running off the top of the screen.
+   The words are real text over the plank: the time of day, and for a moment at each step the day above it. */
 .time-tag {
   position: fixed;
-  top: 0;
-  right: max(28px, calc(env(safe-area-inset-right) + 20px));
+  top: calc(-1 * var(--tag-w) * 0.36);   /* the strings' tops are off-screen */
+  right: max(14px, calc(env(safe-area-inset-right) + 10px));
+  --tag-w: clamp(128px, 36vw, 156px);
+  width: var(--tag-w);
   z-index: 60;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   pointer-events: none;
   visibility: hidden;
   transform-origin: 50% 0;
 }
-.time-tag-string { width: 1.5px; height: clamp(40px, 9vh, 90px); background: rgba(240, 232, 218, 0.85); }
-.time-tag-card {
-  padding: 0.55em 1.05em 0.6em;
-  background: #f4ead8;
-  color: #5b4634;
-  font: 500 0.95rem/1.1 Georgia, 'Times New Roman', serif;
-  letter-spacing: 0.02em;
+.time-tag-img { display: block; width: 100%; height: auto; user-select: none; }
+/* the plank's face: from about 61% to 95% of the picture's height */
+.time-tag-words {
+  position: absolute;
+  left: 8%;
+  right: 9%;
+  top: 61%;
+  height: 33%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--story-font);
+  font-weight: 600;
+  color: #5c3c26;
+  line-height: 1.05;
   white-space: nowrap;
-  border-radius: 3px;
-  box-shadow: 0 6px 14px rgba(20, 16, 30, 0.25);
 }
+.time-tag-day { font-size: calc(var(--tag-w) * 0.085); letter-spacing: 0.04em; }
+.time-tag-time { font-size: calc(var(--tag-w) * 0.135); }
 @media (min-width: 900px) {
-  .time-tag { right: 48px; }
-  .time-tag-card { font-size: 1.1rem; }
+  .time-tag { --tag-w: 220px; right: 40px; }
 }

@@ -4,8 +4,8 @@
 const initial = () => ({
   step: 'feeling',   // feeling → home (small talk is asked in the scene; "What's on your mind?" is off for now) (tappable objects; Cloudy / Stormy / Foggy: notyet)
   weather: null,     // id from config/weathers.js
-  chapter: ['job', 'moving'], // chapters picked in the opening: 'job' | 'moving' | 'lot' (Just a lot at once). The opening
-                     // isn't built yet, so this is Skip's default (decision log "定義重大事件"); test others with #chapter=lot
+  chapter: ['job'],  // chapters picked in the opening: 'job' | 'moving' | 'lot' (Just a lot at once). The opening
+                     // isn't built yet, so this is Skip's default: Changing jobs alone (decision-log §2, 2026-12-09); test others with #chapter=lot
   talk: {},          // small talk answers: { questionId: optionId }
   tags: [],          // tags from 'remember' small talk (unlock tasks later)
   mind: null,        // id from config/intents.js

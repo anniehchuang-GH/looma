@@ -8,8 +8,10 @@
 // The light: a soft wash laid over the whole stage (sky and paper, never the words), one colour per step, blended
 // with `multiply` so it only ever warms or darkens what's there. Shown only while in the world: the weather question
 // keeps its own pre-dawn sky.
-// The time tag: PLACEHOLDER until the chapter sign's art arrives (row 56): plain words, top right, that come down
-// for a moment at each step (*Day 1 · Afternoon*) and go again. No clock, no standing count (world-guide §4).
+// The time sign (2026-12-09, world-guide §4, interaction-guide §9): the designer's wooden sign (sign_time) hangs
+// top right while you're in the world and names the time of day in words (*Afternoon*). At each step it's lifted away
+// and lowered again with the new time; only in that moment does it also say *Day 1*, which then fades. No clock, no
+// standing count. It answers the shared gust with a small swing. The chapter tag that will hang under it comes later.
 
 import { getState, setState, subscribe } from './state.js';
 import { reducedMotion } from './motion.js';
@@ -42,7 +44,8 @@ stage.appendChild(wash); // last in the stage: over the sky, the paper and the n
 const tag = document.createElement('div');
 tag.className = 'time-tag';
 tag.setAttribute('aria-hidden', 'true'); // the screen reader hears it from #announce
-tag.innerHTML = '<span class="time-tag-string"></span><span class="time-tag-card"></span>';
+tag.innerHTML = '<img class="time-tag-img" src="assets/objects/hanging/sign_time.webp" alt="" draggable="false">'
+  + '<span class="time-tag-words"><span class="time-tag-day"></span><span class="time-tag-time"></span></span>';
 document.body.appendChild(tag);
 
 const say = (text) => { const a = document.getElementById('announce'); if (a) a.textContent = text; };
@@ -62,25 +65,57 @@ function paint(instant = false) {
 }
 
 let tagTl = null;
-function showTag() {
+let hanging = false; // the sign is down, in view
+const DROP = () => -(tag.offsetHeight + 40); // far enough up that it's out of view
+// Lower the sign with the time of day. `withDay`: a new step (or the day's first morning): it also says *Day N* for a
+// moment. If it's already hanging, it's lifted away first and comes back down with the new words.
+function showTag({ withDay = true } = {}) {
   const s = getState();
-  const text = `Day ${s.day ?? 1} · ${TIMES[s.time ?? 0]}`;
-  tag.querySelector('.time-tag-card').textContent = text;
-  say(text);
+  const time = TIMES[s.time ?? 0];
+  const dayEl = tag.querySelector('.time-tag-day'), timeEl = tag.querySelector('.time-tag-time');
+  if (withDay) say(`Day ${s.day ?? 1} · ${time}`);
   const gsap = window.gsap;
-  gsap.killTweensOf(tag);
+  gsap.killTweensOf([tag, dayEl]);
   tagTl?.kill();
+  const words = () => {
+    dayEl.textContent = `Day ${s.day ?? 1}`;
+    timeEl.textContent = time;
+    gsap.set(dayEl, { autoAlpha: withDay ? 1 : 0 });
+  };
+  const dayGoes = (tl) => withDay && tl.to(dayEl, { autoAlpha: 0, duration: 0.8, ease: 'sine.inOut' }, '+=2.4');
   if (reducedMotion()) {
-    tagTl = gsap.timeline().fromTo(tag, { autoAlpha: 0, y: 0 }, { autoAlpha: 1, duration: 0.3 }).to(tag, { autoAlpha: 0, duration: 0.4 }, '+=2.6');
+    tagTl = gsap.timeline();
+    if (hanging) tagTl.to(tag, { autoAlpha: 0, duration: 0.3 });
+    tagTl.add(words).set(tag, { y: 0, rotation: 0 }).to(tag, { autoAlpha: 1, duration: 0.3 });
+    dayGoes(tagTl);
+    hanging = true;
     return;
   }
-  // lowered on its string, a small swing, a pause, then lifted away
-  tagTl = gsap.timeline()
-    .fromTo(tag, { autoAlpha: 1, y: -220, rotation: -2 }, { y: 0, rotation: 0, duration: 1.3, ease: 'back.out(1.4)' })
-    .to(tag, { rotation: 1.2, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<0.6')
-    .to(tag, { y: -220, duration: 1.1, ease: 'power2.in' }, '+=1.4')
-    .set(tag, { autoAlpha: 0 });
+  tagTl = gsap.timeline();
+  // already hanging: the old sign is pulled up out of view first, a short pause, then the new one comes down
+  // (immediateRender: false, or the drop's start would snap it up at once and the lift would never show)
+  if (hanging) tagTl.to(tag, { y: DROP(), rotation: 1.5, duration: 0.9, ease: 'power2.in' }).to({}, { duration: 0.35 });
+  // lowered on its strings, a small swing as it settles
+  tagTl.add(words)
+    .fromTo(tag, { autoAlpha: 1, y: DROP(), rotation: -2 }, { y: 0, rotation: 0, duration: 1.3, ease: 'back.out(1.3)', immediateRender: false })
+    .to(tag, { rotation: 1.1, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<0.6');
+  dayGoes(tagTl);
+  hanging = true;
 }
+function hideTag() {
+  tagTl?.kill();
+  hanging = false;
+  window.gsap.to(tag, { autoAlpha: 0, duration: 0.3 });
+}
+// the shared gust (js/gust.js): a small swing from the top, then still again
+window.addEventListener('looma:gust', (e) => {
+  if (!hanging || reducedMotion() || tagTl?.isActive()) return;
+  const a = 1 + 2.5 * (e.detail?.strength ?? 0.5);
+  window.gsap.timeline()
+    .to(tag, { rotation: -a, duration: 0.9, ease: 'sine.out' })
+    .to(tag, { rotation: a * 0.4, duration: 1.1, ease: 'sine.inOut' })
+    .to(tag, { rotation: 0, duration: 1.2, ease: 'sine.inOut' });
+});
 
 let stepTimer = 0;
 let ending = false;
@@ -127,18 +162,20 @@ subscribe((s, prev) => {
       wanted = 0;
     }
     ending = false;
-    paint(); tagTl?.kill(); window.gsap.to(tag, { autoAlpha: 0, duration: 0.3 }); return; }
+    paint(); hideTag(); return; }
   paint(true);
   // back in the world after night fell: the day closes as it would have
   if ((s.time ?? 0) >= TIMES.length - 1 && !ending) {
     ending = true;
     setTimeout(() => arrival().then(() => setTimeout(closeDay, (reducedMotion() ? 2 : NIGHT_HOLD) * 1000)), 0);
   }
-  if (!toldMorning) {
-    toldMorning = true;
-    // next tick: main.js hands over this visit's arrival only after this listener has run
-    setTimeout(() => arrival().then(() => { if (inWorld()) setTimeout(showTag, reducedMotion() ? 0 : 600); }), 0);
-  }
+  // next tick: main.js hands over this visit's arrival only after this listener has run. The day's first arrival:
+  // the sign says it's morning (with the day); coming back to the world later, it just hangs there again.
+  const first = !toldMorning;
+  toldMorning = true;
+  setTimeout(() => arrival().then(() => {
+    if (inWorld()) setTimeout(() => showTag({ withDay: first }), reducedMotion() ? 0 : 600);
+  }), 0);
 });
 
 if (location.hash.includes('dev')) window.__day = { advanceDay, TIMES };
