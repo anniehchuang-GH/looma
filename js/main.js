@@ -12,6 +12,7 @@ import { homeStep } from './steps/home.js';
 import { playIntro } from './intro.js';
 import { showEndDay } from './endday.js';
 import { showBuildNote } from './buildnote.js';
+import './day.js'; // one day in steps: the light of each hour, the time tag, night after the third thing (2026-12-09)
 import './creature.js'; // the creature's poses (listens to the state and the small talk)
 import './promises.js'; // the hanging task props: their own layer, shown on the main scene in every weather
 import './gust.js'; // the shared gust: leaves across the sky, and the grass, clouds, props and canopy answer it
@@ -56,6 +57,7 @@ async function showStep(step) {
 // (see `scene` in config/weathers.js: Sunny → meadow, Cloudy → big tree, Rainy / Stormy / Foggy → outside).
 // "notyet" is not here on purpose: Cloudy / Stormy / Foggy also step in to their scene for testing,
 // with the "still being built" card on top.
+let pushedToday = false; // the dawn push has happened (a reload is a new day)
 const CHECKIN = new Set(['feeling', 'mind']); // mind is off for now (2026-12-05 late), kept for later
 function syncScene(s) {
   const w = weathers.find((x) => x.id === s.weather);
@@ -68,8 +70,11 @@ function syncScene(s) {
   // the objects wait for this (js/arrival.js), plus a beat: they shouldn't appear on the same frame
   // the camera stops (one change at a time for the graphics card)
   else {
-    const travel = showScene(w.scene);
-    showSkip(travel);
+    // the camera pushes in from the planet once a day, at dawn; after that the world is just there again (2026-12-09)
+    const direct = pushedToday;
+    pushedToday = true;
+    const travel = showScene(w.scene, { direct });
+    if (!direct) showSkip(travel);
     setArrival(travel.then(() => new Promise((r) => setTimeout(r, 500))));
   }
 }

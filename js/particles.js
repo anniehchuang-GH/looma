@@ -253,6 +253,7 @@ const CLOUD_RAIN = { top: '176, 188, 204', mid: '132, 147, 166', base: '96, 110,
 const CLOUD_RAIN_NEAR = { top: '196, 206, 218', mid: '160, 172, 188', base: '124, 136, 152', wash: '90, 102, 118', alpha: 0.9 };
 const CLOUD_STORM_NEAR = { top: '150, 140, 150', mid: '104, 98, 108', base: '70, 66, 76', wash: '44, 40, 50', alpha: 0.95 };
 function rain() {
+  const rainSun = veiledSunFor('rainy', 0.85);
   const far = rainField({ density: 5000, speed: 380, slant: -0.1, alpha: [0.16, 0.4], len: [10, 22], width: 1.2 });
   // (2026-12-06, designer: too subtle, almost invisible on phones — ≈ 35 streaks on a desktop, 5–6 on a phone,
   // and the canopy shelters the middle of a phone screen. Was density 60000, alpha 0.28–0.42, len 40–70,
@@ -309,12 +310,13 @@ function rain() {
     draw(dt, b, f) {
       inWorld += ((glassOn ? 0 : 1) - inWorld) * Math.min(1, dt * 1.5);
       const g = b.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#5a6c83');
-      g.addColorStop(0.45, '#4a5b6b');
-      g.addColorStop(1, '#2a383e');
+      g.addColorStop(0, mixHex('#5a6c83', '#7d8fa5', inWorld)); // (2026-12-09, designer: too grey-black in the world) lighter
+      g.addColorStop(0.45, mixHex('#4a5b6b', '#8696a3', inWorld));
+      g.addColorStop(1, mixHex('#2a383e', '#a2b0b8', inWorld)); // in the world the low sky is lighter: the hour shows in it
       b.fillStyle = g;
       b.fillRect(0, 0, W, H);
-      sky.draw(b, dt, () => 1 - 0.35 * inWorld);
+      rainSun(b, dt); // behind the rain clouds
+      sky.draw(b, dt, (c) => (1 - 0.55 * inWorld) * lowSky(c, inWorld)); // thinner in the world (was 0.35 off): the sun shows through
       b.globalAlpha = 1;
       far.draw(b, dt);
       findKeepOut();
@@ -332,9 +334,23 @@ function rain() {
 // you barely notice; a sliver of warm peach light at the very bottom; fast, slanted rain; lots of
 // drops on the glass, blown sideways; soft, seizure-safe lightning.
 const CLOUD_STORM = { top: '118, 108, 118', mid: '68, 63, 72', base: '38, 36, 44', wash: '24, 22, 28', alpha: 1 };
+// '#rrggbb' a → b by t (0–1)
+const mixHex = (a, b, t) => {
+  const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `rgb(${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t)).join(', ')})`;
+};
+// (2026-12-09, designer) Once in the world, Rainy's and Stormy's sky clouds keep to the top: the lower a cloud sits, the
+// more it fades, so the sky low down shows through and the hour of the day (js/day.js) can be read in it.
+// 0 = up high (stays), 1 = low (mostly gone); `w` is how far into the world (0 choosing the weather → 1 arrived).
+const LOW_SKY = 0.95; // how much a low cloud fades
+const lowSky = (c, w) => {
+  const t = Math.min(1, Math.max(0, (c.y / H + 0.02) / 0.24)); // (designer, 2026-12-09: higher still) only the clouds right at the top stay; was 0.12–0.45
+  return 1 - w * LOW_SKY * t * t * (3 - 2 * t);
+};
 // Flashes never repeat faster than twice in ~0.3s, then wait 2.5–6s (well under 3 flashes a second).
 // With Reduce motion there is no lightning at all.
 function storm() {
+  const stormSun = veiledSunFor('stormy', 0.35);
   const far = rainField({ density: 2200, speed: 1050, slant: -0.36, alpha: [0.2, 0.5], len: [14, 28], width: 1.3 });
   // sheltered: the lowered branch's canopy keeps the rain off the fire on Stormy too (2026-12-07, js/shelter.js)
   const near = rainField({ density: 26000, speed: 1450, slant: -0.36, alpha: [0.3, 0.46], len: [50, 90], width: 2.2, color: '150, 172, 200', sheltered: true });
@@ -349,12 +365,16 @@ function storm() {
   // a few dark clouds blowing past in front of the scene, the way the rain slants (see rain()); kept in the
   // top half of the screen (yRange is where a cloud's middle sits; it hangs a little below that)
   const nearSky = cloudField({ count: () => (isSmall() ? 2 : 3), size: [320, 500], yRange: [-0.06, 0.22], speed: [-14, -7], pal: CLOUD_STORM_NEAR, res: 0.75 });
+  let inWorld = 0; // as in rain(): eases in as you arrive
   const paintSky = (b) => {
     const g = b.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#1a191f');
-    g.addColorStop(0.6, '#2c2830');
-    g.addColorStop(0.86, '#54474a');
-    g.addColorStop(1, '#9c7a6c');
+    // in the world the low sky opens up a little (2026-12-09): lighter toward the horizon, so the hour shows there
+    g.addColorStop(0.3, mixHex('#232026', '#3a3340', inWorld));
+    g.addColorStop(0.45, mixHex('#262329', '#4c4350', inWorld));
+    g.addColorStop(0.6, mixHex('#2c2830', '#66586a', inWorld));
+    g.addColorStop(0.86, mixHex('#54474a', '#8c7672', inWorld));
+    g.addColorStop(1, mixHex('#9c7a6c', '#b8968a', inWorld));
     b.fillStyle = g;
     b.fillRect(0, 0, W, H);
     const glow = b.createRadialGradient(W * 0.45, H * 0.95, 0, W * 0.45, H * 0.95, Math.max(W, H) * 0.4);
@@ -387,8 +407,10 @@ function storm() {
     lightBack: true,
     resize() { far.make(); near.make(); sky.make(); nearSky.make(); },
     draw(dt, b, f) {
+      inWorld += ((glassOn ? 0 : 1) - inWorld) * Math.min(1, dt * 1.5);
       paintSky(b);
-      sky.draw(b, dt);
+      stormSun(b, dt); // faint, behind the storm clouds
+      sky.draw(b, dt, (c) => lowSky(c, inWorld));
       far.draw(b, dt);
       if (nearFade > 0.01) nearSky.draw(f, dt, (c) => nearFade * 0.6 * overCard(c.x, c.y, c.s * 1.1, 0.15));
       updateShelter(); // where the branch's canopy is this frame (Stormy has it too, 2026-12-07)
@@ -430,11 +452,69 @@ function storm() {
 // Sunny: a clear blue sky, the sun high on the right with a starburst and a soft bloom,
 // a wide fan of pale light toward the bottom-left, and lens-flare spots along the same diagonal
 // (from the designer's references). Light and spheres sit in front of the UI (screen blend).
+// ─── the sun follows the hour (designer, 2026-12-09; js/day.js setHour) ───────────────────────────────────────────
+// Sunny's sun and Foggy's low sun behind the mountains move across the sky as the day goes: low on the left in the
+// morning, high in the afternoon, low on the right at dusk and gone at night. While the weather is being chosen (looking
+// out of the window) the sun is at dawn, just up on the left (designer, 2026-12-09); going into the world it slowly
+// rises to where it is in the morning. Positions as shares of the screen [x, y], wide / tall screens;
+// k = brightness, warm = how golden. The sun drifts to its new place over a few seconds (no jumps).
+let hour = 0;
+export function setHour(i) { hour = i; }
+const SUN_PATH = {
+  sunny: {
+    choose: { wide: [0.1, 0.66], tall: [0.12, 0.5], k: 0.75, warm: 0.8 }, // dawn: just up over the horizon on the left (was top right)
+    hours: [
+      // placed in the open sky around the tree (under the branch, inside its curve, right of the trunk), so it's seen
+      { wide: [0.26, 0.4], tall: [0.2, 0.42], k: 0.9, warm: 0.35 },  // morning: low on the left
+      { wide: [0.5, 0.2], tall: [0.5, 0.27], k: 1, warm: 0 },         // afternoon: high in the middle
+      { wide: [0.92, 0.44], tall: [0.9, 0.2], k: 0.75, warm: 1 },     // dusk: low on the right, golden
+      { wide: [0.97, 0.62], tall: [0.95, 0.32], k: 0, warm: 1 },      // night: set
+    ],
+  },
+  foggy: {
+    choose: { wide: [0.14, 0.58], tall: [0.18, 0.33], k: 0.8, warm: 0 }, // dawn, low on the left (was 0.8, 0.6 / 0.62, 0.3)
+    hours: [
+      { wide: [0.24, 0.58], tall: [0.3, 0.3], k: 0.8, warm: 0 },
+      { wide: [0.52, 0.44], tall: [0.5, 0.22], k: 1, warm: 0 },
+      { wide: [0.82, 0.62], tall: [0.7, 0.32], k: 0.9, warm: 0 },
+      { wide: [0.9, 0.75], tall: [0.8, 0.4], k: 0, warm: 0 },
+    ],
+  },
+};
+SUN_PATH.cloudy = SUN_PATH.rainy = SUN_PATH.stormy = SUN_PATH.sunny; // Cloudy has the same sun, softer (designer, 2026-12-09)
+// The hills behind the tree: once in the world, the sun's light in front of the scene only shows once it's above them, so
+// it rises from behind the hills instead of in front of them (designer, 2026-12-09). Share of the screen's height.
+const HILLS = { wide: 0.5, tall: 0.46 };
+// one eased sun per effect: call each frame with dt; returns { x, y, k, warm } in px
+function sunPath(kind) {
+  const P = SUN_PATH[kind];
+  let cur = null;
+  return (dt) => {
+    const t = glassOn ? P.choose : P.hours[Math.min(hour, P.hours.length - 1)];
+    const [fx, fy] = W > H ? t.wide : t.tall;
+    const want = { x: W * fx, y: H * fy, k: t.k, warm: t.warm };
+    if (!cur || calm()) cur = { ...want, up: 1 };
+    else {
+      const e = Math.min(1, dt * 0.3); // ≈ 6 s to get there: a slow rise
+      for (const key of ['x', 'y', 'k', 'warm']) cur[key] += (want[key] - cur[key]) * e;
+    }
+    // up: 0 behind the hills → 1 clear of them (no hills while choosing the weather: always 1)
+    const hy = H * (W > H ? HILLS.wide : HILLS.tall);
+    const upWant = glassOn ? 1 : Math.min(1, Math.max(0, (hy - cur.y) / (H * 0.12)));
+    cur.up = calm() ? upWant : cur.up + (upWant - cur.up) * Math.min(1, dt * 2);
+    return cur;
+  };
+}
+
 function sun() {
   let rays = [], spikes = [], ghosts = [], orbs = [], dust = [];
   let t = 0;
   let sx = 0, sy = 0;
-  const FAN = [1.92, 2.9]; // ~110° (down) to ~166° (left)
+  const FAN = [1.92, 2.9]; // ~110° (down) to ~166° (left), from where the sun sits while choosing; turned to face the
+  // middle of the screen wherever the sun is (2026-12-09)
+  const FAN_MID = (FAN[0] + FAN[1]) / 2;
+  let turn = 0, K = 1, WARM = 0;
+  const path = sunPath('sunny');
   const make = () => {
     sx = W * (W > H ? 0.8 : 0.78); sy = H * (W > H ? 0.16 : 0.12);
     rays = Array.from({ length: isSmall() ? 12 : 16 }, () => {
@@ -475,17 +555,21 @@ function sun() {
   };
   make();
   const diag = () => Math.hypot(W, H);
-  const wedge = (ctx, angle, half, lengthK, a, rgb = '255, 252, 240') => {
+  // r0: half the beam's width where it leaves the sun (designer, 2026-12-09: too thin at the root), in px
+  const wedge = (ctx, angle, half, lengthK, a, rgb = '255, 252, 240', r0 = 0) => {
     const L = diag() * lengthK;
+    a *= K;
     const g = ctx.createLinearGradient(sx, sy, sx + Math.cos(angle) * L, sy + Math.sin(angle) * L);
     g.addColorStop(0, `rgba(${rgb}, ${a})`);
     g.addColorStop(0.5, `rgba(${rgb}, ${a * 0.45})`);
     g.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(sx + Math.cos(angle - half) * L, sy + Math.sin(angle - half) * L);
-    ctx.lineTo(sx + Math.cos(angle + half) * L, sy + Math.sin(angle + half) * L);
+    const px = -Math.sin(angle) * r0, py = Math.cos(angle) * r0; // across the beam
+    ctx.moveTo(sx - px, sy - py);
+    ctx.lineTo(sx - px + Math.cos(angle - half) * L, sy - py + Math.sin(angle - half) * L);
+    ctx.lineTo(sx + px + Math.cos(angle + half) * L, sy + py + Math.sin(angle + half) * L);
+    ctx.lineTo(sx + px, sy + py);
     ctx.closePath();
     ctx.fill();
   };
@@ -502,34 +586,42 @@ function sun() {
     resize: make,
     draw(dt, b, f) {
       t += dt;
+      const p = path(dt);
+      sx = p.x; sy = p.y; K = p.k * p.up; WARM = p.warm;
+      const backK = p.k; // behind the paper: the hills cover it by themselves
+      turn = Math.atan2(H * 0.55 - sy, W * 0.5 - sx) - FAN_MID;
       // the sky: deep blue at the top-left, lighter toward the sun and the horizon
       const sky = b.createLinearGradient(0, 0, W * 0.4, H);
       sky.addColorStop(0, '#1f5fb8');
       sky.addColorStop(1, '#4f95da');
       b.fillStyle = sky;
       b.fillRect(0, 0, W, H);
-      glow(b, sx, sy, Math.max(W, H) * 0.7, 0.55, '200, 230, 255');
+      glow(b, sx, sy, Math.max(W, H) * 0.7, 0.55 * backK, WARM > 0.5 ? '255, 214, 170' : '200, 230, 255');
+      // the sun itself behind the paper too, so it's seen rising from behind the hills (the light in front comes in as it clears them)
+      glow(b, sx, sy, Math.min(W, H) * 0.12, 0.85 * backK, WARM > 0.5 ? '255, 232, 196' : '255, 252, 240');
 
       // in front (screen blend): fan, starburst, bloom, flare spots, spheres
-      const mid = (FAN[0] + FAN[1]) / 2, half = (FAN[1] - FAN[0]) / 2;
-      wedge(f, mid, half, 1.0, 0.07);
+      const mid = FAN_MID + turn, half = (FAN[1] - FAN[0]) / 2;
+      const unit = Math.min(W, H);
+      wedge(f, mid, half, 1.0, 0.07, undefined, unit * 0.012); // (2026-12-09: wider roots overlapped into a spotlight; kept slim)
       for (const r of rays) {
         const sh = calm() ? 1 : 0.65 + 0.35 * Math.sin(t * r.speed + r.phase);
-        wedge(f, r.angle, r.width, r.length, r.a * sh);
+        wedge(f, r.angle + turn, r.width, r.length, r.a * sh, undefined, unit * (r.width > 0.025 ? 0.01 : 0.004));
       }
-      const unit = Math.min(W, H);
       for (const k of spikes) {
         const sh = calm() ? 1 : 0.8 + 0.2 * Math.sin(t * 0.8 + k.phase);
         wedge(f, k.angle, k.width, k.length * (unit / diag()) * 2, k.a * sh);
       }
       // the sun's centre (2026-12-07, designer: too bright, hurt to look at): bloom 0.9 → 0.6, core 1 → 0.7 and a
       // touch warm, so the middle is no longer a pure white disc
-      glow(f, sx, sy, unit * 0.32, 0.6);
-      glow(f, sx, sy, unit * 0.09, 0.7, '255, 247, 228');
+      // warmer and lower toward dusk (WARM), gone at night (K)
+      const core = WARM > 0.01 ? `255, ${Math.round(247 - 57 * WARM)}, ${Math.round(228 - 98 * WARM)}` : '255, 247, 228';
+      glow(f, sx, sy, unit * 0.32, 0.6 * K, WARM > 0.5 ? '255, 226, 190' : '255, 255, 255');
+      glow(f, sx, sy, unit * 0.09, 0.7 * K, core);
       const cx = W * 0.5, cy = H * 0.55;
       for (const g of ghosts) {
         const gx = sx + (cx - sx) * g.k, gy = sy + (cy - sy) * g.k;
-        glow(f, gx, gy, unit * g.r, g.a, g.rgb);
+        glow(f, gx, gy, unit * g.r, g.a * K, g.rgb);
       }
       for (const o of orbs) {
         o.x += o.vx * dt;
@@ -735,7 +827,54 @@ function paintedCloudSprite(s, dpr, pal = CLOUD_PASTEL) {
 // paper clouds sit behind; big and extra-large paper clouds drift slowly in front of the UI and
 // thin out over the card so the words stay readable. Wider screens get more clouds.
 // Paper works here because the clouds move slowly.
+// A veiled sun (2026-12-09): the same path as Sunny's, soft, drawn on the sky behind the paper (so the hills hide it until it
+// rises) and behind the weather's clouds. Cloudy at full strength; Rainy and Stormy fainter, behind their heavier clouds,
+// so every weather keeps the same sun and the same hours (designer: one standard when the weather changes).
+// Returns a draw(b, dt) that gives back this frame's sun { x, y, k, warm }.
+function veiledSunFor(kind, strength) {
+  const path = sunPath(kind);
+  // Cloudy's sun (2026-12-09): the same path as Sunny's, but soft and veiled: drawn behind the paper and behind the
+  // drifting clouds, so the hills hide it until it rises and the clouds pass over it. A few faint wide beams.
+  return (b, dt) => {
+    const p = path(dt), u = Math.min(W, H), k = p.k * strength;
+    if (k < 0.01) return p;
+    const warm = p.warm > 0.5;
+    const halo = b.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(W, H) * 0.55);
+    halo.addColorStop(0, `rgba(255, ${warm ? 214 : 232}, ${warm ? 160 : 186}, ${0.8 * k})`); // warm against the pale sky
+    halo.addColorStop(0.1, `rgba(255, ${warm ? 206 : 226}, ${warm ? 160 : 190}, ${0.45 * k})`);
+    halo.addColorStop(1, 'rgba(255, 240, 225, 0)');
+    b.fillStyle = halo;
+    b.fillRect(0, 0, W, H);
+    const core = b.createRadialGradient(p.x, p.y, 0, p.x, p.y, u * 0.07);
+    core.addColorStop(0, `rgba(255, 250, 232, ${k})`);
+    core.addColorStop(0.45, `rgba(255, 238, 200, ${0.75 * k})`);
+    core.addColorStop(1, 'rgba(255, 252, 240, 0)');
+    b.fillStyle = core;
+    b.fillRect(p.x - u * 0.07, p.y - u * 0.07, u * 0.14, u * 0.14);
+    // faint beams toward the middle of the screen, wide at the root
+    const base = Math.atan2(H * 0.55 - p.y, W * 0.5 - p.x);
+    for (const [da, half, a] of [[-0.35, 0.05, 0.1], [0, 0.08, 0.13], [0.3, 0.04, 0.09]]) {
+      const ang = base + da, L = Math.hypot(W, H) * 0.9, r0 = u * 0.012;
+      const g = b.createLinearGradient(p.x, p.y, p.x + Math.cos(ang) * L, p.y + Math.sin(ang) * L);
+      g.addColorStop(0, `rgba(255, 250, 238, ${a * k})`);
+      g.addColorStop(1, 'rgba(255, 250, 238, 0)');
+      b.fillStyle = g;
+      const qx = -Math.sin(ang) * r0, qy = Math.cos(ang) * r0;
+      b.beginPath();
+      b.moveTo(p.x - qx, p.y - qy);
+      b.lineTo(p.x - qx + Math.cos(ang - half) * L, p.y - qy + Math.sin(ang - half) * L);
+      b.lineTo(p.x + qx + Math.cos(ang + half) * L, p.y + qy + Math.sin(ang + half) * L);
+      b.lineTo(p.x + qx, p.y + qy);
+      b.closePath();
+      b.fill();
+    }
+    return p;
+  };
+}
+
 function clouds({ cloudStyle = 'painted' } = {}) {
+  const veiledSun = veiledSunFor('cloudy', 1);
+  let sp = null; // this frame's sun
   let far = [], paper = [], shadows = [];
   const SIZES = { small: [80, 130], big: [150, 240], huge: [260, 360] };
   const dpr = () => Math.min(window.devicePixelRatio || 1, isSmall() ? 1.5 : 2);
@@ -820,6 +959,7 @@ function clouds({ cloudStyle = 'painted' } = {}) {
         b.arc(c.x, c.y, c.r, 0, Math.PI * 2);
         b.fill();
       }
+      sp = veiledSun(b, dt); // over the far haze, behind the paper clouds (they drift across it)
       // paper clouds
       for (const c of paper) {
         c.x += c.v * dt;
@@ -828,6 +968,14 @@ function clouds({ cloudStyle = 'painted' } = {}) {
           cloudStyle === 'paper' ? overCard(c.x, c.y, c.s * 0.75, 0.25) : overCard(c.x, c.y, c.s * 1.1, 0.12),
           overSpots(c.x, c.y, c.s * 0.9, 0.1))); // never in front of a hanging cloud
         else drawPaper(b, c, 1);
+      }
+      // the sun glows a little through the paper clouds that drift over it
+      if (sp && sp.k > 0.01) {
+        const u = Math.min(W, H), g = b.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, u * 0.16);
+        g.addColorStop(0, `rgba(255, 246, 222, ${0.45 * sp.k})`);
+        g.addColorStop(1, 'rgba(255, 246, 222, 0)');
+        b.fillStyle = g;
+        b.fillRect(sp.x - u * 0.16, sp.y - u * 0.16, u * 0.32, u * 0.32);
       }
       // cloud shadows sweep slowly across everything, so the light dims and comes back
       for (const sh of shadows) {
@@ -853,6 +1001,7 @@ function clouds({ cloudStyle = 'painted' } = {}) {
 // soft, low-saturation dusk clouds that sit behind the mountains and calm the sky down
 const CLOUD_DUSK = { top: '246, 236, 230', mid: '228, 214, 210', base: '204, 198, 208', wash: '186, 182, 196', alpha: 0.85 };
 function fog() {
+  const fogSun = sunPath('foggy');
   let banks = [], walls = [], ridges = [];
   const ground = groundRain('foggy'); // no rain on Foggy days: only a drop of dew now and then (js/groundrain.js)
   const glow = fireGlow(); // the campfire's warm light (js/fireglow.js)
@@ -956,8 +1105,9 @@ function fog() {
       b.fillStyle = blush;
       b.fillRect(0, 0, W, H);
       // the light behind, kept clear of the card
-      const lx = W * (W > H ? 0.8 : 0.62), ly = H * (W > H ? 0.6 : 0.3); // a low, warm sun near the horizon
-      const breathe = calm() ? 1 : 0.85 + 0.15 * Math.sin(t * 0.35);
+      // a low, warm sun near the horizon; it moves with the hour in the world (2026-12-09, sunPath)
+      const sp = fogSun(dt), lx = sp.x, ly = sp.y;
+      const breathe = (calm() ? 1 : 0.85 + 0.15 * Math.sin(t * 0.35)) * sp.k;
       const halo = b.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.75);
       halo.addColorStop(0, `rgba(255, 232, 190, ${0.75 * breathe})`);
       halo.addColorStop(0.06, `rgba(255, 200, 140, ${0.45 * breathe})`);

@@ -62,7 +62,7 @@ function scatterStars(box) {
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function endDay() {
+export function endDay() { // also called by js/day.js when the day reaches night (2026-12-09)
   if (night) return;
   const gsap = window.gsap;
   const calm = reducedMotion();

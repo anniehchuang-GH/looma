@@ -1,0 +1,41 @@
+/* One day in steps (js/day.js, 2026-12-09). */
+
+/* The light of the hour: a wash over the whole stage (sky and paper), under the words. multiply: only warms or darkens. */
+.daylight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background-color: #fff;
+  opacity: 0;
+}
+
+/* The time tag. PLACEHOLDER until the chapter sign's art (to-do row 56): a small paper card on a string, top right,
+   that comes down at each step of the day and goes again. */
+.time-tag {
+  position: fixed;
+  top: 0;
+  right: max(28px, calc(env(safe-area-inset-right) + 20px));
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  visibility: hidden;
+  transform-origin: 50% 0;
+}
+.time-tag-string { width: 1.5px; height: clamp(40px, 9vh, 90px); background: rgba(240, 232, 218, 0.85); }
+.time-tag-card {
+  padding: 0.55em 1.05em 0.6em;
+  background: #f4ead8;
+  color: #5b4634;
+  font: 500 0.95rem/1.1 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border-radius: 3px;
+  box-shadow: 0 6px 14px rgba(20, 16, 30, 0.25);
+}
+@media (min-width: 900px) {
+  .time-tag { right: 48px; }
+  .time-tag-card { font-size: 1.1rem; }
+}

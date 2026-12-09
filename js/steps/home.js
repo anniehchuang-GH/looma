@@ -32,6 +32,7 @@ import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindo
 import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
+import { advanceDay } from '../day.js';
 import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
 
@@ -251,6 +252,7 @@ function letGo(b) {
   const k = Object.entries(getState().objects).find(([, v]) => v?.promise === b.id)?.[0] ?? `${b.weather}:${b.object}`;
   say(`Let go: ${b.text}.`);
   setState({ letGo: [...(getState().letGo ?? []), b.taskId] });
+  advanceDay('letgo'); // putting something down moves the day on too (2026-12-09)
   react('look');
   const back = () => setTimeout(() => releaseObject(k), SUNNY_WAIT * 1000);
   const gone = letGoAway(b.id, { weather: here, onGone: back });
@@ -290,6 +292,7 @@ function finishPromise(b) {
   const k = Object.entries(getState().objects).find(([, v]) => v?.promise === b.id)?.[0] ?? `${b.weather}:${b.object}`;
   say(`Done: ${b.text}.`);
   setState({ done: [...getState().done, b.taskId] });
+  advanceDay('done');
   const carried = carryAway(b.id, {
     weather: here,
     onGone: () => {
@@ -346,6 +349,7 @@ function rest(obj) {
   react('content'); // resting is as big as finishing: Content, then it curls up (js/creature.js)
   const text = line(obj.restLine); // a list of wordings (2026-12-08); the same one stays while it rests
   setObj(obj.id, { status: 'resting', restText: text });
+  advanceDay('rest'); // resting counts as one (designer, 2026-12-09)
   say(text);
   linger({ text, exit: close() });
 }
@@ -356,6 +360,7 @@ function restingView(obj) {
     choices: [{ id: 'stay', label: 'Keep resting' }, { id: 'up', label: 'Get up' }],
     onChoose: (c) => {
       if (c.id === 'up') setObj(obj.id, null);
+      else advanceDay('rest'); // keeping on resting is a choice too: the day moves on (designer, 2026-12-09)
       closeCard();
     },
     exit: close(),

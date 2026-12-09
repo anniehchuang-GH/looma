@@ -22,6 +22,10 @@ const initial = () => ({
                      //   plain data, so it could be saved as it is later (2026-12-07: memory only for now)
   hinted: false,     // "Tap something that sparkles." shows until the first tap
   lanternHue: 0,     // which color the lantern is on (rotates, never counts up)
+  day: 1,            // which day of the chapter (fast-forward later)
+  time: 0,           // the hour (js/day.js): 0 morning, 1 afternoon, 2 dusk, 3 night; moves on one step per thing done,
+                     //   let go or rested (2026-12-09)
+  steps: [],         // what moved the day on, in order: 'done' | 'letgo' | 'rest' (for the night's line later)
 });
 
 let state = initial();

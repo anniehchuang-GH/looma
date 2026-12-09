@@ -69,10 +69,15 @@ let warmingUntil = 0;     // fire days: warming itself by the fire for a little 
 let lastPointer = null;   // where the last tap was: it startles away from it
 
 // The poses with no spot of their own on layer 4 borrow one; the reactions and the startle stay where it is.
-const SPOT_OF = { idle_tail: 'idle_cup', idle_watch: 'frizzy', sleep_drool: 'idle_flop' };
+const SPOT_OF = { idle_tail: 'idle_cup', idle_watch: 'frizzy', sleep_drool: 'idle_flop',
+  // (2026-12-09) Sunny by the hollow: sitting with a flower, or sprawled in the sun on the rug
+  sunny: 'frizzy', flower: 'idle_cup', sunbathe: 'idle_flop' };
 const spotFor = (pz) => (CREATURE_SPOTS.creature_fire?.[pz] ? pz : SPOT_OF[pz] ?? null);
 
 const papers = () => document.querySelectorAll('#stage .paper[data-creature]');
+// (2026-12-09) The whole day is on layer 4 now, so Sunny no longer walks the meadow's slopes and Cloudy no longer strolls
+// the big tree's lawn or climbs into it: both stay by the hollow like the other days. Kept for Go outside (the meadow).
+const ROAMING = false;
 
 function pose() {
   const { weather: w, objects } = getState();
@@ -80,7 +85,7 @@ function pose() {
   if (reaction) return reaction.pose;
   if (objects[`${w}:pillow`]?.status === 'resting') return 'rest';
   if (drinking === w) return 'cup';
-  if (w === 'sunny') return walk.pose;
+  if (w === 'sunny' && ROAMING) return walk.pose;
   // fire days: it warms itself by the fire for a little while after each twig (or finished task), then goes back
   // to its own things (designer, 2026-12-07: not warming itself forever)
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return 'warm';
@@ -90,7 +95,7 @@ function pose() {
   // its base pose until the first idle: Rainy / Stormy arrive frizzy (damp, windblown); Foggy rests; Cloudy
   // (2026-12-08, designer: it was always asleep when you arrived) stands and looks about, and soon gets going
   if (w === 'rainy' || w === 'stormy') return warmed.has(w) ? 'warm' : 'frizzy';
-  return w === 'cloudy' ? 'idle_watch' : 'rest';
+  return w === 'cloudy' ? 'idle_watch' : w === 'sunny' ? 'sunbathe' : 'rest';
 }
 
 // Layer 4: each pose has its own spot (config/scenes.js SPOTS4: on the rug, on the stump…). Moving a cutout
@@ -246,14 +251,14 @@ function mullThen(act, propX = null) {
   restartIdle();
   if (propX != null) doReact('look', propX, LOOK_PROP_SECS + 0.3); // held a touch longer: no flicker between steps
   later(propX != null ? LOOK_PROP_SECS : 0, () => {
-    const cp = w === 'cloudy' && !reducedMotion() && [...papers()].find((p) => CREATURE_ROAM[p.dataset.id]);
+    const cp = ROAMING && w === 'cloudy' && !reducedMotion() && [...papers()].find((p) => CREATURE_ROAM[p.dataset.id]);
     if (cp) {
       clearReaction();
       idleOf.cloudy = 'walk';
       startCloudyWalk(cp);
       apply();
       later(STROLL_SECS, () => { stopCloudyWalk(); act(); });
-    } else if (w === 'sunny') {
+    } else if (w === 'sunny' && ROAMING) {
       clearReaction(); // walks on
       later(STROLL_SECS, act);
     } else {
@@ -279,7 +284,7 @@ export function react(kind, objectId, secs) { seq++; return doReact(kind, object
 // objectId: a tapped object's id, or for a look a screen x (the prop hanging above). secs null: held until lookDone.
 function doReact(kind, objectId, secs = REACT_SECS[kind]) {
   const w = getState().weather;
-  if (w === 'sunny' && (!walk.on || walk.offAt)) return false; // off the screen: no one to see it
+  if (ROAMING && w === 'sunny' && (!walk.on || walk.offAt)) return false; // off the screen: no one to see it
   let [pz, flip] = TALK_POSES[kind] ? talkPose(kind, w) : [kind, 1];
   if (kind === 'look') {
     const me = [...papers()].find((p) => p.offsetParent && getComputedStyle(p).display !== 'none');
@@ -347,6 +352,12 @@ const IDLE_SETS = {
   // the other days flop by the hollow
   cloudy: ['walk', 'walk', 'tree', 'tree', 'tree', 'idle_cup', 'idle_tail', 'idle_watch'],
 };
+// (2026-12-09) by the hollow all day: Cloudy looks about and potters with its cup (no flopping: it gets on with things);
+// Sunny sprawls in the sun, sits with a flower, stands and looks out
+if (!ROAMING) Object.assign(IDLE_SETS, {
+  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'idle_watch'],
+  sunny: ['sunbathe', 'flower', 'idle_watch', 'flower', 'idle_cup'],
+});
 const pickIdle = (w) => {
   const set = IDLE_SETS[w] ?? [];
   const c = set.filter((x) => x !== idleOf[w]);
@@ -361,7 +372,7 @@ function restartIdle(secs) {
   const w = getState().weather;
   if (secs) { idleTimer = setTimeout(idleStep, (secs[0] + Math.random() * (secs[1] - secs[0])) * 1000); return; }
   // Cloudy's first thing comes soon after it arrives (CLOUDY_FIRST_SECS), then the usual wait
-  const [a, b] = w === 'stormy' ? STORMY_IDLE_SECS : w === 'cloudy' && idleOf.cloudy === undefined ? CLOUDY_FIRST_SECS : [15, 30];
+  const [a, b] = w === 'stormy' ? STORMY_IDLE_SECS : ROAMING && w === 'cloudy' && idleOf.cloudy === undefined ? CLOUDY_FIRST_SECS : [15, 30];
   idleTimer = setTimeout(idleStep, (a + Math.random() * (b - a)) * 1000);
 }
 
@@ -404,10 +415,10 @@ function idleStep() {
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return; // still by the fire
   if (w === 'cloudy' && cw.on) return; // still strolling: the next thing waits until it gets there
   // Cloudy's first thing after arriving is always a stroll (designer, 2026-12-08: it should look up and about)
-  idleOf[w] = w === 'cloudy' && idleOf[w] === undefined ? 'walk' : pickIdle(w);
+  idleOf[w] = ROAMING && w === 'cloudy' && idleOf[w] === undefined ? 'walk' : pickIdle(w);
   lastSwitch = performance.now();
   if (idleOf[w] === 'scan') { scanPose = Math.random() < 0.5 ? 'look_left' : 'look_right'; scanTick(); }
-  const cp = w === 'cloudy' && [...papers()].find((p) => CREATURE_ROAM[p.dataset.id]);
+  const cp = ROAMING && w === 'cloudy' && [...papers()].find((p) => CREATURE_ROAM[p.dataset.id]);
   if (cp && idleOf[w] === 'tree') idleOf[w] = toTree(cp);
   else if (cp && idleOf[w] === 'walk') startCloudyWalk(cp);
   else roam();
@@ -694,7 +705,7 @@ window.addEventListener('looma:react', (e) => {
   const pz = d?.pose;
   if (!pz) return;
   const w = getState().weather;
-  const offScreen = w === 'sunny' && (!walk.on || walk.offAt);
+  const offScreen = ROAMING && w === 'sunny' && (!walk.on || walk.offAt);
   if (d.probe) {
     if (pz === 'stay' || pz === 'warm') d.shown = true;
     else if (pz === 'drink' || TALK_POSES[pz]) d.shown = !offScreen;
@@ -726,7 +737,7 @@ subscribe((s, prev) => {
   // arriving in a scene (or changing weather there): the idle countdown starts
   if (s.step !== prev.step || s.weather !== prev.weather) restartIdle();
   if (!(s.step === 'home' && s.weather === 'cloudy')) stopCloudyWalk();
-  const sunnyHome = s.step === 'home' && s.weather === 'sunny';
+  const sunnyHome = ROAMING && s.step === 'home' && s.weather === 'sunny';
   const wasSunnyHome = prev.step === 'home' && prev.weather === 'sunny';
   if (!sunnyHome && wasSunnyHome) stopWalking();
   if (sunnyHome && !wasSunnyHome) {

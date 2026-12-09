@@ -38,7 +38,7 @@ export const weathers = [
     label: 'Sunny',
     line: 'ready to move',
     ready: true,
-    scene: 'meadow',      // layer 2
+    scene: 'outside',     // layer 4 (2026-12-09: every weather spends the day outside the hollow; was the meadow)
     sky: '#3a7fcf',
     effect: 'sun',
     blend: 'screen',
@@ -51,7 +51,7 @@ export const weathers = [
     label: 'Cloudy',
     line: 'calm, a little tired',
     ready: true, // opened 2026-12-07 (objects in config/objects.js)
-    scene: 'tree',        // layer 3
+    scene: 'outside',     // layer 4 (2026-12-09; was the big tree)
     sky: '#b4d3ee',
     effect: 'clouds',
     cloudStyle: 'painted',
@@ -67,7 +67,7 @@ export const weathers = [
     scene: 'outside',     // layer 4
     sky: '#4a5b6b',
     effect: 'rain',
-    dim: 0.13,
+    dim: 0.09, // (2026-12-09, designer: too grey-black) was 0.13; still darker than Cloudy, lighter than Stormy
     ground: 'wet',
     wind: { amp: 0.9, period: 5.2, lean: -0.6 }, // slower, a little weighed down
     gust: { every: [10, 20], strength: 0.25, grass: 0.5, leaves: [0, 1], dur: [6, 8], drop: [0.22, 0.32], spin: 120 },

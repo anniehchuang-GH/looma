@@ -484,6 +484,9 @@ function makePaper(l, opts) {
     cv.className = 'paper-img';
     if (l.alpha != null) cv.style.opacity = l.alpha; // on the canvas, so the entrance fade (on the cutout) still works
     p.appendChild(cv);
+    // thick over the hills at the sides, thin in the gap between them (layer 4's rain and storm banks, 2026-12-09): on the
+    // cutout, so the clouds drift under it while the gap stays put
+    if (l.mask) { p.style.webkitMaskImage = l.mask; p.style.maskImage = l.mask; }
     if (l.drift && !reducedMotion()) {
       window.gsap.to(cv, { x: l.drift, duration: 40, ease: 'sine.inOut', yoyo: true, repeat: -1 });
     }
@@ -685,7 +688,7 @@ export function retapFlower(tapId) {
   const carrierId = [...carriedBy].find(([, t]) => t === tapId)?.[0] ?? tapId;
   let spare = null;
   for (const sc of Object.values(scenes)) {
-    const layers = sc.layers ?? [];
+    const layers = [...(sc.layers ?? []), ...(sc.extra ?? [])]; // (2026-12-09) Sunny's flowers are layer 4's own now
     const carrier = layers.find((l) => l.id === carrierId);
     if (!carrier) continue;
     // its cluster: the spare flowers are `<bush id>_f<n>`; the first tappable flowers carry their own ids, so the
@@ -1846,11 +1849,25 @@ export function onSceneChange(fn) {
 
 // Not visible yet: fade in at the first layer (the planet), pause a moment, then step in to `id`.
 // Already visible: just move there.
-export async function showScene(id) {
+// `direct` (2026-12-09, one push a day): the camera pushes in from the planet only at dawn; coming back from the
+// weather question later in the day, the world is simply there again: built at `id` and faded in, no journey.
+export async function showScene(id, { direct = false } = {}) {
   if (visible) return goTo(id);
   visible = true;
   wanted = null;
   stopJourney();
+  if (direct) {
+    build(id);
+    startCamera();
+    Object.assign(cam, { x: 0, z: 0 });
+    render();
+    window.gsap.killTweensOf(sceneEl);
+    await window.gsap.to(sceneEl, { autoAlpha: 1, duration: reducedMotion() ? 0.3 : 0.9, ease: 'sine.out' });
+    if (!visible) return false;
+    hideCovered(id);
+    setGlass(false);
+    return true;
+  }
   const start = order.includes(id) ? order[0] : id;
   build(start);
   startCamera();

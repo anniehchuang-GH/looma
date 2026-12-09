@@ -88,15 +88,16 @@ const SAG = 0.045;
 const ARC = {
   2: { x0: 0.19, x1: 0.98, top: -10 },
   3: { x0: 0.19, x1: 0.98, top: -10 },
-  4: { x0: 0.24, x1: 0.985, top: -10 },
+  // (2026-12-09, world-guide §4) shifted left so the props clear the windows on the right of the trunk (was 0.24–0.985)
+  4: { x0: 0.08, x1: 0.80, top: -10 },
 };
 // Landscape, layers 2 and 3: the tree is small and far away there, so measuring from the hollow hung the line low across
 // the trunk; it hangs high in the sky instead, at a fixed share of the height (designer's sketch, 2026-12-08).
 const WIDE_FIXED = { 2: 0.20, 3: 0.20 };
-const LAYER = { sunny: 2, cloudy: 3 }; // every other weather is on layer 4
+const LAYER = {}; // (2026-12-09) every weather is on layer 4 now (Sunny was 2, Cloudy 3); kept for Go outside later
 const arc = () => ARC[LAYER[getState().weather] ?? 4];
 // Three fixed spots along the line (never re-spaced when one comes or goes), as a share of its span across.
-const SLOT_T = [0.28, 0.5, 0.72];
+const SLOT_T = [0.15, 0.35, 0.55]; // (2026-12-09) shifted left: the right one hung over the window on the trunk (was 0.28, 0.5, 0.72)
 const SLOT_T_WIDE = [0.25, 0.5, 0.75];
 // Pull down to read: the finger must move this far down (px) to open it; the prop and the rope give way at most
 // TUG_MAX px (phone px, grown with the props), with more resistance the further it goes; the dip spreads TUG_SPREAD of
