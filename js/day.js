@@ -27,7 +27,10 @@ const LIGHT = [
   { color: '#f2a07a', a: 0.42 }, // dusk: peach going rose, a little darker
   { color: '#2f3a78', a: 0.7 }, // night: deep blue
 ];
-const STEP_AFTER = 2.2;  // s: the day moves on once the reaction to what you did has played (the bird, the curl-up)
+// s: the day moves on right as you mark something done, let it go or rest, so the change reads as caused by that
+// (designer, 2026-12-09: at 2.2 s it often landed while the next question was already open, and looked as if choosing
+// a task had moved the day on). The last step of the day keeps its longer wait (LAST_AFTER).
+const STEP_AFTER = 0.8;
 // The last thing of the day (designer, 2026-12-09: the ending cut in too soon): the bird flies off and the creature
 // finishes its reaction first, then night falls in the world (the light, the tag), stays a while, and the world fades
 // out slowly before the night sky of the ending comes in.
@@ -132,6 +135,9 @@ export function advanceDay(why) {
 function schedule(why) {
   const last = (getState().time ?? 0) + 1 >= TIMES.length - 1;
   if (last) ending = true; // nothing else moves the day on meanwhile
+  // the third thing is done: from now on nothing can be tapped (js/steps/home.js), while its reaction plays and night
+  // falls (designer, 2026-12-09)
+  if (last) window.dispatchEvent(new CustomEvent('looma:day-done'));
   stepTimer = setTimeout(() => {
     stepTimer = 0;
     wanted = Math.max(0, wanted - 1);

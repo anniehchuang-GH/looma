@@ -529,6 +529,20 @@ function nightfall() {
   showing = false;
   document.body.classList.add('day-over'); // css/promises.css: the props on the line stop taking taps
 }
+// The third thing of the day is done (designer, 2026-12-09): the day is complete, so from that moment nothing can be
+// tapped any more: the sparkles go out and objects, props and spots stop answering, as at night. The words that are
+// showing (the rest line, the reply) stay until they fade; the creature's reaction and the bird play on. Night then
+// falls (nightfall above).
+function dayDone() {
+  if (!home) return;
+  closeTalk();
+  hideHint();
+  focusSparkle(null);
+  hideHotspots();
+  showing = false;
+  document.body.classList.add('day-over');
+}
+window.addEventListener('looma:day-done', dayDone);
 
 // Twigs come back every visit (designer, 2026-12-06: tossing them is too soothing to run out of).
 // The first visit to a weather with twigs gives all three; every visit after that, 1–2 of them (which
