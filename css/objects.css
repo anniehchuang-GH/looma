@@ -35,6 +35,12 @@
   border-radius: 999px; background: var(--scrim); box-shadow: 0 0 16px 10px var(--scrim);
 }
 .notyet-line::before { border-radius: 24px; }   /* two lines on a phone */
+/* The how-to line under an open story ("Tap or swipe up to choose"): quieter (designer, 2026-12-08: its dark shade
+   stood out more than the task above it). The scene is already dimmed while words are open, so a light shade is
+   enough; the text steps back too. */
+.home-how { opacity: 0.72; }
+.home-how::before { --scrim: rgba(22, 18, 16, 0.22); box-shadow: 0 0 12px 6px var(--scrim); }
+@media (prefers-reduced-transparency: reduce) { .home-how { opacity: 0.9; } .home-how::before { --scrim: rgba(22, 18, 16, 0.5); } }
 .home-toast {
   min-height: 1.4em;
   margin: 0 auto 8px;   /* auto: keep it centered (the shared rule above; 2026-12-07 phone test: the twig line sat left) */

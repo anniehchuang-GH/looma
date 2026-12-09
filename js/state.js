@@ -12,6 +12,7 @@ const initial = () => ({
   intent: null,      // task type that answer points to: 'farewell' | 'errand'
   taskId: null,      // (old placeholder steps) id from config/tasks.js
   done: [],          // task ids finished this session (so they aren't offered again)
+  letGo: [],         // task ids let go this session: not offered again that day either (you said no; 2026-12-08)
   objects: {},       // tappable objects, keyed 'weather:id' → { status, answer, taskId, smaller, promise, picked }
                      //   status: 'promised' (its prop hangs from the top of the screen: no sparkle, can't be tapped) | 'done' |
                      //           'resting' (pillow: other sparkles fade); absent = can be tapped

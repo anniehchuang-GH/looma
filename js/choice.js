@@ -14,7 +14,10 @@
 //     onChoose – (choice) => …   called after the send animation
 //     exit     – { label, onExit }: the way out: an ✕ in the top-left corner (where "Return" sits, hidden
 //                meanwhile), a tap anywhere outside the words, or Escape (2026-12-06; was a link at the bottom)
-//     actions  – [{ label, onClick }]: quiet extras at the bottom (Make it smaller)
+//     feature  – { label, onClick }: Make it smaller, under everything else with clear space above it (it's its own
+//                thing, not part of the sentence), upright and underlined, larger than the closing line. No frame, no
+//                mark (designer, 2026-12-08: in the bottom line it was too small and felt unimportant)      optional
+//     actions  – [{ label, onClick }]: quiet extras at the bottom
 //   lingerStory(opts) a story with nothing to choose that fades by itself (2026-12-06 evening: after an
 //                    answer the screen used to just sit there). Tap anywhere to let it go sooner; it waits
 //                    while the pointer rests on it or keyboard focus is in it (WCAG 2.2.1).
@@ -141,12 +144,14 @@ export function openStory(o) {
       </div>
       ${many ? `<div class="story-dots" aria-hidden="true">${o.choices.map(() => '<i></i>').join('')}</div>` : ''}
       <p class="story-how sr-only" id="story-how"></p>` : ''}
-    ${o.line ? `<p class="story-line">${o.line}</p>` : ''}`;
+    ${o.line ? `<p class="story-line">${o.line}</p>` : ''}
+    ${o.feature ? `<button type="button" class="story-feature">${o.feature.label}</button>` : ''}`;
   if (!o.text) layer.querySelector('.story-text').classList.add('is-empty');
   layer.classList.toggle('is-row', !!layer.querySelector('.story-row'));
   layer.classList.toggle('is-fresh', isRow()); // nothing looked at yet: all answers even, until the pointer or keys arrive
   if (layer.classList.contains('is-row')) wireRow();
   else wire();
+  layer.querySelector('.story-feature')?.addEventListener('click', () => { if (!sending) o.feature.onClick(); });
   show(0);
   bottom?.setActions(o.actions ?? []);
   setClose(o.exit);
@@ -208,7 +213,7 @@ function setClose(exit) {
 function onDocDown(e) {
   if (!layer || sending) return;
   const t = e.target;
-  if (t.closest?.('.corner-close, .home-temp button')) return;
+  if (t.closest?.('.corner-close, .home-temp button, .story-feature')) return;
   if (!linger) {
     const r = layer.getBoundingClientRect();
     const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
@@ -245,7 +250,7 @@ function flyAway(old, fly) {
   const dur = 1.0; // about when the prop coming down has reached its spot (js/promises.js drop: 1.1 s, eased)
   const tl = gsap.timeline();
   tl.to(old.querySelector('.story-glow'), { opacity: 0, duration: 0.4 }, 0);
-  old.querySelectorAll('.story-care').forEach((el) => tl.to(el, { opacity: 0, duration: 0.3 }, 0));
+  old.querySelectorAll('.story-care, .story-feature').forEach((el) => tl.to(el, { opacity: 0, duration: 0.3 }, 0));
   words.forEach((el, i) => {
     const r = el.getBoundingClientRect();
     const dx = tx - (r.left + r.width / 2), dy = ty - (r.top + r.height / 2);
@@ -384,7 +389,7 @@ function send() {
   // send it up: the answer rises and fades, the rest steps back
   const tl = window.gsap.timeline({ onComplete: after });
   pick.classList.add('sending'); // the answer rises over the question
-  const others = [...layer.querySelectorAll('.story-step, .story-dots, .story-text, .story-kicker, .story-care, .story-line, .story-opt')].filter((el) => el !== btn);
+  const others = [...layer.querySelectorAll('.story-step, .story-dots, .story-text, .story-kicker, .story-care, .story-line, .story-opt, .story-feature')].filter((el) => el !== btn);
   tl.to(others, { opacity: 0, duration: 0.3, ease: 'power1.out' }, 0)
     .to(label, { y: -90, opacity: 0, scale: 1.12, duration: 0.6, ease: 'power2.in' }, 0)
     .to(btn.querySelector('.story-fill'), { opacity: 0, duration: 0.2 }, 0);

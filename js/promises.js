@@ -31,6 +31,8 @@
 //   carryAway(id, { weather, onGone }) a paper bird plucks it off the line and flies off with it; then it leaves the
 //                       list (its spot is free). onGone() once the bird is out of sight (where the light comes in).
 //                       Returns false if it isn't on the line.
+//   letGoAway(id, { weather, onGone }) Let it go: the clothespin springs open and the wind takes the prop off sideways
+//                       (no bird, no light); then it leaves the list. Returns false if it isn't on the line.
 //   promises()          the list
 //
 // Pictures: assets/objects/task_props/pinned/ (the strung pictures with the string taken off, tools/prop_pins.py;
@@ -353,7 +355,7 @@ function drawTug() {
     tugFrame = 0;
     if (line?.up) drawLine();
     for (const h of live.values()) {
-      if (h.el.dataset.leaving || waiting.has(h.rec.id) || window.gsap.isTweening(h.drop)) continue;
+      if ((h.el.dataset.leaving && !h.shaking) || waiting.has(h.rec.id) || window.gsap.isTweening(h.drop)) continue;
       window.gsap.set(h.drop, { y: tug.d ? dipAt(slotX(h.rec.slot)).y : 0 });
     }
   });
@@ -726,6 +728,88 @@ export function carryAway(id, { weather, onGone } = {}) {
     .to(pos, { x: out.x, duration: 1.9, ease: 'power1.in' }, 1.5)
     .to(pos, { y: out.y, duration: 1.9, ease: 'power1.out' }, 1.5)
     .to(pos, { s: 0.7, r: 0, duration: 1.9, ease: 'power1.in' }, 1.5);
+  return true;
+}
+
+// ─── let go: the wind takes it (props-guide §2; designer, 2026-12-08) ─────────────
+// The clothespin springs open (a quick jolt of the empty pin, which stays on the line like a done one's) and the prop
+// drifts off sideways, turning over as it goes, sinking a little and lifting on the gusts. No bird, no light: quiet,
+// not a punishment, not a celebration. How it goes follows the weather's wind:
+//   side  – which way: 'near' = out the nearest side; -1 = left (the weathers whose grass leans left, config/weathers.js)
+//   dur   – s to leave the screen · fall – share of the height it sinks overall · bob – px it lifts and dips on the gusts
+//   spin  – degrees it turns over on the way · far – share of the width it travels (Foggy: it fades into the fog first)
+const DRIFT = {
+  sunny: { side: 'near', dur: 2.6, fall: 0.08, bob: 18, spin: 70, far: 1 },
+  cloudy: { side: -1, dur: 2.9, fall: 0.1, bob: 14, spin: 60, far: 1 },
+  rainy: { side: -1, dur: 3.2, fall: 0.18, bob: 10, spin: 45, far: 1 },
+  stormy: { side: -1, dur: 1.5, fall: 0.06, bob: 26, spin: 160, far: 1 },
+  foggy: { side: 'near', dur: 4.2, fall: 0.1, bob: 8, spin: 30, far: 0.45, fade: true },
+};
+export function letGoAway(id, { weather, onGone } = {}) {
+  const h = live.get(id);
+  if (!h || h.plucked) return false;
+  h.plucked = true; // like a done one: its clothespin stays on the line (sync → leaveEmpty)
+  h.el.dataset.leaving = '';
+  h.btn.disabled = true;
+  const gsap = window.gsap;
+  const done = () => {
+    setState({ promises: promises().filter((p) => p.id !== id) }); // its spot on the line is free now
+    onGone?.();
+  };
+  if (reducedMotion() || layer.hidden) {
+    gsap.to([h.img, h.glow, ...h.motes], { opacity: 0, duration: layer.hidden ? 0 : 0.6, onComplete: done });
+    return true;
+  }
+  const d = DRIFT[weather] ?? DRIFT.sunny;
+  const W = innerWidth, H = innerHeight;
+  // the prop leaves as a copy at the same size, gripped at the same point (as the bird's catch does)
+  const carried = document.createElement('div');
+  carried.className = 'promise-carry';
+  const pic = h.img.cloneNode();
+  const rot = h.tilt + (h.wob?.r ?? 0);
+  const iw = h.img.offsetWidth, ih = h.img.offsetHeight;
+  const gx = -parseFloat(h.img.style.left), gy = -parseFloat(h.img.style.top) + ((ROPE / 2 + GAP) * grow());
+  Object.assign(pic.style, { left: `${(-gx).toFixed(1)}px`, top: `${(-gy).toFixed(1)}px`, width: `${iw}px`, height: `${ih}px`, opacity: 1, visibility: '' });
+  carried.appendChild(pic);
+  const at = h.el.getBoundingClientRect();
+  const px = at.left, py = at.top + (ROPE / 2 + GAP) * grow();
+  const dir = d.side === 'near' ? (px < W / 2 ? -1 : 1) : d.side;
+  const reach = d.fade ? W * d.far : (dir < 0 ? px + iw + 60 : W - px + iw + 60); // all the way out (Foggy: part way)
+  const pop = { y: 0 }; // the prop hops up off the clothespin as it springs open
+  const draw = (p) => {
+    const x = px + dir * reach * p;
+    const y = py + pop.y + H * d.fall * p * p - Math.sin(p * Math.PI * 2.5) * d.bob * (0.4 + p);
+    const r = rot + dir * d.spin * p + Math.sin(p * Math.PI * 3) * 8;
+    carried.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg)`;
+    if (d.fade) carried.style.opacity = String(Math.max(0, 1 - p * 1.15).toFixed(3));
+  };
+  draw(0);
+  layer.appendChild(carried);
+  h.img.style.visibility = 'hidden';
+  gsap.to([h.glow, ...h.motes], { opacity: 0, duration: 0.3 });
+  // the clothespin springs open (designer, 2026-12-08: the first version was too subtle): the pin snaps open and
+  // flicks, the prop hops up off it, and the rope, suddenly lighter there, jumps up and shakes itself still,
+  // carrying the other props along
+  const g = grow();
+  gsap.timeline()
+    .to(h.pin, { scaleY: 1.4, scaleX: 1.12, rotation: dir * -12, duration: 0.09, ease: 'power2.out' })
+    .to(h.pin, { scaleY: 1, scaleX: 1, rotation: 0, duration: 0.9, ease: 'elastic.out(1.1, 0.3)' });
+  gsap.timeline().to(h.wob, { r: dir * 7, duration: 0.12 }).to(h.wob, { r: 0, duration: 1.1, ease: 'elastic.out(1, 0.3)' });
+  gsap.timeline().to(pop, { y: -16 * g, duration: 0.16, ease: 'power2.out' }).to(pop, { y: 0, duration: 0.5, ease: 'sine.inOut' });
+  if (!pull) { // a finger isn't tugging the line right now
+    gsap.killTweensOf(tug);
+    tug.x = slotX(h.rec.slot);
+    h.shaking = true;
+    gsap.timeline({ onUpdate: drawTug, onComplete: () => { h.shaking = false; tug.d = 0; drawTug(); } })
+      .to(tug, { d: -12 * g, duration: 0.1, ease: 'power2.out' })
+      .to(tug, { d: 0, duration: 1.4, ease: 'elastic.out(1.2, 0.25)' });
+  }
+  const t = { p: 0 };
+  gsap.to(t, {
+    p: 1, duration: d.dur, ease: 'sine.in', delay: 0.12,
+    onUpdate: () => draw(t.p),
+    onComplete: () => { carried.remove(); done(); },
+  });
   return true;
 }
 

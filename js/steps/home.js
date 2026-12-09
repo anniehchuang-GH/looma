@@ -32,7 +32,7 @@ import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindo
 import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
-import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway } from '../promises.js';
+import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react } from '../creature.js';
 
 const FIRST_DELAY = 1.4; // s: objects that match "What's on your mind?" sparkle first, the rest this much later
@@ -66,7 +66,7 @@ const isResting = () => objState('pillow').status === 'resting';
 // another object here (so two flowers don't offer the same visit).
 function takenTasks(exceptId) {
   const w = getState().weather;
-  const taken = new Set(getState().done);
+  const taken = new Set([...getState().done, ...(getState().letGo ?? [])]); // let go counts too: you said no today
   for (const b of promises()) taken.add(b.taskId);
   for (const [k, v] of Object.entries(getState().objects)) {
     if (k.startsWith(`${w}:`) && k !== `${w}:${exceptId}` && v.taskId) taken.add(v.taskId);
@@ -90,7 +90,7 @@ const say = (text) => {
 // 2026-12-06 evening: no more card. The question sits on the scene like a line in a storybook and the
 // answers come one at a time, sent up with a swipe (or hold, or tap twice). The task step sends the task
 // itself up. Closing is the ✕ in the top-left corner, a tap outside the words, or Escape (no "Not now"
-// button: if you don't want it, just close it; 2026-12-07). "Make it smaller" sits in the bottom line.
+// button: if you don't want it, just close it; 2026-12-07). "Make it smaller" sits under the words, set apart (2026-12-08).
 let openerId = null; // object to return focus to (the row redraws, so find it again by id)
 
 function closeCard({ refocus = true } = {}) {
@@ -176,13 +176,11 @@ function offerView(obj, answer, taskId, smaller = false) {
   }
   const ready = line(READY_LINES);
   say(`For today: ${title}. ${ready}`);
-  const actions = [];
-  if (t.smaller && !smaller) actions.push({ label: 'Make it smaller', onClick: () => offerView(obj, answer, taskId, true) });
+  // No Make it smaller here (designer, 2026-12-08): it's offered when you open the prop, next to Done and Let it go.
   linger({
     kicker: 'For today',
     text: title,
     line: ready,
-    actions,
     exit: close(),
     seconds: 2,
     flyTo: () => promiseRect(promiseId),
@@ -198,8 +196,10 @@ function plenty() {
   linger({ text, exit: close() });
 }
 
-// 3. Tapping a pinned prop: what you promised, the same frameless words, and one answer: "Done", sent up (swipe up,
-//    hold, or tap; like every decision). Close it (✕, a tap outside, Esc) to leave it on the line.
+// 3. Tapping a pinned prop: what you promised, the same frameless words, and two answers, sent up like every decision
+//    (swipe up, hold, or tap): "Done" first, then "Let it go" (2026-12-08: both end the thing, so they sit together;
+//    Let it go is there from the start, not from the next day: it's how you put down one you don't want). Under them,
+//    set apart: Make it smaller. Close it (✕, a tap outside, Esc) to leave it on the line.
 function openPromise(id) {
   if (storyOpen()) return;
   const b = promises().find((x) => x.id === id);
@@ -207,25 +207,58 @@ function openPromise(id) {
   openerId = null;
   react('look');
   const t = tasks[b.taskId];
-  const actions = [];
-  if (t?.smaller && !b.smaller) {
-    actions.push({ label: 'Make it smaller', onClick: () => {
-      updatePromise(id, { smaller: true, text: t.smaller });
-      for (const [k, v] of Object.entries(getState().objects)) if (v?.promise === id) setState({ objects: { ...getState().objects, [k]: { ...v, smaller: true } } });
-      closeStory().then(() => { afterClose(false); openPromise(id); });
-    } });
-  }
+  // Make it smaller here too, the same look (under Done, set apart)
+  const feature = t?.smaller && !b.smaller ? { label: 'Make it smaller', onClick: () => {
+    updatePromise(id, { smaller: true, text: t.smaller });
+    for (const [k, v] of Object.entries(getState().objects)) if (v?.promise === id) setState({ objects: { ...getState().objects, [k]: { ...v, smaller: true } } });
+    closeStory().then(() => { afterClose(false); openPromise(id); });
+  } } : null;
   document.body.classList.add('obj-open');
   focusSparkle(null);
   story({
     kicker: 'For today',
     text: b.text,
-    choices: [{ id: 'done', label: 'Done' }],
-    verb: 'done',
-    onChoose: () => { closeStory().then(() => afterClose(false)); finishPromise(b); },
-    actions,
+    choices: [{ id: 'done', label: 'Done' }, { id: 'letgo', label: 'Let it go' }],
+    onChoose: (c) => { closeStory().then(() => afterClose(false)); if (c.id === 'letgo') letGo(b); else finishPromise(b); },
+    feature,
     exit: { label: 'Close', onExit: () => { closeStory().then(() => afterClose(false)); } },
   });
+}
+
+// 3b. Let it go (props-guide §2; designer, 2026-12-08): the clothespin springs open and the wind takes the prop off
+//    sideways (js/promises.js letGoAway). No bird, no light, no line of words (only the screen reader hears it). The
+//    creature only watches it go (a look, not Content: that's for done and rest). Its spot frees up and the object
+//    lights up again quietly, as after done; the task isn't offered again today. A flower already in the basket stays:
+//    you did decide, once; letting go doesn't erase that.
+function letGo(b) {
+  const here = getState().weather;
+  const k = Object.entries(getState().objects).find(([, v]) => v?.promise === b.id)?.[0] ?? `${b.weather}:${b.object}`;
+  say(`Let go: ${b.text}.`);
+  setState({ letGo: [...(getState().letGo ?? []), b.taskId] });
+  react('look');
+  const back = () => setTimeout(() => releaseObject(k), SUNNY_WAIT * 1000);
+  const gone = letGoAway(b.id, { weather: here, onGone: back });
+  if (!gone) { // not on the line (shouldn't happen): let it go all the same
+    setState({ promises: promises().filter((p) => p.id !== b.id) });
+    releaseObject(k);
+  }
+}
+
+// The object after a let go: as after done (relight), except a window: nothing was repaired, so the hole is back as
+// it was, sparkling again (done would have opened it).
+function releaseObject(k) {
+  const v = getState().objects[k];
+  if (!v) return;
+  const [w, id] = k.split(':');
+  const obj = objectsFor(w).find((o) => o.id === id);
+  if (obj?.open) {
+    const objects = { ...getState().objects };
+    delete objects[k];
+    setState({ objects });
+    return;
+  }
+  setState({ objects: { ...getState().objects, [k]: { ...v, status: 'done' } } });
+  relight(k);
 }
 
 // 4. Done. The bird comes for the prop; once it's out of sight the light falls where the creature is (Sunny: no light,

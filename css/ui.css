@@ -301,6 +301,19 @@ body.browsing .ui {
 .story-dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.35; transition: opacity 0.4s, transform 0.4s; }
 .story-dots i.on { opacity: 1; transform: scale(1.2); }
 
+/* "Make it smaller" (js/choice.js `feature`, designer 2026-12-08): under the words, with clear space above (its own
+   thing, not part of the sentence). Upright and underlined so it doesn't read as another line of the story (the
+   closing line is italic); larger than the closing line; no frame, no mark. */
+.story-feature {
+  appearance: none; border: 0; background: none; color: inherit; cursor: pointer;
+  display: block; margin: 32px auto 0; padding: 10px 16px; min-height: 48px;
+  font-family: var(--story-font); font-size: 20px; line-height: 1.4; letter-spacing: 0.015em;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px;
+  text-shadow: inherit; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+}
+.story-feature:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 10px; }
+@media (hover: hover) and (pointer: fine) and (min-width: 720px) { .story-feature { font-size: 22px; margin-top: 40px; } }
+
 /* Cards that wait while the camera travels: not drawn at all (visibility, not just opacity), so they
    don't take a layer on the graphics card during the push */
 .card.is-waiting { visibility: hidden !important; pointer-events: none; }
