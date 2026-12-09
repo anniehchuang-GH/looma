@@ -8,13 +8,14 @@
 //
 // Which pose (the first that applies):
 //   startled – tapped: it jumps up, puffed out a little bigger, with a small blue-violet burst; then back (designer,
-//              2026-12-06). Woken from a sunbath, it walks on.
+//              2026-12-06). Woken from a sunbath, it walks on. Smaller on the low-energy days (STARTLE_LEVELS).
 //   rest     – resting on the pillow; Cloudy and Foggy rest by default (2026-12-07)
 //   cup      – answered "Tea" / "Coffee" at the campfire (pose 'drink'): holds it until the next object is tapped
 //   warm     – Rainy / Stormy / Foggy, once a twig has landed in the fire, 'Just the fire' at the campfire, or
 //              anything is finished; for the day
 //   frizzy   – Rainy and Stormy, arriving: the damp (the wind) makes its fur stick out, the cup knocked askew
 //   Sunny    – it roams (see SUNNY below): sunny while walking, flower / sunbathe when it stops
+//   Cloudy   – strolls slowly across the lawn, or is up in the tree, among its idles (see CLOUDY below)
 //
 // The tail's glow (decision log, "尾巴的光"): in the rest pose, on dim days (not Sunny; Stormy only when choosing
 // to stop, which doesn't exist yet). A slow breath, never brighter over time; still in reduced motion (css/stage.css).
@@ -28,18 +29,20 @@ import { getState, subscribe } from './state.js';
 import { reducedMotion } from './motion.js';
 import { arrival } from './arrival.js';
 import { sparksAt } from './hotspots.js';
-import { CREATURE_SPOTS, CREATURE_WALK, CREATURE_ROAM, CREATURE_FEET, creatureGround } from '../config/scenes.js';
+import { CREATURE_SPOTS, CREATURE_WALK, CREATURE_ROAM, CREATURE_TREE, CREATURE_FEET, creatureGround } from '../config/scenes.js';
 
 const POSES = ['frizzy', 'warm', 'cup', 'rest', 'sunny', 'flower', 'sunbathe', 'startled_a', 'startled_b',
-  'look_left', 'look_right', 'ready', 'content', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'];
+  'look_left', 'look_right', 'ready', 'content', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch',
+  // (2026-12-08) small talk answers (creature-guide §5), Foggy's drool sleep, Cloudy's walk and its spots in the tree
+  'daydream', 'leaf', 'leaf_light', 'listen_a', 'listen_b', 'stretch_a', 'stretch_b', 'stretch_bag_a', 'stretch_bag_b',
+  'sleep_drool', 'cloudy_walk_a', 'cloudy_walk_b', 'cloudy_crook', 'cloudy_branch', 'cloudy_drape',
+  'startled_soft_a', 'startled_soft_b'];
 const src = (pose) => `assets/creature/web/creature_${pose}.webp`;
 // decode every pose up front: a swap then shows at once, with no re-decode while the scene is on screen
 const held = POSES.map((p) => { const i = new Image(); i.src = src(p); i.decode?.().catch(() => {}); return i; });
 
-const STARTLE = 1.1;        // s
-const JUMP = 0.128;         // startled: how high it jumps, × its picture box's height (the box grew 2026-12-07)
-const HOP = 7;              // startled: how far it hops sideways, away from the finger (% of the box's width)
-const PUFF = 1.08;          // startled: a little bigger (puffed out)
+// the startle's size (how long, how high × the picture box's height, how far sideways in % of its width, how much
+// it puffs out): STARTLE_LEVELS below, one per day's energy
 const GLOW_DAYS = new Set(['cloudy', 'rainy', 'foggy', 'stormy']); // Stormy: it only rests when choosing to stop (the pillow)
 const FIRE_DAYS = new Set(['rainy', 'stormy', 'foggy']);
 
@@ -50,13 +53,23 @@ let scanPose = 'look_left', scanTimer = 0; // Stormy's look-around (IDLE below)
 let startleTimer = 0;
 let placed = 'frizzy'; // the pose whose spot it's in (startled stays where it was)
 let startledPic = 'startled_b'; // the two startle pictures take turns
+// How big the startle is follows the day's energy (designer, 2026-12-08; interaction-guide's mood · energy): the full
+// burst on the lively days, a lower jump on Rainy, and on the low days (Cloudy, Foggy) its own pictures: bounced up
+// limp, still half asleep, only the eyes (and a tuft) awake. All in the air, so they follow any pose (in the tree too).
+const BURST = ['startled_a', 'startled_b'], SOFT = ['startled_soft_a', 'startled_soft_b'];
+const STARTLE_LEVELS = {
+  big:   { pics: BURST, jump: 0.128, hop: 7, puff: 1.08, sparks: 12, secs: 1.1 },
+  mid:   { pics: BURST, jump: 0.07,  hop: 4, puff: 1.05, sparks: 7,  secs: 0.9 },
+  small: { pics: SOFT,  jump: 0.06,  hop: 0, puff: 1,    sparks: 4,  secs: 0.85 },
+};
+const STARTLE_BY_WEATHER = { sunny: 'big', stormy: 'big', rainy: 'mid', cloudy: 'small', foggy: 'small' };
 let reaction = null;      // { pose, timer }: a reaction to what you did (below)
 const idleOf = {};        // weather → what it's busy with on its own right now (IDLE below; undefined = its base pose)
 let warmingUntil = 0;     // fire days: warming itself by the fire for a little while after a twig / a finished task
 let lastPointer = null;   // where the last tap was: it startles away from it
 
 // The poses with no spot of their own on layer 4 borrow one; the reactions and the startle stay where it is.
-const SPOT_OF = { idle_tail: 'idle_cup', idle_watch: 'frizzy' };
+const SPOT_OF = { idle_tail: 'idle_cup', idle_watch: 'frizzy', sleep_drool: 'idle_flop' };
 const spotFor = (pz) => (CREATURE_SPOTS.creature_fire?.[pz] ? pz : SPOT_OF[pz] ?? null);
 
 const papers = () => document.querySelectorAll('#stage .paper[data-creature]');
@@ -71,11 +84,13 @@ function pose() {
   // fire days: it warms itself by the fire for a little while after each twig (or finished task), then goes back
   // to its own things (designer, 2026-12-07: not warming itself forever)
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return 'warm';
+  if (w === 'cloudy' && cw.on) return cw.pose;
   if (idleOf[w] === 'scan') return scanPose;
   if (idleOf[w]) return idleOf[w];
-  // its base pose until the first idle: Rainy / Stormy arrive frizzy (damp, windblown); Foggy and Cloudy rest
+  // its base pose until the first idle: Rainy / Stormy arrive frizzy (damp, windblown); Foggy rests; Cloudy
+  // (2026-12-08, designer: it was always asleep when you arrived) stands and looks about, and soon gets going
   if (w === 'rainy' || w === 'stormy') return warmed.has(w) ? 'warm' : 'frizzy';
-  return 'rest';
+  return w === 'cloudy' ? 'idle_watch' : 'rest';
 }
 
 // Layer 4: each pose has its own spot (config/scenes.js SPOTS4: on the rug, on the stump…). Moving a cutout
@@ -109,6 +124,15 @@ function apply({ wobble = true } = {}) {
     }
     g.classList.toggle('on', glow);
     place(p, placed);
+    const lawn = CREATURE_ROAM[p.dataset.id];
+    // Cloudy: anything but its three tree poses happens back down on the lawn (set down there: paper theatre)
+    if (lawn && p.dataset.tree && !TREE_POSES.has(now) && !startled) setLawn(p, roamAt);
+    // a mirrored reaction picture (TALK_POSES), or Cloudy's walk facing the way it goes; the startle mirrors itself
+    const flip = startled ? null : reaction ? reaction.flip : lawn && cw.on ? cw.dir : 1;
+    if (flip !== null && +(p.dataset.flip ?? 1) !== flip) {
+      p.dataset.flip = flip;
+      window.gsap.set(img, { scaleX: flip, transformOrigin: '50% 96%' });
+    }
     if (p.dataset.pose === now) continue;
     const first = !p.dataset.pose;
     p.dataset.pose = now;
@@ -127,8 +151,10 @@ function apply({ wobble = true } = {}) {
 // way), and lands back where it was. The two startle pictures take turns.
 export function startle({ quiet = false } = {}) {
   clearTimeout(startleTimer);
+  seq++; // cancels a task's reaction on its way
+  const L = STARTLE_LEVELS[STARTLE_BY_WEATHER[getState().weather]] ?? STARTLE_LEVELS.big;
   startled = true;
-  startledPic = startledPic === 'startled_a' ? 'startled_b' : 'startled_a';
+  startledPic = startledPic === L.pics[0] ? L.pics[1] : L.pics[0]; // the two pictures take turns
   walk.hold = true;
   restartIdle();
   // woken from sunbathing: it walks on afterwards, it doesn't lie back down (designer, 2026-12-06)
@@ -149,44 +175,125 @@ export function startle({ quiet = false } = {}) {
     gsap.killTweensOf(img, 'x,y,xPercent,yPercent,scale,scaleX,scaleY,rotation');
     if (reducedMotion()) { gsap.set(img, { scaleX: face, scaleY: 1, xPercent: 0, yPercent: 0, transformOrigin: '50% 96%' }); continue; }
     if (!quiet) sparksAt({ left: r.left + r.width * 0.25, top: r.top - r.height * 0.05, width: r.width * 0.5, height: r.height * 0.6 },
-      { count: 12, color: '#7983c5', size: Math.max(4, Math.min(9, r.height * 0.05)), speed: 140 }); // blue-violet, like a picked object's sparkle (designer, 2026-12-06)
+      { count: L.sparks, color: '#7983c5', size: Math.max(4, Math.min(9, r.height * 0.05)), speed: L.hop ? 140 : 90 }); // blue-violet, like a picked object's sparkle (designer, 2026-12-06)
     gsap.timeline()
       .set(img, { transformOrigin: '50% 96%', rotation: 0, scaleX: face, scaleY: 1 })
-      .to(img, { yPercent: -JUMP * 100, xPercent: HOP * face, scaleX: PUFF * face, scaleY: PUFF, duration: 0.18, ease: 'power2.out' })
-      .to(img, { yPercent: -JUMP * 100 * 0.85, duration: STARTLE - 0.45, ease: 'sine.inOut' })
+      .to(img, { yPercent: -L.jump * 100, xPercent: L.hop * face, scaleX: L.puff * face, scaleY: L.puff, duration: 0.18, ease: 'power2.out' })
+      .to(img, { yPercent: -L.jump * 100 * 0.85, duration: L.secs - 0.45, ease: 'sine.inOut' })
       .to(img, { yPercent: 0, xPercent: 0, scaleX: face, scaleY: 1, duration: 0.27, ease: 'bounce.out' });
   }
   startleTimer = setTimeout(() => {
     startled = false;
     walk.hold = !!reaction;
-    for (const p of papers()) window.gsap.set(p.querySelector('.paper-img'), { scaleX: 1, scaleY: 1, xPercent: 0, yPercent: 0 });
+    for (const p of papers()) { window.gsap.set(p.querySelector('.paper-img'), { scaleX: 1, scaleY: 1, xPercent: 0, yPercent: 0 }); delete p.dataset.flip; }
     apply();
-  }, STARTLE * 1000);
+  }, L.secs * 1000);
 }
 window.addEventListener('pointerdown', (e) => { lastPointer = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 
 // ─── REACTIONS: in proportion to what you actually did (decision log "小獸的反應", 2026-12-07) ───────────────────
 //   react('look', objectId)  tapped an object: a glance toward it (left or right of the creature)      ~1.5 s
 //   react('ready')           sent an answer up (decided to do it)                                     ~2.5 s
+//                            (2026-12-08: a task's own reaction instead, by its kind: reactToTask below)
 //   react('content')         a task marked done, or chose to rest                                     ~3 s
 // Information, not a reward: then back to the day's own state (frizzy, warm, walking…). Nothing for Skip, Return
 // or closing a question. On Sunny it stops walking for it.
-const REACT_SECS = { look: 1.5, ready: 2.5, content: 3, watch: 4 }; // watch: a small talk answer (2026-12-08)
-export function react(kind, objectId) {
+const REACT_SECS = { look: 1.5, ready: 2.5, content: 3, watch: 4, flop: 4, sprawl: 4,
+  daydream: 4, listen: 4, leaf: 4, stretch: 4, stretch_bag: 4 };
+// Small talk answers (2026-12-08, creature-guide §5): the picture for each pose name in config/smalltalk.js.
+// Some pick at random each time, so the same answer doesn't always look the same (designer, 2026-12-08), and some
+// may be mirrored ([picture, 1 | -1]).
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+const TALK_POSES = {
+  watch: 'idle_watch', flop: 'idle_flop', sprawl: 'sunbathe', daydream: 'daydream',
+  listen: () => pickOne([['listen_a', 1], ['listen_b', 1], ['listen_b', -1]]), // front-on, side-on, side-on mirrored
+  leaf: (w) => (FIRE_DAYS.has(w) ? 'leaf' : 'leaf_light'), // wrapped right up on the cool days; a light cover on Sunny, Cloudy
+  stretch: () => [pickOne(['stretch_a', 'stretch_b']), pickOne([1, -1])], // warming up, nothing decided yet
+  stretch_bag: () => pickOne(['stretch_bag_a', 'stretch_bag_b']),
+};
+// Choosing a task (2026-12-08, designer): instead of the same Ready every time, it gets ready the way the task needs,
+// borrowing the small talk pictures. Read from the task's hanging prop, which already groups tasks by kind
+// (config/tasks.js, props-guide §3). A prop not listed here: Ready.
+//   going out (the bag on: off it goes) · doing things at home (a big stretch) · reaching someone (settling in to talk)
+//   · photos (thinking back) · looking after yourself (curling up, by the weather)
+const TASK_REACTION = {
+  coffee: 'stretch_bag', leaf: 'stretch_bag', bag_grocery: 'stretch_bag', bag_pharmacy: 'stretch_bag', bag_donate: 'stretch_bag',
+  box: 'stretch', broom: 'stretch', tag: 'stretch', key: 'stretch', shirt: 'stretch',
+  envelope: 'listen', phone: 'listen',
+  photo: 'daydream',
+  pillow: 'leaf',
+};
+// It holds it a good while (designer, 2026-12-08): the bag on and then straight back to something else felt abrupt.
+const TASK_HOLD = 8; // s
+const reactToTask = (prop) => doReact(TASK_REACTION[prop] ?? 'ready', null, TASK_REACTION[prop] ? TASK_HOLD : undefined);
+
+// After a task is chosen (designer, 2026-12-08: the reaction came too soon, and the glance at the object didn't last):
+// while the question is open it keeps looking at the object (lookAt … lookDone); once the task's prop has come down
+// with its words, it looks up at the prop, mulls it over (a short stroll on the days it walks; on the others it looks
+// at the weather), and only then gets ready the way the task needs: "oh, that's a good idea, I'll do that too".
+// Any tap or other reaction on the way cancels the rest (seq).
+const LOOK_PROP_SECS = 1.5; // looking up at the prop that just came down
+const MULL_SECS = 2.5;      // looking at the weather (fire days)
+const STROLL_SECS = 3;      // a short stroll (Cloudy; Sunny just walks on)
+let seq = 0;
+export function afterTask(prop, propX) { mullThen(() => reactToTask(prop), propX); }
+
+// Mulls it over, then does `act` (a chosen task, or a small talk answer, 2026-12-08): a look up at the prop first if
+// there is one, then a short stroll on the days it walks, or a look at the weather on the others.
+function mullThen(act, propX = null) {
+  const my = ++seq, w = getState().weather;
+  const later = (secs, fn) => setTimeout(() => { if (seq === my) fn(); }, (reducedMotion() ? 0 : secs) * 1000);
+  restartIdle();
+  if (propX != null) doReact('look', propX, LOOK_PROP_SECS + 0.3); // held a touch longer: no flicker between steps
+  later(propX != null ? LOOK_PROP_SECS : 0, () => {
+    const cp = w === 'cloudy' && !reducedMotion() && [...papers()].find((p) => CREATURE_ROAM[p.dataset.id]);
+    if (cp) {
+      clearReaction();
+      idleOf.cloudy = 'walk';
+      startCloudyWalk(cp);
+      apply();
+      later(STROLL_SECS, () => { stopCloudyWalk(); act(); });
+    } else if (w === 'sunny') {
+      clearReaction(); // walks on
+      later(STROLL_SECS, act);
+    } else {
+      doReact('watch', null, MULL_SECS + 0.3);
+      later(MULL_SECS, act);
+    }
+  });
+}
+function clearReaction() {
+  clearTimeout(reaction?.timer);
+  reaction = null;
+  walk.hold = startled;
+  apply();
+}
+// While an object's question is open it keeps looking at it (no timer), until lookDone (the question closed).
+export function lookAt(objectId) { seq++; return doReact('look', objectId, null); }
+export function lookDone() { if (reaction?.held) clearReaction(); }
+const talkPose = (kind, w) => {
+  const v = TALK_POSES[kind], r = typeof v === 'function' ? v(w) : v;
+  return Array.isArray(r) ? r : [r, 1];
+};
+export function react(kind, objectId, secs) { seq++; return doReact(kind, objectId, secs); }
+// objectId: a tapped object's id, or for a look a screen x (the prop hanging above). secs null: held until lookDone.
+function doReact(kind, objectId, secs = REACT_SECS[kind]) {
   const w = getState().weather;
   if (w === 'sunny' && (!walk.on || walk.offAt)) return false; // off the screen: no one to see it
-  let pz = kind === 'watch' ? 'idle_watch' : kind;
+  let [pz, flip] = TALK_POSES[kind] ? talkPose(kind, w) : [kind, 1];
   if (kind === 'look') {
     const me = [...papers()].find((p) => p.offsetParent && getComputedStyle(p).display !== 'none');
-    const it = document.querySelector(`.hotspot[data-obj="${objectId}"]`);
-    if (!me || !it) return false;
-    const a = me.getBoundingClientRect(), b = it.getBoundingClientRect();
-    pz = b.left + b.width / 2 < a.left + a.width / 2 ? 'look_left' : 'look_right';
+    const it = typeof objectId === 'number' ? null : document.querySelector(`.hotspot[data-obj="${objectId}"]`);
+    if (!me || (!it && typeof objectId !== 'number')) return false;
+    const a = me.getBoundingClientRect(), b = it?.getBoundingClientRect();
+    const x = it ? b.left + b.width / 2 : objectId;
+    pz = x < a.left + a.width / 2 ? 'look_left' : 'look_right';
   }
   clearTimeout(reaction?.timer);
   restartIdle(); // after the reaction it goes back to what it was doing
   walk.hold = true;
-  reaction = { pose: pz, timer: setTimeout(() => { reaction = null; walk.hold = startled; apply(); }, REACT_SECS[kind] * 1000) };
+  reaction = { pose: pz, flip, held: secs == null,
+    timer: secs == null ? 0 : setTimeout(() => { reaction = null; walk.hold = startled; apply(); }, secs * 1000) };
   apply();
   return true;
 }
@@ -212,6 +319,7 @@ export function tappedObject() {
   restartIdle();
   if (drinking === null) return;
   drinking = null;
+  walk.hold = !!reaction || startled; // Sunny: it had sat down in the grass with its cup; off it goes again
   apply();
 }
 
@@ -226,13 +334,18 @@ export function tappedObject() {
 //                   (`scan`), watches the sky, chews its tail, and still flops (the face is too funny); no calm cup.
 //                   It switches sooner (STORMY_IDLE_SECS), and a lightning strike may make it jump (below)
 //   Foggy         – only lying down: flop, cup, tail, curled up resting (no standing to watch the weather)
-//   Cloudy        – the same as Rainy plus resting, out on the lawn in front of the tree (a nicer day)
+//   Cloudy        – out on the lawn in front of the tree. (2026-12-08, designer: it was lying about too much; *calm, a
+//                   little tired*, but it gets on with things) a slow, aimless stroll (`walk`) or up in the tree
+//                   (`tree`), now and then a lawn idle; no resting or flopping in the cycle (it flops in the tree).
+//                   It arrives standing and strolls off first. See CLOUDY below.
 //   Sunny         – its roaming is its idle (below)
 const IDLE_SETS = {
   rainy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
   stormy: ['scan', 'idle_watch', 'idle_tail', 'idle_flop'],
-  foggy: ['idle_flop', 'idle_cup', 'idle_tail', 'rest'],
-  cloudy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch', 'rest'],
+  foggy: ['idle_flop', 'idle_cup', 'idle_tail', 'rest', 'sleep_drool'], // + fast asleep, mouth open (2026-12-08)
+  // no flop on the lawn (2026-12-08, designer): on Cloudy it lies flat out up in the tree instead (cloudy_drape);
+  // the other days flop by the hollow
+  cloudy: ['walk', 'walk', 'tree', 'tree', 'tree', 'idle_cup', 'idle_tail', 'idle_watch'],
 };
 const pickIdle = (w) => {
   const set = IDLE_SETS[w] ?? [];
@@ -240,15 +353,20 @@ const pickIdle = (w) => {
   return c[Math.floor(Math.random() * c.length)];
 };
 let idleTimer = 0;
-const STORMY_IDLE_SECS = [8, 14]; // restless: it doesn't settle into anything for long
-function restartIdle() {
+const STORMY_IDLE_SECS = [12, 20]; // restless, sooner than other days (was 8–14: too many changes at once; designer, 2026-12-08)
+const CLOUDY_FIRST_SECS = [3, 6];  // Cloudy: off on its stroll soon after you arrive
+const CLOUDY_ARRIVED_SECS = [6, 12]; // Cloudy: how long it looks about at the end of a stroll
+function restartIdle(secs) {
   clearTimeout(idleTimer);
-  const [a, b] = getState().weather === 'stormy' ? STORMY_IDLE_SECS : [15, 30];
+  const w = getState().weather;
+  if (secs) { idleTimer = setTimeout(idleStep, (secs[0] + Math.random() * (secs[1] - secs[0])) * 1000); return; }
+  // Cloudy's first thing comes soon after it arrives (CLOUDY_FIRST_SECS), then the usual wait
+  const [a, b] = w === 'stormy' ? STORMY_IDLE_SECS : w === 'cloudy' && idleOf.cloudy === undefined ? CLOUDY_FIRST_SECS : [15, 30];
   idleTimer = setTimeout(idleStep, (a + Math.random() * (b - a)) * 1000);
 }
 
 // Stormy's look-around: the two glance pictures take turns, cut straight from one to the other (paper theatre),
-// every 1.2–2.2 s, for as long as `scan` is its idle.
+// every 2.2–3.5 s, for as long as `scan` is its idle (was 1.2–2.2: twitchy rather than watchful; 2026-12-08).
 function scanTick() {
   clearTimeout(scanTimer);
   scanTimer = 0;
@@ -256,22 +374,24 @@ function scanTick() {
   scanTimer = setTimeout(() => {
     if (idleOf[getState().weather] !== 'scan') { scanTimer = 0; return; }
     scanPose = scanPose === 'look_left' ? 'look_right' : 'look_left';
-    if (!startled && !reaction) apply({ wobble: false });
+    if (!startled && !reaction) { apply({ wobble: false }); lastSwitch = performance.now(); }
     scanTick();
-  }, (1.2 + Math.random()) * 1000);
+  }, (2.2 + Math.random() * 1.3) * 1000);
 }
 
 // Lightning (js/particles.js, Stormy): sometimes it jumps, puffed out, like when it's tapped but without the sparks.
 // Not every strike (they come every 4–8 s), at most once in LIGHTNING_REST seconds, and only when nothing else is
 // going on (no question open, not mid-reaction, not drinking, not resting on the pillow).
-const LIGHTNING_REST = 18;
+const LIGHTNING_REST = 30;   // s (was 18; 2026-12-08)
+const AFTER_SWITCH = 4;      // s: no jump this soon after it changed what it's doing (three changes in a few seconds read as frantic)
 let lastJolt = 0;
+let lastSwitch = 0;          // when it last changed pose on its own (idle switch, a glance in the look-around)
 window.addEventListener('looma:lightning', () => {
   const { weather: w, step, objects } = getState();
   if (w !== 'stormy' || step !== 'home' || reducedMotion()) return;
   if (startled || reaction || drinking === w || objects[`${w}:pillow`]?.status === 'resting') return;
   if (document.body.classList.contains('obj-open')) return;
-  if (performance.now() - lastJolt < LIGHTNING_REST * 1000 || Math.random() > 0.5) return;
+  if (performance.now() - lastJolt < LIGHTNING_REST * 1000 || performance.now() - lastSwitch < AFTER_SWITCH * 1000 || Math.random() > 0.5) return;
   lastJolt = performance.now();
   setTimeout(() => startle({ quiet: true }), 120); // just after the flash
 });
@@ -282,9 +402,15 @@ function idleStep() {
   if (startled || reaction || drinking === w || objects[`${w}:pillow`]?.status === 'resting') return;
   if (document.body.classList.contains('obj-open')) return; // a question or a line is open
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return; // still by the fire
-  idleOf[w] = pickIdle(w);
+  if (w === 'cloudy' && cw.on) return; // still strolling: the next thing waits until it gets there
+  // Cloudy's first thing after arriving is always a stroll (designer, 2026-12-08: it should look up and about)
+  idleOf[w] = w === 'cloudy' && idleOf[w] === undefined ? 'walk' : pickIdle(w);
+  lastSwitch = performance.now();
   if (idleOf[w] === 'scan') { scanPose = Math.random() < 0.5 ? 'look_left' : 'look_right'; scanTick(); }
-  roam();
+  const cp = w === 'cloudy' && [...papers()].find((p) => CREATURE_ROAM[p.dataset.id]);
+  if (cp && idleOf[w] === 'tree') idleOf[w] = toTree(cp);
+  else if (cp && idleOf[w] === 'walk') startCloudyWalk(cp);
+  else roam();
   apply();
 }
 
@@ -297,9 +423,90 @@ function roam() {
     if (!spots?.length) continue;
     const opts = spots.map((_, i) => i).filter((i) => i !== roamAt);
     roamAt = opts[Math.floor(Math.random() * opts.length)];
-    const b = spots[roamAt], w = parseFloat(p.style.width);
-    Object.assign(p.style, { left: `${b.x - w / 2}px`, bottom: `${b.y}px` });
+    setLawn(p, roamAt);
   }
+}
+
+// ─── CLOUDY: a slow stroll, and now and then up in the tree (designer, 2026-12-08) ───────────────────────────────
+// The stroll: from where it is to another spot on the lawn (CREATURE_ROAM), much slower than Sunny's walk and with
+// a smaller bob, glancing about as it goes (the two walk pictures take turns every few seconds; they face right, so
+// they're mirrored to face the way it goes). It pauses for a reaction, a startle, its tea, the pillow or an open
+// question; when it gets there it stops and looks about (idle_watch) until the next thing.
+// The tree (CREATURE_TREE): set down on a branch, in the fork or over the top branch; no climbing (paper theatre).
+// Smaller up there (farther back). Anything else it does happens back on the lawn (apply above).
+const TREE_POSES = new Set(['cloudy_branch', 'cloudy_crook', 'cloudy_drape']);
+const CLOUDY_SPEED = 16; // world units a second (Sunny: 38)
+const CLOUDY_STEP = 0.6; // s per step
+const CLOUDY_BOB = 3;    // units up at the top of a step
+const cw = { on: false, p: null, x: 0, y: 0, tx: 0, ty: 0, dir: 1, pose: 'cloudy_walk_a', t: 0, glanceAt: 0 };
+let treeAt = -1;
+
+// its own size on the lawn, kept the first time it moves (the tree spots are smaller)
+function lawnSize(p) {
+  if (!p.dataset.h0) { p.dataset.w0 = p.style.width; p.dataset.h0 = p.style.height; }
+  Object.assign(p.style, { width: p.dataset.w0, height: p.dataset.h0 });
+  delete p.dataset.tree;
+}
+function setLawn(p, i) {
+  lawnSize(p);
+  const b = CREATURE_ROAM[p.dataset.id][i], w = parseFloat(p.style.width);
+  Object.assign(p.style, { left: `${b.x - w / 2}px`, bottom: `${b.y}px` });
+}
+function toTree(p) {
+  const spots = CREATURE_TREE[p.dataset.id] ?? [];
+  if (!spots.length) return 'idle_watch';
+  if (!p.dataset.h0) { p.dataset.w0 = p.style.width; p.dataset.h0 = p.style.height; }
+  const opts = spots.map((_, i) => i).filter((i) => i !== treeAt);
+  treeAt = opts[Math.floor(Math.random() * opts.length)];
+  const b = spots[treeAt];
+  Object.assign(p.style, { left: `${b.x - b.w / 2}px`, bottom: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+  p.dataset.tree = '1';
+  return b.pose;
+}
+function startCloudyWalk(p) {
+  const spots = CREATURE_ROAM[p.dataset.id];
+  if (p.dataset.tree) setLawn(p, roamAt); // down from the tree first
+  cw.x = parseFloat(p.style.left) + parseFloat(p.style.width) / 2;
+  cw.y = parseFloat(p.style.bottom);
+  const opts = spots.map((_, i) => i).filter((i) => i !== roamAt);
+  roamAt = opts[Math.floor(Math.random() * opts.length)];
+  Object.assign(cw, { on: true, p, tx: spots[roamAt].x, ty: spots[roamAt].y, pose: 'cloudy_walk_a', t: 0,
+    glanceAt: performance.now() + rand(2, 4) * 1000 });
+  cw.dir = cw.tx >= cw.x ? 1 : -1;
+  window.gsap.ticker.add(cloudyTick);
+}
+function stopCloudyWalk() {
+  if (!cw.on) return;
+  cw.on = false;
+  window.gsap.ticker.remove(cloudyTick);
+  if (cw.p) cw.p.style.bottom = `${cw.y}px`;
+  if (idleOf.cloudy === 'walk') idleOf.cloudy = 'idle_watch';
+}
+function cloudyTick() {
+  const p = cw.p, { weather, objects } = getState();
+  if (!cw.on || !p?.isConnected || weather !== 'cloudy') return stopCloudyWalk();
+  if (startled || reaction || drinking === 'cloudy' || objects['cloudy:pillow']?.status === 'resting'
+    || document.body.classList.contains('obj-open')) return; // it waits where it is
+  const now = performance.now(), dt = Math.min(0.05, window.gsap.ticker.deltaRatio() / 60);
+  cw.t += dt;
+  const dx = cw.tx - cw.x, dy = cw.ty - cw.y, d = Math.hypot(dx, dy), step = CLOUDY_SPEED * dt;
+  if (d <= step) {
+    cw.x = cw.tx; cw.y = cw.ty;
+    stopCloudyWalk();
+    idleOf.cloudy = 'idle_watch'; // got there: it stands and looks about, not for long (designer, 2026-12-08)
+    restartIdle(CLOUDY_ARRIVED_SECS);
+    apply();
+    return;
+  }
+  cw.x += (dx / d) * step;
+  cw.y += (dy / d) * step;
+  if (now >= cw.glanceAt) { // a glance another way
+    cw.pose = cw.pose === 'cloudy_walk_a' ? 'cloudy_walk_b' : 'cloudy_walk_a';
+    cw.glanceAt = now + rand(2.5, 4.5) * 1000;
+    apply({ wobble: false });
+  }
+  const bob = Math.sin(((cw.t / CLOUDY_STEP) % 1) * Math.PI) * CLOUDY_BOB;
+  Object.assign(p.style, { left: `${cw.x - parseFloat(p.style.width) / 2}px`, bottom: `${cw.y + bob}px` });
 }
 
 // ─── SUNNY: it roams (designer, 2026-12-06 night) ─────────────────────────────────────────────────────────────
@@ -472,17 +679,41 @@ function stopWalking() {
 }
 
 // ─── wiring ───────────────────────────────────────────────────────────────────────────────────────────────────
-// the campfire's small talk answered with a drink (js/steps/talk.js sends this)
-// (2026-12-07) 'warm' ("Just the fire"): it warms up for the day, as after a twig; 'stay': nothing changes
-// (2026-12-08) 'watch': looks up and off for a moment (idle_watch). If it can't be seen (Sunny, off the screen),
-// it says so in `detail.shown`, and talk.js shows the line instead.
+// A small talk answer with a pose (js/steps/talk.js sends this; config/smalltalk.js lists the poses). Whatever the
+// creature can show, it sets `detail.shown = true`; when it can't (not drawn yet, off the screen on Sunny) it sets
+// false or leaves it, and talk.js shows the line instead. Gust poses are js/gust.js's.
+//   'drink' – holds its cup until the next object is tapped. Fire days: on the stump. Cloudy: where it is. Sunny
+//             (2026-12-08, designer): stops and sits in the grass where it is, never off to a seat.
+//   'warm'  – ("Just the fire") it warms up for the day, as after a twig;   'stay' – nothing changes
+//   'watch' / 'flop' / 'sprawl' / 'daydream' / 'listen' / 'leaf' / 'stretch' / 'stretch_bag' – a picture for a few
+//             seconds (TALK_POSES: some pick one of two or three, some are mirrored at random)
+//   'drink' and the pictures: it mulls it over first (a look at the weather, or a short stroll), then answers
+// `detail.probe` (talk.js asks first, while the question is still open): only say whether it could show, do nothing.
 window.addEventListener('looma:react', (e) => {
-  const pose = e.detail?.pose;
-  if (pose === 'watch') { e.detail.shown = react('watch'); return; }
-  if (pose === 'warm') return warmUp();
-  if (pose !== 'drink') return;
-  drinking = getState().weather;
-  apply();
+  const d = e.detail;
+  const pz = d?.pose;
+  if (!pz) return;
+  const w = getState().weather;
+  const offScreen = w === 'sunny' && (!walk.on || walk.offAt);
+  if (d.probe) {
+    if (pz === 'stay' || pz === 'warm') d.shown = true;
+    else if (pz === 'drink' || TALK_POSES[pz]) d.shown = !offScreen;
+    return;
+  }
+  if (pz === 'stay') { d.shown = true; return; }
+  if (pz === 'warm') { warmUp(); d.shown = true; return; }
+  // (2026-12-08, designer) like a chosen task: it mulls it over first (mullThen), then answers
+  if (pz === 'drink') {
+    if (offScreen) { d.shown = false; return; }
+    d.shown = true;
+    mullThen(() => { drinking = getState().weather; if (drinking === 'sunny') walk.hold = true; apply(); });
+    return;
+  }
+  if (TALK_POSES[pz]) {
+    if (offScreen) { d.shown = false; return; }
+    d.shown = true;
+    mullThen(() => doReact(pz));
+  }
 });
 
 subscribe((s, prev) => {
@@ -494,6 +725,7 @@ subscribe((s, prev) => {
   }
   // arriving in a scene (or changing weather there): the idle countdown starts
   if (s.step !== prev.step || s.weather !== prev.weather) restartIdle();
+  if (!(s.step === 'home' && s.weather === 'cloudy')) stopCloudyWalk();
   const sunnyHome = s.step === 'home' && s.weather === 'sunny';
   const wasSunnyHome = prev.step === 'home' && prev.weather === 'sunny';
   if (!sunnyHome && wasSunnyHome) stopWalking();
@@ -516,5 +748,9 @@ if (stageEl) {
   }).observe(stageEl, { childList: true, subtree: true });
 }
 
-if (location.hash.includes('dev')) window.__walk = walk; // for checking the resting spots (#dev)
+if (location.hash.includes('dev')) {
+  window.__walk = walk; // for checking the resting spots (#dev)
+  window.__cloudy = (what) => { idleOf.cloudy = undefined; const p = [...papers()].find((q) => CREATURE_ROAM[q.dataset.id]); // 'walk' / 'tree'
+    if (!p) return; stopCloudyWalk(); if (what === 'tree') idleOf.cloudy = toTree(p); else { idleOf.cloudy = 'walk'; startCloudyWalk(p); } apply(); };
+}
 export const creaturePosesHeld = held; // kept referenced so the decoded pictures stay in memory

@@ -33,7 +33,7 @@ import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeReturn, showReturn } from '../corner.js';
 import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
-import { startle, warmUp, tappedObject, react } from '../creature.js';
+import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
 
 const FIRST_DELAY = 1.4; // s: objects that match "What's on your mind?" sparkle first, the rest this much later
 // where each kind's sparkle sits on its cutout (0–1 across, 0–1 down) and which lab preset it uses
@@ -102,6 +102,7 @@ function closeCard({ refocus = true } = {}) {
 function afterClose(refocus = true) {
   if (storyOpen()) return; // another story has opened meanwhile
   document.body.classList.remove('obj-open');
+  if (pendingReaction === null) lookDone(); // the question's gone: it stops looking (a chosen task: it carries on, afterTask)
   focusSparkle(null); // every sparkle back
   if (refocus && openerId) document.querySelector(`[data-obj="${openerId}"]`)?.focus({ preventScroll: true });
 }
@@ -123,6 +124,7 @@ const close = () => ({ label: 'Close', onExit: () => closeCard() }); // the ✕ 
 
 // 1. Ask the object's one question.
 function askView(obj) {
+  lookAt(obj.id); // it keeps looking at the object while you think (js/creature.js)
   story({
     care: line(obj.care),
     text: line(obj.question),
@@ -135,8 +137,9 @@ function askView(obj) {
       const a = obj.answers.find((x) => x.id === c.id);
       if (a.rest) return rest(obj);
       if (a.none) return nothing(obj);
-      react('ready'); // decided to do it: Ready (js/creature.js; decision log "小獸的反應")
-      offerView(obj, a, taskFor(obj, a));
+      const t = taskFor(obj, a);
+      pendingReaction = tasks[t]?.prop ?? null; // it reacts once the words have reached the prop (offerView)
+      offerView(obj, a, t);
     },
     exit: close(),
   });
@@ -147,6 +150,18 @@ function askView(obj) {
 //    stays about two seconds to be read, then as its words fly off the prop comes down on its string to receive them
 //    (designer, 2026-12-07 evening). Closing the words sooner (a tap, ✕, Esc) starts it sooner. The object is promised now (no sparkle, can't be tapped); a flower or mushroom goes into the basket
 //    at this moment (the flight that used to wait for "done").
+// The creature's reaction to a chosen task (2026-12-08, designer): not at once, but like a small talk answer, once
+// the task's words have been caught by its prop, after a beat: "oh, that's a good idea, I'll do that too". It gets ready
+// the way the task needs (js/creature.js reactToTask). Once per choice ("Make it smaller" doesn't react again).
+let pendingReaction = null;
+const TASK_BEAT = 1.2; // s, as small talk's POSE_BEAT (doubled from 0.6, designer, 2026-12-08)
+function taskReactionNow(promiseId) {
+  if (pendingReaction === null) return;
+  const prop = pendingReaction;
+  pendingReaction = null;
+  const r = promiseId != null ? promiseRect(promiseId) : null; // the prop that just came down: it looks up at it
+  setTimeout(() => afterTask(prop, r ? r.left + r.width / 2 : null), (reducedMotion() ? 0 : TASK_BEAT) * 1000);
+}
 function offerView(obj, answer, taskId, smaller = false) {
   const t = tasks[taskId];
   const title = smaller ? t.smaller : t.title;
@@ -185,7 +200,8 @@ function offerView(obj, answer, taskId, smaller = false) {
     seconds: 2,
     flyTo: () => promiseRect(promiseId),
     onStart: () => releasePromise(promiseId),
-    onArrive: () => catchWords(promiseId),
+    onArrive: () => { catchWords(promiseId); taskReactionNow(promiseId); },
+    onClose: () => { if (reducedMotion()) taskReactionNow(promiseId); }, // Reduce motion: the words don't fly, so no arrival
   });
 }
 
@@ -368,7 +384,9 @@ export function openObject(id) {
   // the small talk spots (2026-12-08): the campfire flares, the sheltering branch rustles and shakes off water
   // (js/rustle.js), a hanging cloud swings; then the world may ask (js/steps/talk.js). None of them is a task.
   if (id === 'fire' || id === 'shelter' || id.startsWith('cloud')) {
-    if (!spotTapped(id) && id === 'shelter') say('The branch rustles and shakes off a few drops.');
+    const asks = spotTapped(id);
+    if (asks) lookAt(id); // it keeps looking at it while the world asks (until the talk ends: js/steps/talk.js)
+    else if (id === 'shelter') say('The branch rustles and shakes off a few drops.');
     return;
   }
   tappedObject(); // reaching for something else: the creature puts its tea down

@@ -767,6 +767,8 @@ export const CREATURE_SPOTS = {}; // cutout id → pose → { x, y, w, h } (fill
 export const CREATURE_WALK = {};
 // Cloudy's creature moves around the lawn: cutout id → [{ x (box centre), y (box bottom) }] (js/creature.js)
 export const CREATURE_ROAM = {};
+// …and now and then it's up in the big tree (2026-12-08): cutout id → [{ pose, x, y, w, h }] (js/creature.js)
+export const CREATURE_TREE = {};
 const SUNNY_TUCK = 14 / 263; // feet this far below the slope's edge (× height): tucked behind it, like the bushes
 export const creatureGround = (slope, x) => crestAt(slope, Math.min(2290, Math.max(200, x))) - SUNNY_TUCK * (CREATURE_WALK[`creature_sunny_${slope}`]?.h ?? 0);
 export { CREATURE_RATIO, CREATURE_FEET };
@@ -918,8 +920,20 @@ function onMeadow(l) {
   const roam = CREATURE_ROAM.creature_cloudy = (PORTRAIT
     ? [[1122, 120], [1208, 133], [1290, 120], [1204, 88]]        // feet [x, y], world units
     : [[962, 254], [1031, 249], [1380, 257], [1440, 252]]).map(([x, feet]) => ({ x, y: +(feet - CREATURE_FEET * 140).toFixed(1) }));
+  // (2026-12-08, designer: Cloudy felt too idle) now and then it's up in the tree instead, set down there like any
+  // other spot (paper theatre: no climbing): sitting on the long branch to the left, leaning in the fork, draped over
+  // the arched branch at the top (its back half cut off in the picture: hidden behind the trunk). Placed from the
+  // designer's own mockup on a phone (2026-12-08); the tree is the same in every screen
+  // shape, so one set of spots (world units), checked on a phone (390 × 844) and a laptop (1280 × 800): clear of the
+  // hanging clouds (the fork is next to one). Farther back than the lawn, so smaller (lawn: 140); the branch and the
+  // draped one a touch smaller again after a line-up (designer, 2026-12-08), each shrunk around where it touches the wood.
+  CREATURE_TREE.creature_cloudy = [
+    { pose: 'cloudy_branch', ...box({ x: 1081, y: 424, h: 92 }) },
+    { pose: 'cloudy_crook', ...box({ x: 1209, y: 515, h: 74 }) },
+    { pose: 'cloudy_drape', ...box({ x: 1242, y: 494, h: 74 }) },
+  ];
   m.splice(at + BY_TREE.length, 0,
-    creature('creature_cloudy', roam[0].x, roam[0].y + CREATURE_FEET * 140, 140, { weather: 'cloudy', image: 'creature/web/creature_rest' }));
+    creature('creature_cloudy', roam[0].x, roam[0].y + CREATURE_FEET * 140, 140, { weather: 'cloudy', image: 'creature/web/creature_idle_watch' }));
   // CLOUDY'S FOREGROUND (designer's mockup, 2026-12-08: the lawn in front of the big tree looked empty). Watercolor
   // bushes and grass clumps along the bottom edge, in front of the tree, its objects and the creature (designer: the
   // creature stays behind the foreground). Placed in what each screen shape sees of the big tree (phones: x ≈ 1024–1377, the

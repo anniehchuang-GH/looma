@@ -137,7 +137,7 @@ export const tasks = {
   // Pillow: hear from someone
   l_tell: { prop: 'phone', title: 'Tell one person this week is a lot', type: 'connect' },
   // Pillow: something easy (opt-in unwinding). TEMP prop: the old peach cushion (assets/objects/home/pillow_peach) stands in
-  b_movie: { prop: 'pillow', title: 'Watch a movie you already love', type: 'easy', smaller: 'Pick the movie.' },
+  b_movie: { prop: 'pillow', title: 'Watch a movie you already love', type: 'easy', smaller: 'Pick a movie.' },
   b_bath: { prop: 'pillow', title: 'A long shower or bath', type: 'easy', smaller: 'Wash your face with warm water.' },
   b_tea: { prop: 'pillow', title: 'A warm drink, phone in another room', type: 'easy', smaller: 'Make the drink.' },
   b_music: { prop: 'pillow', title: 'Listen to an album start to finish', type: 'easy', smaller: 'Play one song you like.' },

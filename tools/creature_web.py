@@ -5,7 +5,8 @@
 # (2026-12-07) + the reactions, the startles and Rainy's idles (decision log "小獸的素材清單"). The two startles and
 # the flop reach farther than the old box, so the box is bigger: config/scenes.js CREATURE_RATIO / CREATURE_FEET
 # and js/creature.js BODY / the tail glow are measured against THIS box; change them together.
-# The startles get no shadow (it's in the air: js/creature.js lifts it).
+# The startles get no shadow (it's in the air: js/creature.js lifts it), nor Cloudy's three spots up in the tree.
+# (2026-12-08) + 15 new poses, scaled to the others by the cup's area (about 22,000 px² in the 1400×1050 drawing).
 import os
 import sys
 import numpy as np
@@ -23,9 +24,19 @@ NAMES = {
     'startled_a': 'startled_a', 'startled_b': 'startled_b',
     'look_left': 'look_left', 'look_right': 'look_right', 'ready': 'ready', 'content': 'content',
     'idle_flop': 'idle_flop', 'idle_cup': 'idle_cup', 'idle_tail': 'idle_tail', 'idle_watch': 'idle_watch',
+    # (2026-12-08) small talk answers, Foggy's drool sleep, Cloudy's walk and its three spots up in the tree
+    'daydream': 'daydream', 'leaf': 'leaf', 'leaf_light': 'leaf_light', 'listen_a': 'listen_a', 'listen_b': 'listen_b',
+    'stretch_a': 'stretch_a', 'stretch_b': 'stretch_b', 'stretch_bag_a': 'stretch_bag_a', 'stretch_bag_b': 'stretch_bag_b',
+    'sleep_drool': 'sleep_drool', 'cloudy_walk_a': 'cloudy_walk_a', 'cloudy_walk_b': 'cloudy_walk_b',
+    'cloudy_crook': 'cloudy_crook', 'cloudy_branch': 'cloudy_branch', 'cloudy_drape': 'cloudy_drape',
+    'startled_soft_a': 'startled_soft_a', 'startled_soft_b': 'startled_soft_b',  # the low days' startle
 }
 MIRROR = {'cup'}
-NO_SHADOW = {'startled_a', 'startled_b'}
+# (2026-12-08, designer) some generated poses came out with a bigger body for the same eyes and cup: their head sits
+# much nearer the top than the others'. Shrunk here, around the feet, until they sit right in a line-up with the rest
+# (idle_watch standing). A compromise: by height alone they'd be ~0.78, but then their eyes would look too small.
+SCALE = {'stretch_bag_a': 0.84, 'stretch_bag_b': 0.84, 'stretch_a': 0.86, 'stretch_b': 0.88, 'leaf_light': 0.88}
+NO_SHADOW = {'startled_a', 'startled_b', 'startled_soft_a', 'startled_soft_b', 'cloudy_crook', 'cloudy_branch', 'cloudy_drape'}  # in the air / up in the tree
 BASE = 993                          # the feet line (991–995 in the drawings; the shadow uses each pose's own)
 X0, Y0, X1, Y1 = 150, 28, 1350, 1050  # shared crop: every pose + its shadow
 
@@ -33,6 +44,11 @@ for k, n in NAMES.items():
     im = Image.open(f'{SRC}/creature_{n}.png').convert('RGBA')
     if k in MIRROR:
         im = ImageOps.mirror(im)
+    if k in SCALE:  # around the feet (x 700, y BASE), so the feet stay on the line
+        f = SCALE[k]
+        small = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+        im = Image.new('RGBA', im.size, (0, 0, 0, 0))
+        im.paste(small, (round(700 - 700 * f), round(BASE - BASE * f)), small)
     a = np.array(im)[:, :, 3]
     ys, xs = np.nonzero(a > 20)
     assert xs.min() >= X0 and xs.max() < X1 and ys.min() >= Y0 and ys.max() < Y1, (k, xs.min(), xs.max(), ys.min(), ys.max())

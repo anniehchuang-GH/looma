@@ -19,9 +19,12 @@
 // group (TAG_GROUPS: the latest answer wins). Tags only ever change the order things are offered in.
 //
 // For the creature: after an answer, a 'looma:react' event goes out on window with
-//   detail: { questionId, optionId, pose, reaction }   (pose e.g. 'drink'; may be undefined)
-// The creature listens for it and swaps its picture (js/creature.js). When the answer has a pose, that IS the
-// reaction (no text, 2026-12-06); otherwise the reaction shows as a line of story text that fades by itself.
+//   detail: { questionId, optionId, pose, reaction, probe? }   (pose e.g. 'drink'; may be undefined)
+// The creature (js/creature.js) or the gust (js/gust.js) listens for it. When the answer has a pose, it first asks
+// (`probe: true`) whether it could be shown (`detail.shown`). If so, that IS the reaction (no text, 2026-12-06): the
+// question fades, a short beat (POSE_BEAT), then the real event and the creature acts, as if it had just thought of
+// it. Otherwise the reaction shows at once as a line of story text that fades by itself (voice-guide §2,
+// 2026-12-08: no pose → the world's reply).
 
 import { smalltalk } from '../../config/smalltalk.js';
 import { getState, setState } from '../state.js';
@@ -30,8 +33,12 @@ import { rustleBranch } from '../rustle.js';
 import { sparksAt, focusSparkle } from '../hotspots.js';
 import { openStory, lingerStory, closeStory, storyOpen } from '../choice.js';
 import { reducedMotion } from '../motion.js';
+import { lookDone } from '../creature.js';
 
 const REACTION_HOLD = 4; // s the reaction stays (tap anywhere to let it go sooner)
+// s after the question has faded before the creature (or the gust) answers (designer, 2026-12-08): it heard what
+// you like, and then it occurs to it that it could do that too. Not your answer ordering it about.
+const POSE_BEAT = 1.2; // (2026-12-08, designer: 0.6 still came too soon) doubled
 const GATE = 30000;      // ms after a talk ends before any spot may ask again (designer, 2026-12-08)
 // s between the spot's own answer and the question: let the flare / rustle / swing be seen first
 // (2026-12-08: crown 0.75 → 1.2, cloud 0.6 → 0.9: the drops, leaves and swing were hidden by the dimming too soon)
@@ -50,10 +57,17 @@ export const spotOf = (id) => (id === 'fire' ? 'fire' : id === 'shelter' ? 'crow
 export const talking = () => open;
 
 // the next question this spot may ask now, or null
+// Testing (js/dev.js): #talk=<question id> puts that question first on its spot and skips the 30-second pause
+const TEST_Q = new URLSearchParams(location.hash.slice(1)).get('talk');
+
 function nextQuestion(spot) {
-  if (skipped.has(spot) || performance.now() - lastEnd < GATE) return null;
   const { weather, talk } = getState();
-  return smalltalk.find((q) => (q.spot ?? 'fire') === spot && q.weathers.includes(weather) && !(q.id in talk)) ?? null;
+  const fits = (q) => (q.spot ?? 'fire') === spot && q.weathers.includes(weather) && !(q.id in talk);
+  if (skipped.has(spot)) return null;
+  const test = TEST_Q && smalltalk.find((q) => q.id === TEST_Q && fits(q));
+  if (test) return test;
+  if (performance.now() - lastEnd < GATE) return null;
+  return smalltalk.find(fits) ?? null;
 }
 
 // the spot's own answer to a touch; false when it can't answer right now (the branch still swinging in)
@@ -67,6 +81,7 @@ function done() {
   if (!open) return;
   open = false;
   lastEnd = performance.now();
+  lookDone(); // the creature stops looking at the spot
   document.body.classList.remove('talk-open');
   focusSparkle(null);
   document.querySelector(`.hotspot[data-obj="${openId}"]`)?.focus({ preventScroll: true });
@@ -97,7 +112,7 @@ export function spotTapped(id) {
 
 function ask(q, spot) {
   wait = null;
-  if (!open || storyOpen()) { open = false; return; }
+  if (!open || storyOpen()) { open = false; lookDone(); return; }
   document.body.classList.add('talk-open'); // the scene's objects wait while the talk is open
   focusSparkle(openId); // the spots have no sparkle: the others rest while it talks
   openStory({
@@ -114,16 +129,34 @@ function ask(q, spot) {
       const opt = q.options.find((o) => o.id === c.id);
       setState({ talk: { ...getState().talk, [q.id]: opt.id }, tags: withTags(q, opt) });
       const detail = { questionId: q.id, optionId: opt.id, pose: opt.pose, reaction: opt.reaction };
-      window.dispatchEvent(new CustomEvent('looma:react', { detail }));
-      if (!opt.reaction) return finish();
       const live = document.getElementById('announce');
+      if (opt.pose) {
+        const probe = { ...detail, probe: true };
+        window.dispatchEvent(new CustomEvent('looma:react', { detail: probe }));
+        // the season's sweep goes at once and carries the question away with it (designer, 2026-12-08: the fade and
+        // the beat felt like lag); the creature still takes its beat
+        if (probe.shown === true && probe.now === true) { later(detail, 0); return finish(); }
+        if (probe.shown === true) return finish().then(() => later(detail));
+      }
+      if (!opt.reaction) return finish();
       if (live) live.textContent = opt.reaction;
-      // the creature shows it (js/creature.js: the cup in its hands), so no line of text; screen readers still hear it
-      if (opt.pose && detail.shown !== false) return finish(); // shown false: the creature is off the screen
-      // the reaction stays a moment, then fades by itself
+      // no pose, or one that can't show (not drawn yet, off the screen): the line stays a moment, then fades
       lingerStory({ text: `<em>${opt.reaction}</em>`, seconds: REACTION_HOLD, onClose: done });
     },
   });
+}
+
+// The question has faded: a beat, then the creature (or the gust) answers. Screen readers hear the line then.
+// If it can't after all (on Sunny it walked off meanwhile), the line shows instead, unless something else opened.
+function later(detail, beat = POSE_BEAT) {
+  setTimeout(() => {
+    window.dispatchEvent(new CustomEvent('looma:react', { detail }));
+    const live = document.getElementById('announce');
+    if (live && detail.reaction) live.textContent = detail.reaction;
+    if (detail.shown !== true && detail.reaction && !storyOpen()) {
+      lingerStory({ text: `<em>${detail.reaction}</em>`, seconds: REACTION_HOLD });
+    }
+  }, (reducedMotion() ? 0 : beat) * 1000);
 }
 
 // today's tags after this answer: `tag` (one, the old field) and `tags` (a list, the signal tags). A 'remember'
@@ -149,6 +182,7 @@ export function closeTalk() {
   if (!open) return;
   open = false;
   lastEnd = performance.now();
+  lookDone(); // the creature stops looking at the spot
   document.body.classList.remove('talk-open');
   focusSparkle(null);
   closeStory();
