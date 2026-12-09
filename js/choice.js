@@ -12,7 +12,7 @@
 //     choices  – [{ id, label, note?, disabled? }]; one at a time, dots below when there's more than one
 //     verb     – what sending does, for the hints: 'choose' (default) | 'start' | 'done'
 //     onChoose – (choice) => …   called after the send animation
-//     exit     – { label, onExit }: the way out: an ✕ in the top-right corner (where the Skip sits, hidden
+//     exit     – { label, onExit }: the way out: an ✕ just above the words, at their top-left (the Skip hides
 //                meanwhile), a tap anywhere outside the words, or Escape (2026-12-06; was a link at the bottom)
 //     feature  – { label, onClick }: Make it smaller, under everything else with clear space above it (it's its own
 //                thing, not part of the sentence), upright and underlined, larger than the closing line. No frame, no
@@ -111,6 +111,7 @@ function ensureLayer() {
   layer.setAttribute('role', 'dialog');
   layer.setAttribute('aria-labelledby', 'story-text');
   document.body.appendChild(layer); // over the front weather (clouds pass behind the words)
+  closeFollow?.observe(layer);
   document.body.classList.add('story-open');
   document.addEventListener('keydown', onKey);
   document.addEventListener('pointerdown', onDocDown, true);
@@ -166,6 +167,7 @@ export function openStory(o) {
 // Nothing to choose: show it, then let it fade by itself.
 export function lingerStory(o) {
   openStory({ ...o, choices: [] });
+  setClose(null); // no ✕ on a line that fades by itself, e.g. the task you just got (designer, 2026-12-09): any tap lets it go
   layer.classList.add('is-lingering');
   bottom?.setHint(null);
   const fadeIn = reducedMotion() ? 0.2 : 0.7;
@@ -191,10 +193,11 @@ const paused = () => {
 };
 addEventListener('pointerover', (e) => { hovering = !!e.target.closest?.('.story.is-lingering, .home-temp'); });
 
-// The ✕ in the top-right corner, in the corner Skip's spot (2026-12-09) (styles: .corner-btn in css/objects.css).
+// The ✕ sits just above the words, at their top-left (designer, 2026-12-09: by the words it closes, not in a screen
+// corner; the corners belong to the time sign and Skip). placeClose() follows the words. Styles: .corner-btn in css/objects.css.
 let closeBtn = null;
 function setClose(exit) {
-  if (!exit) { closeBtn?.remove(); closeBtn = null; return; }
+  if (!exit || exit.button === false) { closeBtn?.remove(); closeBtn = null; return; }
   if (!closeBtn) {
     closeBtn = document.createElement('button');
     closeBtn.type = 'button';
@@ -205,7 +208,38 @@ function setClose(exit) {
     window.gsap.fromTo(closeBtn, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.15 : 0.5 });
   }
   closeBtn.setAttribute('aria-label', 'Close');
+  placeClose();
 }
+// Above the words, but to the left: the ✕ itself sits a little in from the time sign's left edge (designer, 2026-12-09), and
+// sits well above the first line of the words (the care line and the question, not their full-width boxes, not the
+// answers), so it reads as a way out, not as an invitation. Never off screen.
+const CLOSE_GAP = 96;  // px between the ✕'s box and the first line (6, 22, then 48 were too close: it drew the eye)
+const CLOSE_IN = 12;   // px further in from the screen edge than the time sign (designer, 2026-12-09)
+const signLeft = () => parseFloat(getComputedStyle(document.querySelector('.time-tag') ?? document.body).left) || 26;
+function wordsBox() {
+  const els = [...layer.querySelectorAll('.story-kicker, .story-care, .story-text:not(.is-empty)')];
+  let left = Infinity, top = Infinity;
+  const r = document.createRange();
+  for (const el of els) {
+    r.selectNodeContents(el);
+    const b = r.getBoundingClientRect();
+    if (!b.width) continue;
+    left = Math.min(left, b.left);
+    top = Math.min(top, b.top);
+  }
+  if (left === Infinity) { const b = layer.getBoundingClientRect(); return { left: b.left, top: b.top }; }
+  return { left, top };
+}
+function placeClose() {
+  if (!closeBtn || !layer) return;
+  const w = wordsBox();
+  const h = closeBtn.offsetHeight || 52;
+  const padLeft = parseFloat(getComputedStyle(closeBtn).paddingLeft) || 18; // the ✕ itself starts this far in
+  closeBtn.style.left = `${Math.max(0, signLeft() + CLOSE_IN - padLeft).toFixed(0)}px`;
+  closeBtn.style.top = `${Math.max(8, w.top - h - CLOSE_GAP).toFixed(0)}px`;
+}
+// the words change size (a new question, a care line, a reply): the ✕ follows
+const closeFollow = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeClose()) : null;
 
 // A tap outside the words closes them (with the exit's meaning: closing the small talk still means not today).
 // A story that fades by itself goes on any tap, inside too. The tap only closes: its click is swallowed so
@@ -276,6 +310,7 @@ export function closeStory() {
   opts = null;
   holdTween?.kill();
   removeEventListener('resize', place);
+  closeFollow?.disconnect();
   document.removeEventListener('keydown', onKey);
   document.body.classList.remove('story-open');
   document.removeEventListener('pointerdown', onDocDown, true);
@@ -300,6 +335,7 @@ function place() {
   if (portrait()) {
     layer.classList.remove('at-anchor');
     layer.style.left = layer.style.top = '';
+    placeClose();
     return;
   }
   layer.classList.add('at-anchor');
@@ -308,6 +344,7 @@ function place() {
   const top = Math.max(24, (innerHeight - box.height) / 2);
   layer.style.left = `${left.toFixed(0)}px`;
   layer.style.top = `${top.toFixed(0)}px`;
+  placeClose();
 }
 
 // ─── one answer at a time ────────────────────────────────────────────────────

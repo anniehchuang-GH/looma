@@ -45,7 +45,7 @@ export function makeDaySkip() {
 
 // Fade it in once the time sign has come down and settled, and a little after (designer, 2026-12-09: right on
 // arrival it was easy to tap by mistake). If the sign never lands (it was already hanging), it still comes, later.
-const AFTER_TAG = 2;     // s after the sign has settled
+const AFTER_TAG = 1;     // s after the sign has settled (designer, 2026-12-09: 2 felt long)
 const FALLBACK = 9;      // s at the most
 export const showDaySkip = (b, reduced) => waitForSign(b, reduced);
 function waitForSign(b, reduced) {

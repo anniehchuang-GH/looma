@@ -16,7 +16,7 @@
 import { getState, setState, subscribe } from './state.js';
 import { reducedMotion } from './motion.js';
 import { arrival } from './arrival.js';
-import { endDay } from './endday.js';
+import { endDay, nightLine } from './endday.js';
 import { setHour } from './particles.js'; // the sun moves with the hour (Sunny, Foggy)
 
 export const TIMES = ['Morning', 'Afternoon', 'Dusk', 'Night'];
@@ -164,6 +164,7 @@ export function skipDay() {
 function closeDay() {
   if (getState().step !== 'home') { ending = false; return; }
   const parts = ['#stage', '#ui', '#fx-front', '.hotspots', '.sparkle-layer', '.promises', '.corner-btn', '.time-tag'].filter((q) => document.querySelector(q));
+  nightLine(); // the words first, in the middle of the screen, as the world starts to fade (designer, 2026-12-09)
   window.gsap.to(parts, { autoAlpha: 0, duration: reducedMotion() ? 0.4 : FADE_OUT, ease: 'sine.inOut', onComplete: endDay });
 }
 

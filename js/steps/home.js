@@ -34,7 +34,7 @@ import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindo
 import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeDaySkip, showDaySkip } from '../corner.js';
-import { advanceDay } from '../day.js';
+import { advanceDay, TIMES } from '../day.js';
 import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
 
@@ -517,6 +517,18 @@ function addToPile() {
 }
 
 let showing = false; // the objects are out (once the camera has arrived)
+// Night (designer, 2026-12-09): once the night sign drops, the day is over and nothing can be done any more. Every
+// sparkle goes out and every object, prop and spot stops answering; the world then fades into the ending (js/day.js).
+const isNight = (s = getState()) => (s.time ?? 0) >= TIMES.length - 1;
+function nightfall() {
+  closeCard({ refocus: false });
+  closeTalk();
+  hideHint();
+  focusSparkle(null);
+  hideHotspots(); // the sparkles go with their buttons
+  showing = false;
+  document.body.classList.add('day-over'); // css/promises.css: the props on the line stop taking taps
+}
 
 // Twigs come back every visit (designer, 2026-12-06: tossing them is too soothing to run out of).
 // The first visit to a weather with twigs gives all three; every visit after that, 1–2 of them (which
@@ -714,6 +726,7 @@ export const homeStep = {
       const after = card.querySelector('[data-after-arrival]');
       after.hidden = false;
       showDaySkip(back, reducedMotion());
+      if (isNight()) return nightfall(); // back in the world after night fell: nothing to tap
       showing = true;
       showHotspots([], openObject);
       drawObjects();
@@ -748,6 +761,7 @@ export const homeStep = {
         home = null;
         return;
       }
+      if (s.time !== prev.time && isNight(s)) { nightfall(); return; }
       if (s.objects !== prev.objects || s.hinted !== prev.hinted || s.weather !== prev.weather) {
         // Keep keyboard focus on the same object after the row redraws.
         const focused = document.activeElement?.closest?.('[data-obj]')?.dataset.obj;

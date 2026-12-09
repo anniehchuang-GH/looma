@@ -2,13 +2,17 @@
 // The day reaches night (js/day.js; the corner's "Skip to night" gets there too). The "End the day" button on the
 // weather screen is gone (designer, 2026-12-09). Then: the sky turns into a clear night, paper stars and a moon drop in on
 // their strings at random (one effect, the same every day: it doesn't count what was done, principle 1),
-// then one line: "That's more than enough for today. Rest well." and a quiet "Start a new day" (a new day =
-// the page starts over, logo and all). Pictures: assets/objects/hanging/ (strings drawn in, so they sway from the top).
+// Order (designer, 2026-12-09): the line comes first, in the middle of the screen, as the world starts to fade
+// (nightLine, called by js/day.js); then the night sky and the hanging stars (endDay); once the last star has dropped,
+// a quiet "Start a new day", sent like a weather name: swipe it up (or tap, or Enter) and it floats up and fades, and
+// the page starts over, logo and all. Pictures: assets/objects/hanging/ (strings drawn in, so they sway from the top).
 // Reduce motion: no drop or sway, everything fades in.
 
 import { reducedMotion } from './motion.js';
 
-const LINE = 'Sweet dreams. Thanks for today.'; // a friend's goodnight: no verdict on the day (designer, 2026-12-07)
+// The day folds away, like the paper world it is; tomorrow is a new weather to choose (designer, 2026-12-09; was
+// 'Sweet dreams. Thanks for today.'). No verdict on the day. Two lines (css/endday.css .night-line keeps the \n).
+const LINE = 'The day folds away.\nTomorrow brings its own weather.';
 const HANG = 'assets/objects/hanging/';
 // [picture, width ÷ height]
 const MOONS = [['moon_crescent', 103 / 502], ['moon_half', 82 / 506], ['moon_full', 149 / 505]];
@@ -49,12 +53,9 @@ function scatterStars(box) {
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function endDay() { // also called by js/day.js when the day reaches night (2026-12-09)
-  if (night) return;
-  const gsap = window.gsap;
-  const calm = reducedMotion();
-  gsap.to('#ui', { autoAlpha: 0, duration: calm ? 0.2 : 0.8 });
-
+// The night's frame: built once, the sky still clear, only the words show at first.
+function ensureNight() {
+  if (night) return night;
   night = document.createElement('section');
   night.className = 'night';
   night.setAttribute('aria-label', 'The end of the day');
@@ -66,14 +67,72 @@ export function endDay() { // also called by js/day.js when the day reaches nigh
       <div class="night-grain"></div>
     </div>
     <div class="night-hang" aria-hidden="true"></div>
-    <div class="night-words">
-      <p class="night-line" tabindex="-1">${LINE}</p>
-      <button type="button" class="night-new">Start a new day</button>
-    </div>`;
+    <div class="night-words"><p class="night-line" tabindex="-1">${LINE}</p></div>
+    <div class="night-actions"><button type="button" class="night-new" aria-label="Start a new day">Start a new day</button></div>`;
   document.body.appendChild(night);
-  night.querySelector('.night-new').addEventListener('click', () => {
-    gsap.to(night, { autoAlpha: 0, duration: calm ? 0.2 : 0.8, onComplete: () => { location.hash = ''; location.reload(); } });
+  window.gsap.set(night.querySelector('.night-sky'), { opacity: 0 });
+  wireNew(night.querySelector('.night-new'));
+  return night;
+}
+
+// The line, in the middle of the screen, as the world starts to fade (js/day.js closeDay).
+let lineShown = false;
+export function nightLine() {
+  ensureNight();
+  if (lineShown) return;
+  lineShown = true;
+  const calm = reducedMotion();
+  window.gsap.fromTo(night.querySelector('.night-line'), { autoAlpha: 0, y: 8 }, {
+    autoAlpha: 1, y: 0, duration: calm ? 0.3 : 1.6, ease: 'power1.out',
+    onComplete: () => night?.querySelector('.night-line').focus({ preventScroll: true }),
   });
+}
+
+// "Start a new day", sent like a weather name (js/steps/checkin.js): the word follows the finger up 1:1; past SWIPE it
+// floats away; less than that, it settles back. A tap, a click or Enter sends it too. Then the night fades and the
+// page starts over.
+const SWIPE = 48; // px up to send (same as the weather names and the answers)
+function wireNew(btn) {
+  let startY = null, dragged = false, sent = false;
+  const send = () => {
+    if (sent) return;
+    sent = true;
+    const gsap = window.gsap, calm = reducedMotion();
+    gsap.to(btn, { y: calm ? 0 : -70, autoAlpha: 0, duration: calm ? 0.2 : 0.7, ease: 'power2.out' });
+    // the stars, the moon and the words fade; the night sky stays, so nothing of the old world shows through before
+    // the page starts over (its first screen is a pre-dawn sky too)
+    gsap.to(night.querySelector('.night-words'), { autoAlpha: 0, duration: calm ? 0.2 : 0.5 }); // the line steps back at once: the word rises past it
+    gsap.to(night.querySelectorAll('.night-hang, .night-stars'), { autoAlpha: 0, duration: calm ? 0.2 : 1, delay: calm ? 0.1 : 0.4,
+      onComplete: () => { location.hash = ''; location.reload(); } });
+  };
+  btn.addEventListener('pointerdown', (e) => { if (!sent) { startY = e.clientY; dragged = false; btn.setPointerCapture?.(e.pointerId); } });
+  btn.addEventListener('pointermove', (e) => {
+    if (startY === null || sent) return;
+    const dy = Math.min(0, e.clientY - startY); // up only
+    if (dy < -4) dragged = true;
+    if (!reducedMotion()) window.gsap.set(btn, { y: dy });
+  });
+  const up = (e) => {
+    if (startY === null || sent) return;
+    const dy = e.clientY - startY;
+    startY = null;
+    if (dy <= -SWIPE) return send();
+    if (dragged) window.gsap.to(btn, { y: 0, duration: 0.3, ease: 'power2.out' }); // not far enough: back it goes
+  };
+  btn.addEventListener('pointerup', up);
+  btn.addEventListener('pointercancel', () => { startY = null; window.gsap.to(btn, { y: 0, duration: 0.3 }); });
+  // a plain tap / click / Enter (a drag that ended short doesn't count as a click)
+  btn.addEventListener('click', () => { if (!dragged) send(); dragged = false; });
+}
+
+export function endDay() { // called by js/day.js once the world has faded out (2026-12-09)
+  ensureNight();
+  if (night.dataset.ended) return;
+  night.dataset.ended = 'yes';
+  const gsap = window.gsap;
+  const calm = reducedMotion();
+  nightLine(); // if the world skipped its fade (it shouldn't), the line still comes
+  gsap.to('#ui', { autoAlpha: 0, duration: calm ? 0.2 : 0.8 });
 
   scatterStars(night.querySelector('.night-stars'));
 
@@ -101,7 +160,8 @@ export function endDay() { // also called by js/day.js when the day reaches nigh
     const x = pad + ((slots[i] + 0.2 + Math.random() * 0.6) / n) * span - w / 2;
     // where the star or moon ends up: on computers a wide spread of heights, so the row never looks lined up
     // (all above the words at the bottom)
-    const [lo, hi] = W < 720 ? [0.14, 0.42] : [0.14, 0.52]; // low enough that every star shows whole
+    // (2026-12-09) the words sit in the middle of the screen now, so the hanging things stay in the top part, clear of them
+    const [lo, hi] = W < 720 ? [0.14, 0.32] : [0.14, 0.36]; // low enough that every star shows whole
     // never so high that the star or moon goes off the top: the picture is the bottom ~30% of the item, the rest is
     // string (designer, 2026-12-08: on a short window the moon's top was cut off)
     const bottom = Math.max(Math.round(H * (lo + Math.random() * (hi - lo))), Math.round(h * 0.32) + 24);
@@ -124,11 +184,8 @@ export function endDay() { // also called by js/day.js when the day reaches nigh
     });
   });
 
-  const t0 = calm ? 0 : 1.4 + n * 0.28 + 1.2; // the words come once the last ones have dropped in
-  gsap.fromTo(night.querySelector('.night-sky'), { opacity: 0 }, { opacity: 1, duration: calm ? 0.3 : 2.4, ease: 'sine.inOut' });
-  gsap.fromTo(night.querySelector('.night-line'), { autoAlpha: 0, y: 8 }, {
-    autoAlpha: 1, y: 0, duration: calm ? 0.3 : 1.4, delay: t0, ease: 'power1.out',
-    onComplete: () => night?.querySelector('.night-line').focus({ preventScroll: true }),
-  });
-  gsap.fromTo(night.querySelector('.night-new'), { autoAlpha: 0 }, { autoAlpha: 0.8, duration: calm ? 0.3 : 1, delay: t0 + (calm ? 0 : 1.2) });
+  // the drops end about 1.4 + n·0.28 + 0.2 + 2.2 s in (the last delay, plus the longest drop): "Start a new day" after that
+  const t0 = calm ? 0.8 : 1.4 + n * 0.28 + 2.6;
+  gsap.to(night.querySelector('.night-sky'), { opacity: 1, duration: calm ? 0.3 : 2.4, ease: 'sine.inOut' });
+  gsap.fromTo(night.querySelector('.night-new'), { autoAlpha: 0, y: 6 }, { autoAlpha: 0.8, y: 0, duration: calm ? 0.3 : 1.2, delay: t0, ease: 'power1.out' });
 }

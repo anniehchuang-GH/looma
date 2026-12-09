@@ -131,13 +131,14 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
 .corner-btn:hover, .corner-btn:focus-visible { opacity: 1 !important; }
 .corner-btn:focus-visible { outline: 2px solid #fff; border-radius: 10px; }
 .corner-btn[hidden] { display: none; }
-.corner-skip, .corner-close { right: max(16px, calc(env(safe-area-inset-right) + 8px)); }
-.corner-close { font-size: 1.25rem; line-height: 1; }   /* ✕: closes the open words (js/choice.js) */
+.corner-skip { right: max(16px, calc(env(safe-area-inset-right) + 8px)); }
+/* ✕: closes the open words; js/choice.js puts it just above the words, at their top-left (2026-12-09) */
+.corner-close { font-size: 1.25rem; line-height: 1; }
 /* smaller since it says where it goes ("Skip to dusk", designer 2026-12-09) */
 .corner-skip { font-size: 1rem; }
 @media (min-width: 720px) {
   .corner-btn { top: 36px; font-size: 1.35rem; padding: 18px 26px; }
-  .corner-skip, .corner-close { right: 40px; }
+  .corner-skip { right: 40px; }
   .corner-skip { font-size: 1.1rem; }
 }
 body.story-open .corner-skip { display: none; }   /* the ✕ takes its place: answer or close the question first */
