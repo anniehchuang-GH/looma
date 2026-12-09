@@ -1894,6 +1894,97 @@ export async function showScene(id, { direct = false } = {}) {
   return arrived;
 }
 
+// ---------- changing the weather where you are (2026-12-09; interaction-guide §2, the weather window) ----------
+// The day stays on layer 4: a new weather rolls in over the same place, no camera move. The sky and the weather
+// animation crossfade (showWeather, called through `flip`); the old weather's own pieces fade out while the new
+// one's fade in, as a season turns. The sheltering branch is the exception: it's lifted back up out of the frame
+// when the rain stops, and lowered in again (its usual drop) once the new sky has turned.
+// Wet and dry grass slopes crossfade too (the old picture is laid over the new one and fades).
+// The clothesline isn't touched (its props keep hanging, js/promises.js).
+//   changeWeatherHere(to, { flip }) – `flip()` sets the state's weather (it calls showWeather); returns a promise
+//   that resolves once everything has settled.
+const WX_OUT = 0.8;  // s: the old weather's pieces fade out
+const WX_IN = 1.1;   // s: the new weather's pieces fade in
+const WX_LIFT = 1.1; // s: the branch is lifted back up
+let changing = false;
+export const isChangingWeather = () => changing;
+export async function changeWeatherHere(to, { flip } = {}) {
+  const sc = scenes[current];
+  const from = stage.dataset.weather;
+  if (!sc || !visible || changing || busy || to === from) return false;
+  changing = true;
+  const gsap = window.gsap;
+  const quick = reducedMotion();
+  const has = (l, w) => !l.weather || l.weather.split(' ').includes(w);
+  const extras = (sc.extra ?? []).filter((l) => !testDrops(l));
+  const leaving = extras.filter((l) => has(l, from) && !has(l, to));
+  const arriving = extras.filter((l) => !has(l, from) && has(l, to));
+  const elOf = (l) => world.querySelector(`:scope > .plane > .paper[data-id="${l.id}"]`);
+  // the scene's own cutouts that show by weather (css/stage.css), not built per weather
+  const shown = (el, w) => (el.dataset.weather ?? '').split(' ').includes(w);
+  const cssPieces = [...world.querySelectorAll('.view .paper[data-weather]')];
+  const cssOut = cssPieces.filter((el) => shown(el, from) && !shown(el, to));
+  const cssIn = cssPieces.filter((el) => !shown(el, from) && shown(el, to));
+
+  // 1. the new weather's pieces are built now, hidden (they only show once the weather flips), each in its plane
+  //    and in the scene's order, so they stack as they would have if the scene had been built in this weather
+  const built = [];
+  for (const l of arriving) {
+    const plane = planeFor(world, l.depth, ghost);
+    const p = makePaper(l, {});
+    const next = extras.slice(extras.indexOf(l) + 1).map(elOf).find((el) => el && el.parentElement === plane);
+    plane.insertBefore(p, next ?? null);
+    built.push([p, l]);
+  }
+  // 2. the old weather's pieces stay on screen while they fade (inline display beats the stylesheet)
+  const outEls = [...leaving.map(elOf).filter(Boolean), ...cssOut];
+  outEls.forEach((el) => { el.style.display = 'block'; });
+  // the grass slopes: the old picture laid over the new one, fading
+  const wetCopies = [...world.querySelectorAll('img[data-wet]')].map((img) => {
+    const c = img.cloneNode();
+    delete c.dataset.wet; // refreshGround mustn't swap the copy too
+    img.after(c);
+    return c;
+  });
+  // 3. the weather turns: sky, rain, light (showWeather) and the cutouts that show by weather
+  built.forEach(([p, l]) => { if (l.enter !== 'drop') gsap.set(p, { opacity: 0 }); });
+  cssIn.forEach((el) => gsap.set(el, { opacity: 0 }));
+  flip?.();
+  const tweens = [];
+  // out
+  for (const el of outEls) {
+    const l = leaving.find((x) => x.id === el.dataset.id);
+    if (l?.enter === 'drop' && !quick) {
+      // lifted back up the way it came, swinging a little as it goes
+      el.dataset.entering = '1'; // not landed any more: the rain stops landing on it (js/shelter.js)
+      gsap.killTweensOf(el);
+      gsap.set(el, { transformOrigin: l.pivot ?? (l.ownString ? '50% 0%' : '50% -1400px') });
+      tweens.push(gsap.timeline()
+        .to(el, { rotation: -0.8, duration: 0.35, ease: 'sine.out' })
+        .to(el, { y: -(1000 - l.y + 200), rotation: 0.4, duration: WX_LIFT, ease: 'back.in(1.3)' }, '>-0.1'));
+    } else tweens.push(gsap.to(el, { opacity: 0, duration: quick ? 0.3 : WX_OUT, ease: 'sine.inOut' }));
+  }
+  wetCopies.forEach((c) => tweens.push(gsap.to(c, { opacity: 0, duration: quick ? 0.3 : WX_IN, ease: 'sine.inOut' })));
+  // in
+  for (const [p, l] of built) {
+    if (l.enter === 'drop') {
+      // the branch comes down once the new sky has mostly turned (its usual entrance, js/stage.js enterPiece)
+      if (quick) continue;
+      p.style.visibility = 'hidden';
+      tweens.push(gsap.delayedCall(0.7, () => { p.style.visibility = ''; enterPiece(p, { ...l, delay: 0 }, 0); }));
+    } else tweens.push(gsap.to(p, { opacity: 1, duration: quick ? 0.3 : WX_IN, delay: quick ? 0 : 0.25, ease: 'sine.inOut' }));
+  }
+  cssIn.forEach((el) => tweens.push(gsap.to(el, { opacity: 1, duration: quick ? 0.3 : WX_IN, delay: quick ? 0 : 0.25, ease: 'sine.inOut' })));
+  await Promise.all(tweens.map((t) => t.then?.() ?? t));
+  // 4. tidy up: the old weather's built pieces go, the ones that show by weather are hidden by the stylesheet again
+  leaving.map(elOf).filter(Boolean).forEach((el) => { gsap.killTweensOf(el); el.remove(); });
+  cssOut.forEach((el) => { el.style.display = ''; gsap.set(el, { clearProps: 'opacity' }); });
+  cssIn.forEach((el) => gsap.set(el, { clearProps: 'opacity' }));
+  wetCopies.forEach((c) => c.remove());
+  changing = false;
+  return true;
+}
+
 export function hideScene() {
   setGlass(true); // back to looking out of the window (choosing the weather)
   if (!visible) return;

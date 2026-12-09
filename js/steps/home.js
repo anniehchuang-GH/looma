@@ -28,6 +28,8 @@ import { reducedMotion } from '../motion.js';
 import { spotTapped, closeTalk, talking, startTalkVisit } from './talk.js';
 import { arrival } from '../arrival.js';
 import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention } from '../hotspots.js';
+import { changeWeatherHere, isChangingWeather } from '../stage.js';
+import { weathers } from '../../config/weathers.js';
 import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
 import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
@@ -238,7 +240,9 @@ function openPromise(id) {
     choices: [{ id: 'done', label: 'Done' }, { id: 'letgo', label: 'Let it go' }],
     onChoose: (c) => { closeStory().then(() => afterClose(false)); if (c.id === 'letgo') letGo(b); else finishPromise(b); },
     feature,
-    exit: { label: 'Close', onExit: () => { closeStory().then(() => afterClose(false)); } },
+    // no ✕ here (designer, 2026-12-09): only the question you get by tapping an object has one. A tap outside or Esc
+    // still leaves it on the line.
+    exit: { label: 'Close', button: false, onExit: () => { closeStory().then(() => afterClose(false)); } },
   });
 }
 
@@ -382,9 +386,30 @@ function finish(obj) {
 }
 
 // The entry point the scene will call once objects live in it.
+// THE WEATHER WINDOW (2026-12-09; interaction-guide §2): tap the round window on the trunk and the weather names
+// appear, one at a time like any other answer. Sending one rolls the new weather in where you are (js/stage.js
+// changeWeatherHere): the sky and the weather's own things fade across, the branch lifts or lowers. The day doesn't
+// move on (changing the weather isn't one of the day's things), and the props on the clothesline stay.
+// Today's weather isn't offered (choosing it would change nothing).
+function weatherView() {
+  lookAt('wxwindow');
+  const here = getState().weather;
+  story({
+    text: 'Has the weather changed?',
+    choices: weathers.filter((w) => w.id !== here).map((w) => ({ id: w.id, label: w.label })),
+    onChoose: (c) => {
+      closeStory().then(() => afterClose(false)); // nothing to say back: the new weather is the answer
+      changeWeatherHere(c.id, { flip: () => setState({ weather: c.id }) });
+    },
+    exit: close(),
+  });
+}
+
 export function openObject(id) {
   if (id === 'creature') return startle(); // tapped: it startles for a moment (js/creature.js)
   if (storyOpen() || talking()) return; // a question or the small talk is open
+  if (isChangingWeather()) return; // a new weather is rolling in
+  if (id === 'wxwindow') { openerId = id; return weatherView(); } // the weather window (interaction-guide §2)
   react('look', id); // a tap: just a glance toward it (js/creature.js)
   // the small talk spots (2026-12-08): the campfire flares, the sheltering branch rustles and shakes off water
   // (js/rustle.js), a hanging cloud swings; then the world may ask (js/steps/talk.js). None of them is a task.
@@ -543,6 +568,9 @@ function drawObjects() {
       flick: isToss(o) || (o.tap === 'stack' && !isStacked(o.id)), // twigs, fallen leaves, loose stones: tap, or swipe up
     };
   });
+  // The weather window (2026-12-09): no sparkle (sparkles mean something to do; this stays quiet, one weather a day
+  // is the norm). Only the round sky inside the bark is the button (the hole in window_weather.json).
+  items.push({ id: 'wxwindow', label: 'Change the weather', state: 'idle', preset: null, anchor: [0.5, 0.52], delay: 0, area: [0.2, 0.23, 0.8, 0.81] });
   // The campfire: a button with no sparkle (preset null). Its button only shows where the scene has a fire.
   items.push({ id: 'fire', label: 'Campfire', state: 'idle', preset: null, anchor: [0.5, 0.5], delay: 0 });
   // The creature: a button with no sparkle too; tapping it makes it startle (2026-12-06). First in the list, so

@@ -840,7 +840,7 @@ function treeWindows() {
 // No glass: the bark hole (windows/window_weather, its middle cut out) in front of one round watercolor sky per weather
 // (windows/sky_<weather>, only the day's shows), with a soft shadow inside the hole's top edge so the sky sits inside
 // the trunk. Rain lines and the hour's light come from code (the rain, the day's wash) like everywhere else.
-// Not tappable yet: changing the weather from it comes with to-do row 55.
+// Tappable (2026-12-09, to-do row 55): `tap: 'wxwindow'` opens the weather names (js/steps/home.js weatherView).
 // HOLE: the hole in window_weather's own pixels (assets/objects/windows/window_weather.json).
 const HOLE = { cx: 252, cy: 262.7, r: 143.4, w: 508, h: 506 };
 function weatherWindow([x, y, w]) {
@@ -854,7 +854,7 @@ function weatherWindow([x, y, w]) {
   // the shadow inside the top edge: a ring that's darker where the hole's rim overhangs (light from above)
   const { image, ...shade } = obj('wxsky_shade', 'none', 1, [sx, sy, sw], { shape: 'round',
     color: 'radial-gradient(circle at 50% 60%, rgba(70, 45, 25, 0) 58%, rgba(70, 45, 25, 0.38) 70%)' });
-  return [...skies, shade, obj('wxwindow', 'windows/window_weather', HOLE.w / HOLE.h, [x, y, w])];
+  return [...skies, shade, obj('wxwindow', 'windows/window_weather', HOLE.w / HOLE.h, [x, y, w], { tap: 'wxwindow' })];
 }
 // ---------- THE CREATURE (2026-12-06 night; decision log, "小獸的設計方向") ----------
 // The designer's hand-drawn poses (assets/creature/, 1400 × 1050, feet on y 990), cropped to one shared box with a
