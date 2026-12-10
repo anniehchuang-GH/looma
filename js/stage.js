@@ -503,6 +503,19 @@ function makePaper(l, opts) {
   const onStack = l.tap && stacked.get(l.tap);
   if (onStack) { window.gsap.set(p, { x: onStack.x, y: onStack.y, rotation: onStack.rotation }); p.style.zIndex = onStack.z; } // Foggy's stack, kept across rebuilds
   if (l.enter && opts.enterAt != null && !reducedMotion()) enterPiece(p, l, (performance.now() - opts.enterAt) / 1000);
+  if (l.hang) {
+    // hangs from its top (the weather window's wreath, the birdhouse; 2026-12-09): a gust swings the picture (like the
+    // clouds), and the cutout itself sways a little all the time. `hangFrom` {x, y} (world): it hangs from that point
+    // instead (the bird on the birdhouse's perch, so the two move as one). `hangMax`: the most a gust turns it, in
+    // degrees. Reduce motion: still.
+    const o = l.hangFrom
+      ? `${(((l.hangFrom.x - (l.x - l.w / 2)) / l.w) * 100).toFixed(2)}% ${(((l.y + l.h - l.hangFrom.y) / l.h) * 100).toFixed(2)}%`
+      : '50% 0%';
+    const img = p.querySelector('.paper-img');
+    if (img) { img.style.transformOrigin = o; p.dataset.hang = l.hangFrom?.x ?? l.x; }
+    if (l.hangMax) p.dataset.hangMax = l.hangMax;
+    if (!reducedMotion()) window.gsap.fromTo(p, { rotation: -0.8 }, { rotation: 0.8, transformOrigin: o, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  }
   if (l.ownString) {
     // a hanging cloud: swings a little on its string when a gust blows through (see `looma:gust` below)
     const img = p.querySelector('.paper-img');
@@ -588,11 +601,12 @@ function swingClouds(strength) {
     if (p.dataset.entering || p.style.visibility === 'hidden') continue;
     const img = p.querySelector('.paper-img');
     const delay = Math.max(0, (WORLD.w - +p.dataset.hang) / 1200);
+    const r = p.dataset.hangMax ? Math.min(a, +p.dataset.hangMax) : a; // the birdhouse never swings far, even on Stormy
     gsap.killTweensOf(img, 'rotation');
     gsap.timeline({ delay })
-      .to(img, { rotation: a, duration: 0.7, ease: 'sine.out' })
-      .to(img, { rotation: -a * 0.45, duration: 1.1, ease: 'sine.inOut' })
-      .to(img, { rotation: a * 0.18, duration: 1.2, ease: 'sine.inOut' })
+      .to(img, { rotation: r, duration: 0.7, ease: 'sine.out' })
+      .to(img, { rotation: -r * 0.45, duration: 1.1, ease: 'sine.inOut' })
+      .to(img, { rotation: r * 0.18, duration: 1.2, ease: 'sine.inOut' })
       .to(img, { rotation: 0, duration: 1.3, ease: 'sine.inOut' });
   }
 }

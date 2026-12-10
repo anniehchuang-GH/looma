@@ -29,7 +29,7 @@ import { getState, subscribe } from './state.js';
 import { reducedMotion } from './motion.js';
 import { arrival } from './arrival.js';
 import { sparksAt } from './hotspots.js';
-import { CREATURE_SPOTS, CREATURE_WALK, CREATURE_ROAM, CREATURE_TREE, CREATURE_FEET, creatureGround } from '../config/scenes.js';
+import { CREATURE_SPOTS, CREATURE_SPOTS_W, CREATURE_WALK, CREATURE_ROAM, CREATURE_TREE, CREATURE_FEET, creatureGround } from '../config/scenes.js';
 
 const POSES = ['frizzy', 'warm', 'cup', 'rest', 'sunny', 'flower', 'sunbathe', 'startled_a', 'startled_b',
   'look_left', 'look_right', 'ready', 'content', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch',
@@ -69,10 +69,11 @@ let warmingUntil = 0;     // fire days: warming itself by the fire for a little 
 let lastPointer = null;   // where the last tap was: it startles away from it
 
 // The poses with no spot of their own on layer 4 borrow one; the reactions and the startle stay where it is.
-const SPOT_OF = { idle_tail: 'idle_cup', idle_watch: 'frizzy', sleep_drool: 'idle_flop',
+export const SPOT_OF = { idle_tail: 'idle_cup', idle_watch: 'frizzy', sleep_drool: 'idle_flop',
   // (2026-12-09) Sunny by the hollow: sitting with a flower, or sprawled in the sun on the rug
   sunny: 'frizzy', flower: 'idle_cup', sunbathe: 'idle_flop' };
-const spotFor = (pz) => (CREATURE_SPOTS.creature_fire?.[pz] ? pz : SPOT_OF[pz] ?? null);
+// a weather's own spot for this pose (config/scenes.js SPOTS4_BY_WEATHER) comes first
+const spotFor = (pz) => (CREATURE_SPOTS_W[getState().weather]?.[pz] || CREATURE_SPOTS.creature_fire?.[pz] ? pz : SPOT_OF[pz] ?? null);
 
 const papers = () => document.querySelectorAll('#stage .paper[data-creature]');
 // (2026-12-09) The whole day is on layer 4 now, so Sunny no longer walks the meadow's slopes and Cloudy no longer strolls
@@ -101,13 +102,18 @@ function pose() {
 // Layer 4: each pose has its own spot (config/scenes.js SPOTS4: on the rug, on the stump…). Moving a cutout
 // is a plain change of its box: no slide between spots (paper theatre: the piece is simply set down elsewhere).
 function place(p, spotPose) {
-  const b = CREATURE_SPOTS[p.dataset.id]?.[spotPose];
-  if (!b || p.dataset.spot === spotPose) return;
-  p.dataset.spot = spotPose;
+  const w = getState().weather;
+  const own = p.dataset.id === 'creature_fire' && CREATURE_SPOTS_W[w]?.[spotPose]; // this weather's own spot for the pose
+  const b = own || CREATURE_SPOTS[p.dataset.id]?.[spotPose];
+  const key = own ? `${w}:${spotPose}` : spotPose;
+  if (!b || p.dataset.spot === key) return;
+  p.dataset.spot = key;
+  p.style.rotate = own?.spotRot ? `${own.spotRot}deg` : ''; // a spot can tilt the pose to fit (e.g. along a branch)
   Object.assign(p.style, { left: `${b.x - b.w / 2}px`, bottom: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
 }
 
 function apply({ wobble = true } = {}) {
+  if (window.__creatureTool) return; // the placement tool (#creaturetool, js/creaturetool.js) holds it still
   const now = pose();
   // Stormy's restless look-around stands where it arrived (frizzy); a glance in reply to a tap stays where it is
   const scanning = idleOf[getState().weather] === 'scan';
@@ -133,7 +139,9 @@ function apply({ wobble = true } = {}) {
     // Cloudy: anything but its three tree poses happens back down on the lawn (set down there: paper theatre)
     if (lawn && p.dataset.tree && !TREE_POSES.has(now) && !startled) setLawn(p, roamAt);
     // a mirrored reaction picture (TALK_POSES), or Cloudy's walk facing the way it goes; the startle mirrors itself
-    const flip = startled ? null : reaction ? reaction.flip : lawn && cw.on ? cw.dir : 1;
+    // a pose placed mirrored at this weather's spot (SPOTS4_BY_WEATHER `flip: true`, e.g. up in the tree) faces the other way
+    const spotFlip = CREATURE_SPOTS_W[getState().weather]?.[placed]?.spotFlip ? -1 : 1;
+    const flip = startled ? null : reaction ? reaction.flip : lawn && cw.on ? cw.dir : spotFlip;
     if (flip !== null && +(p.dataset.flip ?? 1) !== flip) {
       p.dataset.flip = flip;
       window.gsap.set(img, { scaleX: flip, transformOrigin: '50% 96%' });
@@ -355,8 +363,9 @@ const IDLE_SETS = {
 // (2026-12-09) by the hollow all day: Cloudy looks about and potters with its cup (no flopping: it gets on with things);
 // Sunny sprawls in the sun, sits with a flower, stands and looks out
 if (!ROAMING) Object.assign(IDLE_SETS, {
-  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'idle_watch'],
-  sunny: ['sunbathe', 'flower', 'idle_watch', 'flower', 'idle_cup'],
+  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'idle_watch', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
+  sunny: ['sunbathe', 'flower', 'idle_watch', 'flower', 'idle_cup', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
+  // (2026-12-09, designer) Sunny and Cloudy climb the tree again: on layer 4 now, at their spots in SPOTS4_BY_WEATHER
 });
 const pickIdle = (w) => {
   const set = IDLE_SETS[w] ?? [];

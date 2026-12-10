@@ -272,7 +272,7 @@ const meadowClusters = () => {
 //   corners, clear of the twigs, leaves and stones on the ground (`corner`).
 const BOTTOM4 = PORTRAIT ? -260 : typeof innerWidth === 'undefined' ? 5 : Math.round(5 - Math.max(0, 1.6 - innerWidth / innerHeight) * 300);
 const FRONT4 = PORTRAIT
-  ? { a: [1120, 1140], b: [1610, 1635], bushW: [380, 420], flowerH: [350, 390], grassH: [190, 230],
+  ? { a: [1120, 1140], b: [1610, 1635], bushW: [380, 420], flowerH: [260, 290], grassH: [190, 230], // flowers 350–390 → 260–290 (designer, 2026-12-09: too big on phones)
       corner: { a: [1060, 1080], b: [1690, 1710] } }
   : { a: [760, 830], b: [1660, 1720], bushW: [440, 520], flowerH: [300, 340], grassH: [180, 220] };
 // z: in front of all the grass on layer 4, the front-corner clumps too (z 100; designer, 2026-12-09: every grass behind the bushes)
@@ -799,15 +799,13 @@ function treeMushrooms() {
   // (2026-12-09, designer's layout, world-guide §4) the whole day is on layer 4 and Cloudy has no fire, so the mushrooms
   // grow where the fire would be, and by the right-hand root. Was: cream on the left roots (33.2, 77.2 …), the pair by
   // the root left of the hollow (49.2, 88.4).
+  // (2026-12-09, designer's phone mockup) all inside what a phone shows: tall cream ones by the mailbox's roots, a small
+  // one up on the trunk, the pair in the grass in front, the terracotta ones by the right root. The same on desktop.
   const clumps = [
-    // (the fire's ring stays now, so the cream ones are back on the left roots until the designer redraws where they grow)
-    ['cream', 33.2, 77.2, 22.5], ['cream', 36.2, 76.4, 10.4], ['cream', 34.5, 84.8, 13.0],   // left roots: one tall, two small
-    // right root: one big, two small (phones: further in, they hung off the right edge there)
-    ...(PORTRAIT ? [['terra', 81.6, 91.4, 15.5], ['terra', 83.4, 93.6, 8.0], ['terra', 79.6, 95.6, 8.0]]
-      : [['terra', 85.1, 90.6, 17.7], ['terra', 87.1, 92.9, 8.7], ['terra', 82.9, 95.1, 8.5]]),
-    ['pair', PORTRAIT ? 76.4 : 79.0, PORTRAIT ? 99.0 : 97.4, 18.5],                           // in front of the basket's stump, by the right root
+    ['cream', 40.6, 88.0, 22.5], ['cream', 42.6, 86.8, 10.4], ['cream', 58.0, 50.5, 8.0],  // left roots, and one on the trunk by the hollow's rim
+    ['pair', 45.8, 104.0, 18.5],                                                             // in the grass in front, left
+    ['terra', 75.6, 92.0, 15.5], ['terra', 77.4, 93.5, 8.0], ['terra', 73.8, 94.5, 8.0],     // by the right root (lower, the desktop's front bush hides them)
   ];
-
   return clumps.map(([kind, x, y, hPct], i) => {
     const [image, ratio] = M[kind];
     // each clump is one button (2026-12-07): tapping any of its mushrooms asks the mushroom question
@@ -830,7 +828,8 @@ function treeWindows() {
   // the mockup by lining up the mailbox, pillow, fire and basket; the round one then a touch higher and bigger, clear of
   // the hollow's rim below and the arched window above (designer). Was round 77.1, 34.7, 8.3 / arch 71.3, 52.6, 9.5.
   // (2026-12-09) the round one is now the weather window (weatherWindow below), so Cloudy keeps one window: the arched one.
-  return [...weatherWindow([71.6, 51.2, 9.0]), ...[['arch', 'win2', 72.3, 31.2, 6.9]].flatMap(([shape, tap, x, y, w]) => [
+  // The weather window's spot: from the designer's guide boxes on the phone mockup (was 71.6, 51.2, 9.0).
+  return [...weatherWindow([71.2, 52.2, 9.0]), ...[['arch', 'win2', 75, 31.2, 6.9]].flatMap(([shape, tap, x, y, w]) => [
     obj(`${tap}_hole`, `windows/window_${shape}_hole`, R[shape], [x, y, w], { tap }),
     obj(`${tap}_done`, `windows/window_${shape}_done`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
     obj(`${tap}_glow`, `windows/window_${shape}_glow`, R[shape], [x, y, w], { fill: `cloudy:${tap}` }),
@@ -854,7 +853,10 @@ function weatherWindow([x, y, w]) {
   // the shadow inside the top edge: a ring that's darker where the hole's rim overhangs (light from above)
   const { image, ...shade } = obj('wxsky_shade', 'none', 1, [sx, sy, sw], { shape: 'round',
     color: 'radial-gradient(circle at 50% 60%, rgba(70, 45, 25, 0) 58%, rgba(70, 45, 25, 0.38) 70%)' });
-  return [...skies, shade, obj('wxwindow', 'windows/window_weather', HOLE.w / HOLE.h, [x, y, w], { tap: 'wxwindow' })];
+  // a flower wreath around it (2026-12-09, designer's mockup): it makes the window read as something to touch. It hangs
+  // from the top and sways a little all the time, and swings with a gust (js/stage.js, \`hang\`).
+  const wreath = obj('wx_wreath', 'home/wreath', 410 / 398, [x, y + 1.9, w * 1.23], { hang: true });
+  return [...skies, shade, obj('wxwindow', 'windows/window_weather', HOLE.w / HOLE.h, [x, y, w], { tap: 'wxwindow' }), wreath];
 }
 // ---------- THE CREATURE (2026-12-06 night; decision log, "小獸的設計方向") ----------
 // The designer's hand-drawn poses (assets/creature/, 1400 × 1050, feet on y 990), cropped to one shared box with a
@@ -889,14 +891,64 @@ const creature = (id, x, feet, h, more = {}) => ({
 // The startled pose stays wherever it was. (id: not 'creature', which layer 4's swap still hides, from the old stand-in.)
 // (2026-12-07: the same spots in the bigger box; + Rainy's idles on the rug, from the designer's two sketches.
 // The other poses borrow a spot: js/creature.js SPOT_OF; the reactions stay wherever it is.)
-const SPOTS4 = {
-  frizzy:    { x: 1403, y: 219, h: 244 },
-  warm:      { x: 1458, y: 134, h: 309 },
-  cup:       { x: 1464, y: 136, h: 310 },
-  rest:      { x: 1427, y: 201, h: 265 },
-  idle_flop: { x: 1429, y: 224, h: 254 },
-  idle_cup:  { x: 1460, y: 222, h: 266 },
+const SPOTS4 = {   // Rainy's, placed by the designer with the tool (#creaturetool, 2026-12-09); the default for every weather
+  frizzy:    { x: 1522, y: 218, h: 236 },
+  warm:      { x: 1499, y: 113, h: 255 },
+  cup:       { x: 1501, y: 112, h: 260 },
+  rest:      { x: 1505, y: 236, h: 225 },
+  idle_flop: { x: 1453, y: 215, h: 239 },
+  idle_cup:  { x: 1516, y: 244, h: 225 },
 };
+// Each weather can place any of its poses on its own (designer, 2026-12-09: Sunny's sprawl isn't Rainy's flop). A pose
+// a weather doesn't list here uses SPOTS4, then the spot it borrows (js/creature.js SPOT_OF). Placed with #creaturetool.
+export const SPOTS4_BY_WEATHER = {
+  rainy: {
+    leaf: { x: 1481, y: 219, h: 217 },   // the blanket: the same spot as Foggy's (designer, 2026-12-09)
+  },
+  stormy: {
+    leaf: { x: 1481, y: 219, h: 217 },   // the blanket: the same spot as Foggy's
+  },
+  foggy: {   // placed by the designer with #creaturetool (2026-12-09)
+    rest:        { x: 1505, y: 235, h: 225 },
+    leaf:        { x: 1481, y: 219, h: 217 },
+    warm:        { x: 1470, y: 190, h: 229 },
+    cup:         { x: 1467, y: 189, h: 230 },
+    idle_tail:   { x: 1481, y: 242, h: 217, rot: 15 },
+    sleep_drool: { x: 1475, y: 195, h: 213, flip: true },
+  },
+  cloudy: {   // placed by the designer with #creaturetool (2026-12-09)
+    idle_watch:    { x: 1531, y: 108, h: 236 },
+    idle_cup:      { x: 1403, y: 50, h: 278 },
+    idle_tail:     { x: 1175, y: 190, h: 228, flip: true },
+    rest:          { x: 1469, y: 213, h: 225, flip: true },
+    leaf_light:    { x: 1477, y: 200, h: 221 },
+    cloudy_branch: { x: 1098, y: 256, h: 230 },   // up in the tree (Sunny and Cloudy climb it)
+    cloudy_drape:  { x: 1434, y: 523, h: 197, flip: true, rot: -34 },
+    cloudy_crook:  { x: 1111, y: 275, h: 218, flip: true, rot: 2 },
+  },
+  sunny: {   // placed by the designer with #creaturetool (2026-12-09); up in the tree, the same spots as Cloudy's
+    sunbathe:      { x: 1367, y: 59, h: 272, flip: true },
+    flower:        { x: 1319, y: 8, h: 257, flip: true },
+    idle_watch:    { x: 1372, y: 5, h: 236, flip: true },
+    idle_cup:      { x: 1235, y: 18, h: 274 },
+    rest:          { x: 1478, y: 224, h: 225, flip: true },
+    leaf_light:    { x: 1455, y: 189, h: 227 },
+    cloudy_branch: { x: 1098, y: 256, h: 230 },
+    cloudy_drape:  { x: 1434, y: 523, h: 197, flip: true, rot: -34 },
+    cloudy_crook:  { x: 1111, y: 275, h: 218, flip: true, rot: 2 },
+  },
+};
+// the poses each weather shows by the hollow (js/creature.js pose() and IDLE_SETS): the ones the tool lists
+// + the blankets (2026-12-09, designer: resting under a different blanket by the weather; leaf = wrapped right up on the
+// fire days, leaf_light = a light cover on Sunny and Cloudy). Placed now; resting under them comes with the pillow's path.
+export const WEATHER_POSES = {
+  rainy:  ['frizzy', 'warm', 'cup', 'rest', 'leaf', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
+  stormy: ['frizzy', 'warm', 'cup', 'rest', 'leaf', 'idle_flop', 'idle_tail', 'idle_watch'],
+  foggy:  ['rest', 'leaf', 'warm', 'cup', 'idle_flop', 'idle_cup', 'idle_tail', 'sleep_drool'],
+  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'cup', 'rest', 'leaf_light', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
+  sunny:  ['sunbathe', 'flower', 'idle_watch', 'idle_cup', 'cup', 'rest', 'leaf_light', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
+};
+export const CREATURE_SPOTS_W = {}; // weather → pose → { x, y, w, h } (filled in below)
 // (2026-12-09) every weather: the whole day is on layer 4 now, Sunny and Cloudy too (they had their own on the meadow / big tree)
 const CREATURE4 = { ...creature('creature_fire', 0, 0, 0, { weather: 'sunny cloudy rainy stormy foggy' }), ...box(SPOTS4.frizzy), withPicture: true };
 
@@ -915,13 +967,19 @@ export const BASKET_FILL = [
   { id: 'bf_mush3', fill: 'cloudy:mush3', image: 'ground/mushroom_terracotta', ratio: 0.837, at: [74.1, 74.6, 1.9], rotate: -4 },
 ]
 function basketFill() {
-  return BASKET_FILL.map((f) => obj(f.id, f.image, f.ratio, f.at, { rotate: f.rotate, fill: f.fill }));
+  return BASKET_FILL.map((f) => obj(f.id, f.image, f.ratio, f.at, { rotate: f.rotate, fill: f.fill, weather: 'never' }));
 }
+// The birdhouse hangs from its rope (designer, 2026-12-09): it sways a little all the time and swings with a gust, never
+// much (hangMax, degrees: Stormy's strong gusts mustn't throw it about). The bird on its perch sways with it, around the
+// same point (hangFrom: the top of the rope, in world units).
+const BIRDHOUSE = obj('birdhouse', 'birdhouse/web/birdhouse', 0.938, [73.5, 75, 9.4], { hang: true, hangMax: 1.6 });
+const BIRDHOUSE_BIRD = obj('birdhouse_bird', 'birds/flight/bird_chickadee_1', 1, [73.8, 74, 4],
+  { flip: true, hang: true, hangMax: 1.6, hangFrom: { x: BIRDHOUSE.x, y: BIRDHOUSE.y + BIRDHOUSE.h } });
 // back to front. `tap` = the object id in config/objects.js: a button over it in the scene (js/hotspots.js)
 const BY_TREE = [
   ...treeWindows(), // on the trunk, behind everything else
-  obj('rug', 'furniture/rug_green_x2', 2.398, [63.0, 80.5, 10.6]),
-  obj('pillow', 'rainy/pillow_square_pink_x2', 1.035, [64.5, 77.6, 6.4], { tap: 'pillow' }), // 67 → 64.5 (2026-12-06): too close to the basket, easy to tap the wrong one
+  obj('rug', 'furniture/rug_green_x2', 2.398, [61, 85, 14.5]),
+  obj('pillow', 'rainy/pillow_square_pink_x2', 1.035, [58, 77, 6.8], { tap: 'pillow' }), // (designer, 2026-12-09) 64.5 → 59.6: the three doors spread evenly, the pillow clear of the birdhouse // 67 → 64.5 (2026-12-06): too close to the basket, easy to tap the wrong one
   // LEAF BED (designer's mockup, 2026-12-08, second pass). Stormy's fallen leaves go straight onto the rug in the
   // hollow and become a bed: every two leaves make one small bed of leaves, two of them side by side at most. A leaf
   // that's waiting for its pair lies loose on the rug, so every tap shows something at once (a portfolio piece: the
@@ -944,28 +1002,37 @@ const BY_TREE = [
   // table for the cup, behind the fire (57.0, 82.6, 5.6); the creature carries its own cup now.
   // (2026-12-07, third pass: a soft ellipse under it still read as floating) the shadow is drawn from the stump's
   // own bottom edge and sits inside the cutout (`contactImage`, tools/contact_shadow.py): it hugs the base line
-  obj('stump_table', 'furniture/stump_b', 1.303, [60.5, 96.5, 6.5], { contactImage: 'objects/furniture/stump_b_contact' }),
+  // (2026-12-09, designer) no stump seat any more: the creature sits on the ground by the fire to drink its tea and warm up.
+  // Was: obj('stump_table', 'furniture/stump_b', 1.303, [60.5, 96.5, 6.5], …)
   // (2026-12-06) no cup on the table any more: the creature carries its own teacup (on its head), and drinking
   // is its reaction when you answer the campfire's small talk. Was:
   // obj('cup', 'smalltalk/mug_blue_a', 0.781, [56.7, 76.0, 2.5], { weather: 'cloudy rainy stormy foggy' }),
   // (2026-12-06 night) no stool: it wasn't used and the spot was crowded (designer). Was:
   // obj('stool', 'furniture/stool_legs', 1.058, [62.2, 84.0, 3.7]),
-  obj('basket_stump', 'furniture/stump_small', 1.007, [74.3, 85.5, 5.2], { contactImage: 'objects/furniture/stump_small_contact' }),
-  // (2026-12-07) the basket isn't a button any more: it shows what was gathered today (flowers on a sunny day,
-  // mushrooms on a cloudy one), between its back and front halves (BASKET_FILL below, js/stage.js setBasketFill)
-  obj('basket_back', 'baskets/basket_a_back', 0.616, [74.2, 78.2, 5.8], { contactImage: 'objects/baskets/basket_a_back_contact' }), // sits on the stump: a shadow along where it touches (2026-12-07)
-  ...basketFill(),
-  obj('basket_front', 'baskets/basket_a_front', 0.616, [74.2, 78.2, 5.8]),
-  obj('mailbox', 'rainy/mailbox_wall_x2', 1.100, [43.0, 69.5, 8.1], { tap: 'mailbox' }),
+  // (2026-12-09, designer) the basket is gone: the birdhouse has its spot, and picked flowers will hang around the tree.
+  // The birdhouse (2026-12-09): the door for reaching out. It hangs from a short rope on the right root, where the basket
+  // was. A friend lives here (decision-log §2). Not a button yet: its path comes next. Placed from the designer's
+  // phone mockup (2026-12-09): higher, on the root beside the hollow.
+  BIRDHOUSE,
+  // the friend who lives there: one of the paper birds, standing on the little board under the door (first version: no
+  // cut-out doorway, it just stands on the perch; designer 2026-12-09). Facing into the scene.
+  BIRDHOUSE_BIRD,
+  // (2026-12-09, designer's layout) a red mailbox on a post, standing left of the hollow; closed, flag up: letters waiting.
+  // Was the wall mailbox on the trunk: obj('mailbox', 'rainy/mailbox_wall_x2', 1.100, [43.0, 69.5, 8.1], { tap: 'mailbox' })
+  // Placed from the designer's phone mockup (2026-12-09): higher, its box level with the hollow's rim.
+  // The flag is its own cutout (tools/mailbox_flag.py) so code can raise and lower it: it turns around its knob
+  // (pivot 60% across, 33.8% down the picture). Up = letters waiting; down once the mailbox is empty.
+  obj('mailbox', 'mailbox/web/mailbox_closed', 0.804, [46, 62.5, 6.8], { tap: 'mailbox' }), // (2026-12-09) placed by the designer's guide boxes on the phone mockup
+  obj('mailbox_flag', 'mailbox/web/mailbox_flag', 0.804, [46, 63, 6.8], { pivot: '60% 33.8%' }),
   // no campfire on Sunny / Cloudy days (designer, 2026-12-06)
   // tap: 'fire' (2026-12-06): tapping the campfire opens the small talk. No sparkle, no extra effect: the
   // flames already move, which is enough to invite a tap (designer). See js/steps/talk.js.
-  obj('fire_base', 'campfire_old/base_stones_x2', 1.715, [49.7, 95.6, 14.8], { weather: FIRE, tap: 'fire', contactImage: 'objects/campfire_old/base_stones_x2_contact' }),
+  obj('fire_base', 'campfire_old/base_stones_x2', 1.715, [52.0, 94.5, 13.8], { weather: FIRE, tap: 'fire', contactImage: 'objects/campfire_old/base_stones_x2_contact' }),
   // (2026-12-09, designer) on the days with no fire the ring of stones and wood stays, only the flames go. Not a button
   // there (the fire's small talk is for fire days).
-  obj('fire_base_cold', 'campfire_old/base_stones_x2', 1.715, [49.7, 95.6, 14.8], { weather: 'sunny cloudy', contactImage: 'objects/campfire_old/base_stones_x2_contact' }),
+  obj('fire_base_cold', 'campfire_old/base_stones_x2', 1.715, [52.0, 94.5, 13.8], { weather: 'sunny cloudy', contactImage: 'objects/campfire_old/base_stones_x2_contact' }),
   // stop-motion: the three flame pictures take turns (heights relative to flame_1; same width, bottoms lined up)
-  obj('fire_flame', 'campfire_old/flame_1', 0.829, [49.3, 87.4, 5.7],
+  obj('fire_flame', 'campfire_old/flame_1', 0.829, [52, 86.8, 5.3],
     { weather: FIRE, tap: 'fire', frames: [['objects/campfire_old/flame_2', 191 / 164], ['objects/campfire_old/flame_3', 175 / 164]] }),
   CREATURE4, // in front of the fire (on the stump it sits nearer than the fire), behind the twigs
   ...twigs(),
@@ -1076,6 +1143,11 @@ function onMeadow(l) {
     const big = { ...CREATURE4, ...box(spot) };
     (CREATURE_SPOTS.creature_fire ??= {})[pose] = big;
     (CREATURE_SPOTS.m_creature_fire ??= {})[pose] = onMeadow(big);
+  }
+  for (const [w, list] of Object.entries(SPOTS4_BY_WEATHER)) {
+    CREATURE_SPOTS_W[w] = {};
+    // `flip: true` in a spot = that pose faces the other way there; `rot` = turned this many degrees (#creaturetool)
+    for (const [pose, spot] of Object.entries(list)) CREATURE_SPOTS_W[w][pose] = { ...CREATURE4, ...box(spot), spotFlip: !!spot.flip, spotRot: spot.rot ?? 0 };
   }
   const ex = scenes.outside.extra, after = ex.findIndex((l) => l.id === 'root_left') + 1;
   ex.splice(after, 0, ...BY_TREE);                            // layer 4: in front of its picture and roots

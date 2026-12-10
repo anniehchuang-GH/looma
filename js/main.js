@@ -116,6 +116,8 @@ setState(jump);
 showWeather(getState().weather);
 syncScene(getState());
 startDev();
+// #creaturetool: drag the creature and size it per pose, then copy the numbers (dev only, js/creaturetool.js)
+if (new URLSearchParams(location.hash.slice(1)).has('creaturetool')) import('./creaturetool.js').then((m) => m.startCreatureTool());
 // Opening logo on every visit, then the weather (2026-12-06). Jumping ahead with #step=… skips it,
 // and so does #nointro. First visit → define the big event goes here once that step exists.
 const noIntro = jump.step || new URLSearchParams(location.hash.slice(1)).has('nointro');

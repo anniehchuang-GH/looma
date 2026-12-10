@@ -14,6 +14,9 @@ test-*.html
 
 # Full-size creature art (the site loads assets/creature/web/)
 assets/creature/*.png
+# Full-size door art (the site loads web/; tools/doors_web.py and tools/mailbox_flag.py make it)
+assets/objects/mailbox/*.png
+assets/objects/birdhouse/*.png
 
 # Working copies of the project docs (the docs live in the claude.ai project)
 docs/

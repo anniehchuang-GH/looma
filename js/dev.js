@@ -10,6 +10,7 @@
 //   #talk=<question id>       that small talk question comes first on its spot, no 30-second pause,
 //                             e.g. #step=home&weather=sunny&talk=q_sunny_season (ids in config/smalltalk.js)
 //   #nointro                  skip the opening logo (js/intro.js); #step=… skips it too
+//   #creaturetool             place the creature by hand: pick a pose, drag it, size it, copy the numbers (js/creaturetool.js)
 //   #dev                      this panel (below): each paper cutout shows its id,
 //                             Zoom out / Zoom in (stepped) and "Meadow → outside"
 //   t=<a,b,…>                 flicker test switches, each turns one suspect off

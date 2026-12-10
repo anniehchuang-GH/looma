@@ -24,6 +24,8 @@
   visibility: hidden;
   transform-origin: 50% 0;
 }
+/* phones: a little lower, so the plank's top edge sits below the corner Skip (designer, 2026-12-09: too crowded up there) */
+@media (max-width: 719px) { .time-tag { top: calc(-1 * var(--tag-w) * 0.36 + 28px); } }
 .time-tag-img { display: block; width: 100%; height: auto; user-select: none; }
 /* the plank's face: from about 61% to 95% of the picture's height */
 .time-tag-words {
