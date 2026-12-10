@@ -37,7 +37,8 @@
 //
 // Pictures: assets/objects/task_props/pinned/ (the strung pictures with the string taken off, tools/prop_pins.py;
 // pinned.json gives where the clothespin grips each one). The rope and the clothespin: assets/objects/clothesline/.
-// Each prop is a real button named by the task itself; at least 44 px; the group is named "Your promises, n of 3".
+// Each prop is a real button named by the task itself; at least 44 px; the group is named "On the line", with no
+// count (designer, 2026-12-10: "n of 3" read as a quest tracker and broke No numbers).
 // Reduce motion: the line and the props fade in, nothing sways.
 // Pull down to read (designer, 2026-12-08): the hand reaches for a pinned prop and tugs it down, as if taking it off the
 // line to look at it; down to take, up to send. The prop follows the finger with resistance (the clothespin holds), the
@@ -510,7 +511,7 @@ function drop(h, delay = 0) {
 function sync() {
   ensure();
   const list = promises();
-  layer.setAttribute('aria-label', `Your promises, ${list.length} of ${MAX_PROMISES}`);
+  layer.setAttribute('aria-label', 'On the line'); // no count (2026-12-10): screen readers list the props themselves
   const keep = new Set(list.map((b) => b.id));
   for (const [id, h] of live) {
     if (keep.has(id)) continue;

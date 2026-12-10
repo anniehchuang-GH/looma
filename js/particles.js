@@ -46,6 +46,11 @@ function overSpots(x, y, r, min) {
   }
   return 1 - spotK * (1 - a);
 }
+// (2026-12-10, feedback 1) While words are open, the clouds drifting in front of everything step back to almost nothing
+// (about half a second each way), like the rest of the scene dims around the object (css/objects.css .focus-veil).
+// The thinning over the words' box (overCard) stays underneath, in case they're ever drawn over them.
+let wordsK = 0;
+const wordsOff = () => 1 - 0.92 * wordsK;
 let raf = 0;
 let last = 0;
 
@@ -276,7 +281,7 @@ function rain() {
       b.globalAlpha = 1;
       far.draw(b, dt);
       findKeepOut();
-      if (nearFade > 0.01) nearSky.draw(f, dt, (c) => nearFade * (0.55 - 0.2 * inWorld) * overCard(c.x, c.y, c.s * 1.1, 0.15) * clearOfHollow(c));
+      if (nearFade > 0.01) nearSky.draw(f, dt, (c) => nearFade * (0.55 - 0.2 * inWorld) * overCard(c.x, c.y, c.s * 1.1, 0.15) * clearOfHollow(c) * wordsOff());
       updateShelter(); // where the branch's canopy is this frame (keeps the near rain and the ground under it dry)
       ground?.draw(f, dt, groundOpts());
       glow.draw(dt, groundOpts());
@@ -368,7 +373,7 @@ function storm() {
       stormSun(b, dt); // faint, behind the storm clouds
       sky.draw(b, dt, (c) => lowSky(c, inWorld));
       far.draw(b, dt);
-      if (nearFade > 0.01) nearSky.draw(f, dt, (c) => nearFade * 0.6 * overCard(c.x, c.y, c.s * 1.1, 0.15));
+      if (nearFade > 0.01) nearSky.draw(f, dt, (c) => nearFade * 0.6 * overCard(c.x, c.y, c.s * 1.1, 0.15) * wordsOff());
       updateShelter(); // where the branch's canopy is this frame (Stormy has it too, 2026-12-07)
       ground?.draw(f, dt, groundOpts());
       glow.draw(dt, groundOpts());
@@ -833,7 +838,7 @@ function clouds() {
         if (c.x - c.s * 0.9 > W) Object.assign(c, makePaper(-c.s * 0.9, c.size, c.yRange));
         if (c.front) drawPaper(f, c, Math.min(
           overCard(c.x, c.y, c.s * 1.1, 0.12),
-          overSpots(c.x, c.y, c.s * 0.9, 0.1))); // never in front of a hanging cloud
+          overSpots(c.x, c.y, c.s * 0.9, 0.1)) * wordsOff()); // never in front of a hanging cloud, nor of open words
         else drawPaper(b, c, 1);
       }
       // the sun glows a little through the paper clouds that drift over it
@@ -1179,10 +1184,13 @@ function frame(t) {
   // vanish after picking a weather and come back at the end, and the flicker stayed even with t=nonear)
   // where the card is: measured every 10th frame, not every frame (measuring forces a layout mid-frame)
   if (!(frameNo++ % 10)) {
-    cardBox = document.querySelector('.card')?.getBoundingClientRect() ?? null;
+    // the words: the frameless story since 2026-12-06 (js/choice.js); the check-in's .card otherwise. (Until 2026-12-10
+    // this looked for .card only, so nothing thinned over the story's words.)
+    cardBox = (document.querySelector('.story') ?? document.querySelector('.card'))?.getBoundingClientRect() ?? null;
     spotBoxes = [...document.querySelectorAll('.hotspot[data-obj^="cloud"]')].filter((b) => !b.hidden).map((b) => b.getBoundingClientRect());
   }
   spotK += ((spotBoxes.length ? 1 : 0) - spotK) * Math.min(1, dt * 1.5);
+  wordsK += ((document.body.classList.contains('story-open') ? 1 : 0) - wordsK) * Math.min(1, dt * 5);
   back.ctx.clearRect(0, 0, W, H);
   front.ctx.clearRect(0, 0, W, H);
   drawFading(dt); // the weather going away, under the new one (setEffect)

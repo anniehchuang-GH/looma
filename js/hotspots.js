@@ -126,7 +126,15 @@ function sync() {
     h.btn.dataset.state = it.state ?? 'idle';
     if (it.flick) h.btn.dataset.flick = '';
     else delete h.btn.dataset.flick;
-    h.btn.setAttribute('aria-label', it.label);
+    if (!it.place) h.btn.setAttribute('aria-label', it.label); // placed names are set every frame (placeName)
+    h.btn.style.zIndex = it.hit ?? ''; // which wins where two overlap: home.js's tap order, not the keyboard order
+  }
+  // the keyboard and screen reader order: the list's order (moved only when it differs, so focus isn't lost for nothing)
+  const want = items.filter((it) => live.has(it.id)).map((it) => live.get(it.id).btn);
+  if (want.some((b, i) => box.children[i] !== b)) {
+    const had = document.activeElement;
+    for (const b of want) box.appendChild(b);
+    if (had && box.contains(had) && document.activeElement !== had) had.focus({ preventScroll: true });
   }
   for (const [id, h] of live) {
     if (keep.has(id)) continue;
@@ -136,10 +144,41 @@ function sync() {
   }
 }
 
+// Things alike (the hanging clouds; 2026-12-10, feedback 4: a screen reader heard three "A hanging cloud"s): each one
+// is named by where it hangs on this screen: "Hanging cloud, left", "… middle", "… right"; two on the same side
+// become "left, higher" and "left, lower"; more than that are counted. Written only when it changes.
+function placeNames() {
+  const groups = new Map();
+  for (const h of live.values()) {
+    if (!h.item?.place || h.btn.hidden || !h.box) continue;
+    const [l, t, r, b] = h.box, cx = (l + r) / 2 / innerWidth;
+    const side = cx < 1 / 3 ? 'left' : cx > 2 / 3 ? 'right' : 'middle';
+    const k = `${h.item.label}|${side}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push({ h, y: (t + b) / 2, side });
+  }
+  for (const list of groups.values()) {
+    list.sort((a, b) => a.y - b.y);
+    list.forEach(({ h, side }, i) => {
+      const extra = list.length === 1 ? '' : list.length === 2 ? (i ? ', lower' : ', higher') : ` ${i + 1}`;
+      const name = `${h.item.label}, ${side}${extra}`;
+      if (h.btn.getAttribute('aria-label') !== name) h.btn.setAttribute('aria-label', name);
+    });
+  }
+}
+
+// #dev: two things on screen with the same name is a bug (a screen reader can't tell them apart). Checked every 2 s.
+if (location.hash.includes('dev')) setInterval(() => {
+  const names = [...live.values()].filter((h) => !h.btn.hidden).map((h) => h.btn.getAttribute('aria-label')).filter(Boolean);
+  const twice = names.filter((n, i) => names.indexOf(n) !== i);
+  if (twice.length) console.error('[a11y] same name on screen twice:', [...new Set(twice)].join(', '));
+}, 2000);
+
 // Every frame: put each button over its cutout, and keep the sparkle on the cutout now showing
 // (the scene can be rebuilt underneath, e.g. after a weather change).
 function follow() {
   raf = requestAnimationFrame(follow);
+  placeNames(); // last frame's places (a frame late is fine for a name)
   const papers = tapPapers();
   const now = performance.now();
   for (const [id, h] of live) {
@@ -170,6 +209,7 @@ function follow() {
     h.btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     h.btn.style.width = `${w.toFixed(1)}px`;
     h.btn.style.height = `${hh.toFixed(1)}px`;
+    if (h.item.place) h.box = [l, t, r, b];
     const main = els[els.length - 1]; // the front piece (the basket's front half)
     if (h.item.preset === null) continue; // a button with no sparkle (the campfire: its flames already move)
     // a question is open about another object: its sparkle rests until the question closes (2026-12-06)

@@ -279,25 +279,27 @@ function stopLinger() {
 function flyAway(old, fly) {
   const gsap = window.gsap;
   const to = fly.flyTo?.();
-  const words = [...old.querySelectorAll('.story-kicker, .story-text, .story-line')].filter((el) => !el.classList.contains('is-empty'));
-  if (!to || !words.length || reducedMotion()) return null;
+  // (2026-12-10, feedback 2) Only the task's own words fly to the prop. The kicker ("For today") and the closing line
+  // fade where they are first: when all three flew, they crossed on the way and read as words piled on each other,
+  // with the prop coming down through them.
+  const el = old.querySelector('.story-text:not(.is-empty)');
+  if (!to || !el || reducedMotion()) return null;
   const tx = to.left + to.width / 2, ty = to.top + to.height * 0.45;
-  const dur = 1.0; // about when the prop coming down has reached its spot (js/promises.js drop: 1.1 s, eased)
+  const FADE = 0.25; // the other words go first; the prop (js/promises.js drop: 1.1 s) is nearly down when the words reach it
+  const dur = 1.0;
   const tl = gsap.timeline();
   tl.to(old.querySelector('.story-glow'), { opacity: 0, duration: 0.4 }, 0);
-  old.querySelectorAll('.story-care, .story-feature').forEach((el) => tl.to(el, { opacity: 0, duration: 0.3 }, 0));
-  words.forEach((el, i) => {
-    const r = el.getBoundingClientRect();
-    const dx = tx - (r.left + r.width / 2), dy = ty - (r.top + r.height / 2);
-    const lift = Math.min(60, Math.abs(dx) * 0.25 + 24); // a soft arc, up and over
-    const at = i * 0.06;
-    tl.to(el, { x: dx, duration: dur, ease: 'power1.inOut' }, at)
-      .to(el, { y: Math.min(dy, 0) - lift, duration: dur * 0.4, ease: 'power2.out' }, at)
-      .to(el, { y: dy, duration: dur * 0.6, ease: 'power2.in' }, at + dur * 0.4)
-      .to(el, { scale: 0.08, duration: dur, ease: 'power2.in' }, at)
-      .to(el, { opacity: 0, duration: 0.18 }, at + dur - 0.18);
-  });
-  tl.add(() => fly.onArrive?.(), dur - 0.05);
+  old.querySelectorAll('.story-kicker, .story-care, .story-line, .story-feature').forEach((e) => tl.to(e, { opacity: 0, duration: FADE }, 0));
+  const r = el.getBoundingClientRect();
+  const dx = tx - (r.left + r.width / 2), dy = ty - (r.top + r.height / 2);
+  const lift = Math.min(60, Math.abs(dx) * 0.25 + 24); // a soft arc, up and over
+  const at = FADE;
+  tl.to(el, { x: dx, duration: dur, ease: 'power1.inOut' }, at)
+    .to(el, { y: Math.min(dy, 0) - lift, duration: dur * 0.4, ease: 'power2.out' }, at)
+    .to(el, { y: dy, duration: dur * 0.6, ease: 'power2.in' }, at + dur * 0.4)
+    .to(el, { scale: 0.08, duration: dur, ease: 'power2.in' }, at)
+    .to(el, { opacity: 0, duration: 0.18 }, at + dur - 0.18);
+  tl.add(() => fly.onArrive?.(), at + dur - 0.05);
   return tl;
 }
 

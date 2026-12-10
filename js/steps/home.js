@@ -479,7 +479,11 @@ function landPath(l) {
   // (js/creature.js), and tapping the pillow again asks Keep resting / Get up
   if (run.obj.kind === 'pillow') setObj(run.obj.id, { status: 'resting', blanket: true, restText: text, promise: rec?.id ?? null });
   else setObj(run.obj.id, { status: 'done', promise: rec?.id ?? null });
-  advanceDay('path');
+  // the day moves on as the words set off for the line, not while they're still being read (2026-12-10, feedback 2:
+  // the time sign and the light changed under them). Not later than that either: the corner's Skip is back by then,
+  // and a step not yet asked for could be skipped and then come on top of it.
+  let moved = false;
+  const moveDay = () => { if (!moved) { moved = true; advanceDay('path'); } };
   pendingReaction = run.obj.prop ?? 'envelope';
   if (run.obj.kind === 'mailbox') emptyMailbox();
   if (run.obj.kind === 'birdhouse') residentFliesOff(); // someone was reached: the bird that lives there flies off
@@ -491,9 +495,9 @@ function landPath(l) {
     line: says,
     exit: close(),
     seconds: 3,
-    ...(rec ? { flyTo: () => promiseRect(rec.id), onStart: () => releasePromise(rec.id) } : {}),
+    ...(rec ? { flyTo: () => promiseRect(rec.id), onStart: () => { releasePromise(rec.id); moveDay(); } } : {}),
     onArrive: () => { if (rec) catchWords(rec.id); taskReactionNow(rec?.id ?? null); },
-    onClose: () => { unfocus(); if (reducedMotion() || !rec) taskReactionNow(rec?.id ?? null); },
+    onClose: () => { unfocus(); if (reducedMotion() || !rec) taskReactionNow(rec?.id ?? null); moveDay(); },
   });
 }
 
@@ -688,6 +692,7 @@ function drawObjects() {
       delay: 0,
       keepBright: o.kind === 'pillow',
       flick: isToss(o) || (o.tap === 'stack' && !isStacked(o.id)), // twigs, fallen leaves, loose stones: tap, or swipe up
+      door: DOORS.has(o.kind),
     };
   });
   // The weather window (2026-12-09): no sparkle (sparkles mean something to do; this stays quiet, one weather a day
@@ -705,8 +710,15 @@ function drawObjects() {
   // The hanging clouds (Sunny, Cloudy; 2026-12-08): small talk spots, no sparkle. Only the cloud is a button, not its
   // string (the picture's lower part, v 0.78–1). A button only shows for a cloud this screen can see (js/hotspots.js).
   for (const id of CLOUD_SPOTS) {
-    items.unshift({ id, label: 'A hanging cloud', state: 'idle', preset: null, anchor: [0.5, 0.9], delay: 0, area: [0.08, 0.78, 0.92, 1] });
+    // named by where it hangs on this screen (js/hotspots.js placeName): three alike names told a screen reader nothing
+    items.unshift({ id, label: 'Hanging cloud', place: true, state: 'idle', preset: null, anchor: [0.5, 0.9], delay: 0, area: [0.08, 0.78, 0.92, 1] });
   }
+  // (2026-12-10, feedback 4) The list above is in tap order: where two buttons overlap, the later one wins. That stays,
+  // as each button's stacking (`hit`). The keyboard and screen reader order follows meaning instead: the three doors,
+  // the creature, the weather window, the things to play with, the fire, and the hanging clouds last.
+  items.forEach((it, i) => { it.hit = i + 1; });
+  const rank = (it) => (it.door ? 0 : it.id === 'creature' ? 1 : it.id === 'wxwindow' ? 2 : it.place ? 5 : it.id === 'fire' || it.id === 'shelter' ? 4 : 3);
+  items.sort((a, b) => rank(a) - rank(b) || a.hit - b.hit);
   setRestDim(isResting());
   updateHotspots(items);
   return items;
@@ -770,6 +782,7 @@ function onSceneTap(e) {
 
 // the hanging clouds' tap ids (config/scenes.js): the meadow's four, the two hung for phones and for Cloudy,
 // and layer 4's (Rainy, Stormy, Foggy): those only swing, nothing asks there (2026-12-08: every visible cloud is tappable)
+const DOORS = new Set(['mailbox', 'birdhouse', 'pillow']); // the three doors (decision-log §2): first for the keyboard
 const CLOUD_SPOTS = ['cloud_left', 'cloud_small_left', 'cloud_right', 'cloud_sunny', 'cloud_cloudy', 'cloud_cloudy2', 'cloud_cloudy3', 'cloud_cloudy4',
   'cloud4_left', 'cloud4_right', 'cloud4_back'];
 
