@@ -22,6 +22,7 @@
 import { createSparkleLayer } from './sparkle.js';
 import { tapPapers, nudgePaper, releasePaper } from './stage.js';
 import { reducedMotion } from './motion.js';
+import { splashAt } from './tapsplash.js';
 
 const MIN = 44; // px, smallest touch target
 // Swipe up (items with `flick`, the twigs; 2026-12-06): the same send-it-up gesture as the weather and the
@@ -66,7 +67,12 @@ function ensure() {
     const b = e.target.closest('[data-obj]');
     if (swallowClick) { swallowClick = false; return; }
     const tb = e.target.closest('.hotspot[data-obj]');
-    if (tb && !tb.disabled && !tb.dataset.flick && !noTapSparks(tb.dataset.obj)) tapSparks(tb.getBoundingClientRect());
+    // the touch light (js/tapsplash.js) replaces the old spark puff (tapSparks); a finger lights it on pointerdown,
+    // a key press lights it here, in the middle of the thing
+    if (tb && !tb.disabled && !e.clientX && !e.clientY) {
+      const r = tb.getBoundingClientRect();
+      splashAt(r.left + r.width / 2, r.top + r.height / 2, Math.min(r.width, r.height));
+    }
     if (b && !b.disabled) onTap?.(b.dataset.obj);
   });
 

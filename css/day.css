@@ -17,7 +17,7 @@
   position: fixed;
   top: calc(-1 * var(--tag-w) * 0.36);   /* the strings' tops are off-screen */
   left: max(26px, calc(env(safe-area-inset-left) + 18px));   /* a little in from the edge (designer, 2026-12-09) */
-  --tag-w: clamp(128px, 36vw, 156px);
+  --tag-w: clamp(112px, 31vw, 134px);   /* (designer, 2026-12-10: smaller; was 128–156) */
   width: var(--tag-w);
   z-index: 60;
   pointer-events: none;
@@ -47,7 +47,7 @@
 .time-tag-day { font-size: calc(var(--tag-w) * 0.085); letter-spacing: 0.04em; }
 .time-tag-time { font-size: calc(var(--tag-w) * 0.135); }
 @media (min-width: 900px) {
-  .time-tag { --tag-w: 220px; left: 64px; }
+  .time-tag { --tag-w: 184px; left: 64px; }   /* (2026-12-10: was 220) */
 }
 
 /* a door in focus with no room under the sign (js/stage.js focusOn): the sign steps up and out while it's open */

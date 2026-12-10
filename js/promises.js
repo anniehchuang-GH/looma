@@ -48,6 +48,7 @@ import { getState, setState, subscribe } from './state.js';
 import { reducedMotion } from './motion.js';
 import { isBusy } from './stage.js';
 import { arrival } from './arrival.js';
+import { splashAt } from './tapsplash.js';
 
 export const MAX_PROMISES = 3;
 
@@ -71,9 +72,9 @@ const FLAP = 0.1;       // s per picture while flying (stop motion, props-guide 
 // Portrait (taller than wide): the line runs off both side edges and sags SAG of the height in the middle.
 // Landscape: a wide, shallow arc with both ends just above the top edge, off-centre to the right (ARC); on layers 2
 // and 3 it hangs at a fixed height high in the sky (WIDE_FIXED).
-const ABOVE_HOLLOW = { 2: 72, 3: 72, 4: 54 };
+const ABOVE_HOLLOW = { 2: 72, 3: 72, 4: 104 }; // layer 4: 54 → 104 (designer, 2026-12-10: too close to the mailbox)
 // Landscape, layer 4: a little lower than the phones' rule gives (designer's sketch, 2026-12-08).
-const ABOVE_HOLLOW_WIDE = { 2: 72, 3: 72, 4: 37 };
+const ABOVE_HOLLOW_WIDE = { 2: 72, 3: 72, 4: 80 }; // 37 → 80 (2026-12-10, same)
 // The hollow's top, as a share of the height of the scene picture it's drawn in (measured on phone and desktop renders).
 const HOLLOW = { 2: { id: 'art', v: 0.605 }, 3: { id: 'art', v: 0.605 }, 4: { id: 'art4', v: 0.50 } };
 // If the picture can't be found: as a share of the screen's height (portrait: where the line meets the sides;
@@ -110,7 +111,7 @@ const ROPE = 8;          // rope thickness
 const PIN_H = 31;        // clothespin height
 const PIN_ABOVE = 0.58;  // share of the clothespin above the line
 const GAP = 2;           // between the rope's lower edge and the top of the prop
-const PROP_SIZE = 0.85;  // props are 85% of the size they had on strings
+const PROP_SIZE = 0.7;   // props are 70% of the size they had on strings (designer, 2026-12-10: was 85%)
 const TILT = 0.6;        // the side props lean with 60% of the line's slope
 const PHONE_SCALE = 0.078; // scale() on a 390-wide phone: the sizes above are for that
 // Ropes (twisted or braided only: a plain strip doesn't read as rope). One is picked at random each time the line drops
@@ -304,7 +305,10 @@ function ensure() {
   layer.addEventListener('click', (e) => {
     if (swallowClick) { swallowClick = false; return; } // a pull just ended here: it already opened (or didn't)
     const b = e.target.closest('.promise-btn');
-    if (b && !document.body.classList.contains('story-open')) tapFn?.(b.dataset.promise);
+    if (b && !document.body.classList.contains('story-open')) {
+      if (!e.clientX && !e.clientY) { const r = b.getBoundingClientRect(); splashAt(r.left + r.width / 2, r.top + r.height / 2, Math.min(r.width, r.height)); } // a key press (a finger: js/tapsplash.js)
+      tapFn?.(b.dataset.promise);
+    }
   });
   layer.addEventListener('pointerdown', pullStart);
   layer.addEventListener('pointermove', pullMove);

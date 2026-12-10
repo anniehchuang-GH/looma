@@ -266,3 +266,39 @@ body.browsing .ui {
   border-radius: 999px; background: var(--scrim); box-shadow: 0 0 18px 12px var(--scrim);
 }
 @media (prefers-reduced-transparency: reduce) { :root { --scrim: rgba(22, 18, 16, 0.75); } }
+
+/* ─── A question keeps three set places (designer, 2026-12-10: the question jumped up and down as the answers
+   changed between one and two lines). The answers get a fixed space for two lines, "This is enough" a fixed
+   slot (kept even when it isn't offered yet), so only the question itself can grow, and it grows upward:
+   phones pin the bottom (CSS above), computers pin the question's last line (js/choice.js place). ─── */
+.story-how { margin: 0; }                          /* (it's read aloud only; its margins were moving the slot) */
+.story-pick { height: 112px; }                      /* two lines of an answer: 2 × 25px × 1.8 + 22px padding */
+.story-pick .story-choice { max-height: 112px; padding-top: 11px; padding-bottom: 11px; }
+.story-row { min-height: 118px; align-content: flex-start; }
+.story-feature-slot { height: 64px; display: flow-root; }   /* 12 + the button; flow-root: the button's margin stays inside */
+.story-feature-slot .story-feature { margin-top: 12px; }
+/* phones, a question open: the words sit a little lower, closer to the hint line (more room under the door) */
+@media (max-width: 719px), (orientation: portrait) {
+  .story:has(.story-feature-slot) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); }
+  .story:has(.story-feature-slot) .story-text { margin-bottom: 12px; }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 720px) {
+  .story-pick { height: 128px; }
+  .story-pick .story-choice { max-height: 128px; }
+  .story-feature-slot { height: 96px; }
+  .story-feature-slot .story-feature { margin-top: 40px; }
+}
+
+/* answers a little smaller (designer, 2026-12-10): phones 25 → 23, computers 26 → 24 */
+.story-choice { font-size: 23px; }
+.story-opt { font-size: 24px; }
+@media (hover: hover) and (pointer: fine) and (min-width: 720px) { .story-choice { font-size: 24px; } }
+
+/* "This is enough" quieter (designer, 2026-12-10: too big and too close, it read as one of the answers): smaller,
+   softer, further below the answers. Its slot keeps the same height in every step. */
+.story-feature-slot { height: 76px; }
+.story-feature-slot .story-feature { margin-top: 28px; padding: 8px 14px; min-height: 40px; font-size: 15px; opacity: 0.78; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) and (min-width: 720px) {
+  .story-feature-slot { height: 100px; }
+  .story-feature-slot .story-feature { margin-top: 52px; font-size: 16px; }
+}

@@ -10,6 +10,8 @@ import { setArrival } from './arrival.js';
 import { homeStep } from './steps/home.js';
 import { playIntro } from './intro.js';
 import { showBuildNote } from './buildnote.js';
+import { startTouchLight } from './tapsplash.js';
+startTouchLight(); // every touch on the world gets a small light (interaction-guide §1)
 import './day.js'; // one day in steps: the light of each hour, the time tag, night after the third thing (2026-12-09)
 import './creature.js'; // the creature's poses (listens to the state and the small talk)
 import './promises.js'; // the hanging task props: their own layer, shown on the main scene in every weather

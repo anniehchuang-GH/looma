@@ -161,3 +161,6 @@ body.story-open .ui { z-index: 11; }
 }
 .focus-veil.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .focus-veil { transition: opacity 0.2s; } }
+
+/* The touch light (js/tapsplash.js, interaction-guide §1): one canvas over everything, words included. */
+.tap-light { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; }

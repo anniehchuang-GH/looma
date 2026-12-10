@@ -146,7 +146,8 @@ export function openStory(o) {
       ${many ? `<div class="story-dots" aria-hidden="true">${o.choices.map(() => '<i></i>').join('')}</div>` : ''}
       <p class="story-how sr-only" id="story-how"></p>` : ''}
     ${o.line ? `<p class="story-line">${o.line}</p>` : ''}
-    ${o.feature ? `<button type="button" class="story-feature">${o.feature.label}</button>` : ''}`;
+    ${o.choices?.length ? `<div class="story-feature-slot">${o.feature ? `<button type="button" class="story-feature">${o.feature.label}</button>` : ''}</div>`
+      : o.feature ? `<button type="button" class="story-feature">${o.feature.label}</button>` : ''}`;
   if (!o.text) layer.querySelector('.story-text').classList.add('is-empty');
   layer.classList.toggle('is-row', !!layer.querySelector('.story-row'));
   layer.classList.toggle('is-fresh', isRow()); // nothing looked at yet: all answers even, until the pointer or keys arrive
@@ -341,9 +342,19 @@ function place() {
   layer.classList.add('at-anchor');
   const box = layer.getBoundingClientRect();
   const left = (innerWidth - box.width) / 2;
-  let top = Math.max(24, (innerHeight - box.height) / 2);
-  // a door is in focus (js/stage.js focusOn, 2026-12-10): it sits in the top third, so the words go under it
-  if (document.body.classList.contains('door-focus')) top = Math.max(24, Math.min(innerHeight - box.height - 32, Math.max(innerHeight * 0.5, top)));
+  let top;
+  if (opts?.choices?.length) {
+    // A question (designer, 2026-12-10: the words jumped as the answers changed length): three set places. The
+    // question's last line sits on a fixed line; under it the answers and "This is enough" each keep a fixed
+    // space (CSS), so a longer question only grows upward. Door in focus: the line is lower, under the door.
+    const text = layer.querySelector('.story-text');
+    const below = box.bottom - (text?.getBoundingClientRect().bottom ?? box.bottom); // answers + the feature slot
+    const line = innerHeight * (document.body.classList.contains('door-focus') ? 0.6 : 0.52);
+    top = line + below - box.height;
+  } else {
+    top = (innerHeight - box.height) / 2;
+  }
+  top = Math.max(24, top);
   layer.style.left = `${left.toFixed(0)}px`;
   layer.style.top = `${top.toFixed(0)}px`;
   placeClose();
