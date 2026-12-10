@@ -38,7 +38,9 @@ function ensure() {
   size();
   addEventListener('resize', size);
 }
-const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+// Asleep, the canvas is taken off the page (2026-12-10 performance pass): a full-screen layer over everything costs the
+// graphics card memory and a blend every frame even when nothing is lit.
+const wake = () => { if (!raf) { cv.style.display = ''; raf = requestAnimationFrame(frame); } };
 
 export function splashAt(x, y, size = 60, { strong = true } = {}) {
   ensure();
@@ -162,7 +164,7 @@ function frame() {
   for (const [id, pts] of strokes) if (!drawStroke(pts, now) && !pts.live && !chasing) strokes.delete(id);
   const moving = drawMotes(now);
   if (taps.length || strokes.size || moving) raf = requestAnimationFrame(frame);
-  else lastFrame = 0;
+  else { lastFrame = 0; cv.style.display = 'none'; }
 }
 
 export function startTouchLight() {

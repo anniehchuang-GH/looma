@@ -2056,8 +2056,7 @@ export function focusOn(id, { scale } = {}) {
   document.body.classList.toggle('door-sign-off', !!(under(k) && doorTop < sb.bottom + 4));
   focused = id;
   document.body.classList.add('door-focus'); // the words sit lower on wide screens (js/choice.js place)
-  window.gsap.to(sceneEl, { x, y, scale: k, transformOrigin: '0px 0px', duration: 1.2, ease: 'power2.inOut', overwrite: 'auto',
-    onUpdate: followSpot, onComplete: () => setTimeout(() => { followSpot(); checkSign(id); }, 60) });
+  pushScene({ x, y, k }, 1200, () => setTimeout(() => { followSpot(); checkSign(id); }, 60));
   window.__focusDebug = { W, H, sr: [sr.left, sr.top, sr.width, sr.height], door: [r.left, r.top, r.width, r.height], sign: sb && [sb.left, sb.bottom], k, x, y };
 }
 // After the move, look again at where the door really is (a phone's browser bars can make the sums above miss):
@@ -2074,7 +2073,26 @@ export function unfocus() {
   focused = null;
   document.body.classList.remove('door-sign-off'); // the sign comes back down (its transition needs door-focus a moment longer)
   setTimeout(() => { if (!focused) document.body.classList.remove('door-focus'); }, 700);
-  window.gsap.to(sceneEl, { x: 0, y: 0, scale: 1, duration: 1.1, ease: 'power2.inOut', overwrite: 'auto' });
+  pushScene({ x: 0, y: 0, k: 1 }, 1100);
+}
+// The push-in runs on the compositor (Web Animations, 2026-12-10 performance pass): the GPU scales the layers it already
+// has. Moved by script every frame (GSAP), the browser re-drew every picture at each new size: ~12× the raster work,
+// the lag and the flashes. The spotlight still follows, read once a frame while the move runs.
+let pushAnim = null, sceneAt = { x: 0, y: 0, k: 1 };
+const sceneTf = (p) => `translate(${p.x}px, ${p.y}px) scale(${p.k})`;
+function pushScene(to, ms, done) {
+  const from = pushAnim ? new DOMMatrix(getComputedStyle(sceneEl).transform) : null;
+  const start = from ? `translate(${from.e}px, ${from.f}px) scale(${from.a})` : sceneTf(sceneAt);
+  pushAnim?.cancel();
+  sceneEl.style.transformOrigin = '0px 0px';
+  sceneEl.style.transform = sceneTf(to);
+  sceneAt = to;
+  const a = sceneEl.animate([{ transform: start }, { transform: sceneTf(to) }], { duration: ms, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
+  pushAnim = a;
+  if (!TEST.has('fullfx')) setLight(true); // the weather draws every other frame meanwhile, as on the camera's push
+  const follow = () => { if (pushAnim !== a) return; followSpot(); requestAnimationFrame(follow); };
+  requestAnimationFrame(follow);
+  a.onfinish = () => { if (pushAnim === a) { pushAnim = null; setLight(false); } followSpot(); done?.(); };
 }
 // the spotlight (js/hotspots.js) rides along with the camera
 let spotFollower = null;
