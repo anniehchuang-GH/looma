@@ -2023,7 +2023,9 @@ const doorPaper = (id) => [...world.querySelectorAll(`:scope > .plane .paper[dat
 // (designer, 2026-12-10) closer, and the door moves up into the top third so the words sit under it, not over it:
 // phones put it a little higher still (their answers stack up from the bottom). The scene never pulls away from a
 // screen edge: the move is clamped so the scene box still covers the whole screen.
-const FOCUS = { phone: { scale: 1.75, at: 0.24 }, wide: { scale: 1.6, at: 0.3 } };
+// (designer's sketch, 2026-12-10) phones: the door sits top-right (ax: across, at: down), the question and answers
+// take the rest of the screen under it; wide screens keep it centred.
+const FOCUS = { phone: { scale: 1.75, at: 0.2, ax: 0.66, max: 3, words: 0.36 }, wide: { scale: 1.6, at: 0.3, ax: 0.5, max: 2.6 } }; // max: most zoom (phones 3: a door near the left edge needs it to reach the right)
 // (2026-12-10, on a real phone) the door goes to the middle of the screen, right over the words: if the scene box
 // can't slide that far at this zoom (the door is near its edge), the zoom grows just enough (up to 2.4×). The door
 // also stays clear of the time sign: if they'd overlap, the door comes down under the sign.
@@ -2034,22 +2036,25 @@ export function focusOn(id, { scale } = {}) {
   const r = p.getBoundingClientRect(), sr = sceneEl.getBoundingClientRect(); // measured at rest (scale 1, no move)
   const px = r.left + r.width / 2 - sr.left, py = r.top + r.height / 2 - sr.top;   // the door's middle, in the scene box
   // room to centre: the scene's left edge (sr.left + x) must stay ≤ 0 and its right edge ≥ W
-  const need = Math.max(W / 2 / Math.max(1, px + sr.left), (W / 2) / Math.max(1, sr.right - (r.left + r.width / 2)));
+  const cx = W * f.ax; // where the door's middle goes across the screen
+  const need = Math.max(cx / Math.max(1, px + sr.left), (W - cx) / Math.max(1, sr.right - (r.left + r.width / 2)));
   // the time sign: if the door would sit under it, it has to come down below the sign, and near the scene's top edge
   // that takes more zoom too (designer, 2026-12-10: on the phone the plate still covered the mailbox)
   const sign = document.querySelector('.time-tag');
   const sb = sign && getComputedStyle(sign).visibility !== 'hidden' ? sign.getBoundingClientRect() : null;
-  const under = (k) => sb && sb.right > W / 2 - k * r.width / 2 && sb.left < W / 2 + k * r.width / 2;
+  const under = (k) => sb && sb.right > cx - k * r.width / 2 && sb.left < cx + k * r.width / 2;
   const top0 = r.top - sr.top; // the door's top, in the scene box
   const needY = sb ? (sb.bottom + 14) / Math.max(1, top0) : 0;
   // a door low in the scene (the pillow): the scene's bottom edge must still reach the screen's, so moving it up to
   // the top third takes more zoom too (2026-12-10)
   const needDown = (H - H * f.at) / Math.max(1, sr.height - py);
-  let k = scale ?? Math.min(2.6, Math.max(f.scale, need * 1.02, needDown * 1.02));
+  let k = scale ?? Math.min(f.max, Math.max(f.scale, need * 1.02, needDown * 1.02));
   if (scale == null && under(k)) k = Math.min(3, Math.max(k, needY * 1.02));
   let cy = H * f.at;
   if (under(k)) cy = Math.max(cy, sb.bottom + 14 + k * r.height / 2);
-  const x = Math.min(-sr.left, Math.max(W - sr.left - k * sr.width, W / 2 - sr.left - k * px));
+  // phones: the door's bottom stays above the question box (36% down, css/ui.css .story.is-q) and its care line
+  if (f.words) cy = Math.max(k * r.height / 2 + 8, Math.min(cy, H * f.words - 40 - k * r.height / 2));
+  const x = Math.min(-sr.left, Math.max(W - sr.left - k * sr.width, cx - sr.left - k * px));
   const y = Math.min(-sr.top, Math.max(H - sr.top - k * sr.height, cy - sr.top - k * py));
   // still under the sign (no room even at the most zoom)? the sign steps aside while the door is in focus
   const doorTop = sr.top + y + k * top0;

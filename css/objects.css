@@ -133,6 +133,10 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
 .corner-skip { right: max(16px, calc(env(safe-area-inset-right) + 8px)); }
 /* ✕: closes the open words; js/choice.js puts it just above the words, at their top-left (2026-12-09) */
 .corner-close { font-size: 1.25rem; line-height: 1; }
+/* (designer, 2026-12-10: too loud) the ✕ is invisible and takes no taps — tap outside the words to close; it shows
+   only when it has keyboard focus (Tab), and screen readers still find it */
+.corner-close { opacity: 0 !important; pointer-events: none; }
+.corner-close:focus-visible { opacity: 1 !important; pointer-events: auto; }
 /* smaller since it says where it goes ("Skip to dusk", designer 2026-12-09) */
 .corner-skip { font-size: 1rem; }
 @media (min-width: 720px) {

@@ -106,6 +106,7 @@ function closeCard({ refocus = true } = {}) {
 function afterClose(refocus = true) {
   if (storyOpen()) return; // another story has opened meanwhile
   document.body.classList.remove('obj-open');
+  unfocus(); // a door still in focus (the old question below): the camera eases back (no-op otherwise)
   if (pendingReaction === null) lookDone(); // the question's gone: it stops looking (a chosen task: it carries on, afterTask)
   focusSparkle(null); // every sparkle back
   if (refocus && openerId) document.querySelector(`[data-obj="${openerId}"]`)?.focus({ preventScroll: true });
@@ -129,6 +130,9 @@ const close = () => ({ label: 'Close', onExit: () => closeCard() }); // the ✕ 
 // 1. Ask the object's one question.
 function askView(obj) {
   lookAt(obj.id); // it keeps looking at the object while you think (js/creature.js)
+  // a door asking its old question (no path file yet): the same camera as a path, so the words keep their set places
+  // under it (designer's sketch, 2026-12-10)
+  if (obj.path) focusOn(obj.id);
   story({
     care: line(obj.care),
     text: line(obj.question),

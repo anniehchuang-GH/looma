@@ -277,11 +277,6 @@ body.browsing .ui {
 .story-row { min-height: 118px; align-content: flex-start; }
 .story-feature-slot { height: 64px; display: flow-root; }   /* 12 + the button; flow-root: the button's margin stays inside */
 .story-feature-slot .story-feature { margin-top: 12px; }
-/* phones, a question open: the words sit a little lower, closer to the hint line (more room under the door) */
-@media (max-width: 719px), (orientation: portrait) {
-  .story:has(.story-feature-slot) { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); }
-  .story:has(.story-feature-slot) .story-text { margin-bottom: 12px; }
-}
 @media (hover: hover) and (pointer: fine) and (min-width: 720px) {
   .story-pick { height: 128px; }
   .story-pick .story-choice { max-height: 128px; }
@@ -301,4 +296,53 @@ body.browsing .ui {
 @media (hover: hover) and (pointer: fine) and (min-width: 720px) {
   .story-feature-slot { height: 100px; }
   .story-feature-slot .story-feature { margin-top: 52px; font-size: 16px; }
+}
+
+/* Phones: all the answers at once, one under another (2026-12-10, interaction-guide §3). The list grows upward
+   from the bottom, so the answers stay under the thumb; each line is a full-width tap target (≥ 44px). */
+@media (max-width: 719px), (orientation: portrait) {
+  .story-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-height: 0; margin-top: 0; }
+  .story-opt { max-width: none; min-height: 48px; padding: 7px 14px; font-size: 21px; line-height: 1.45; justify-content: center; }
+  .story-opt.is-on { transform: none; }
+  .story-opt::after { display: none; }
+  .story-opt .story-fill { bottom: 2px; }
+}
+/* short phones (iPhone SE and smaller): the list a little tighter, so the question stays clear of the door */
+@media (max-height: 700px) and (orientation: portrait) {
+  .story-opt { min-height: 44px; padding: 4px 14px; font-size: 20px; line-height: 1.35; }
+  .story-feature-slot { height: 60px; }
+  .story-feature-slot .story-feature { margin-top: 16px; }
+}
+
+/* Phones, a question: set places (designer's sketch, 2026-12-10). The door sits top-right (js/stage.js FOCUS.phone),
+   the question box is locked under it at 36% of the screen, the answer box under that, the hint at the bottom.
+   The question's first line never moves: the box holds two lines and the words start at its top; the care line and
+   kicker sit just above the box (they grow upward); the answers start at a set line under it. */
+@media (max-width: 719px), (orientation: portrait) {
+  .story.is-q { top: 36vh; top: 36dvh; bottom: auto; }
+  .story.is-q .story-kicker, .story.is-q .story-care { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); margin: 0; }
+  .story.is-q .story-opt { touch-action: none; }   /* the finger's moves belong to the answer (swipe up / hold) */
+  .story.is-q .story-care + .story-text, .story.is-q .story-text { margin: 0; height: 70px; }   /* two lines: 2 × 19 × 1.8 */
+  /* the answer box: a set height; the answers sit in its middle, with room between them (designer, 2026-12-10) */
+  .story.is-q .story-row { margin-top: 18px; height: 34vh; height: 34dvh; min-height: 0; gap: 32px; justify-content: center; }
+  .story.is-q .story-opt { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
+  /* each answer's shade hugs its own words, so the shades don't run together into one dark band (2026-12-10) */
+  .story.is-q .story-opt .story-label::before { inset: 2px -4px; box-shadow: 0 0 10px 6px var(--scrim); }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .story.is-q .story-row { margin-top: 12px; gap: 16px; }
+}
+
+/* Sent (designer, 2026-12-10, a try): the shade under the answer you send warms from the dark to the campfire's warm glow
+   as it rises; also while a finger lifts it. Deep enough to keep white words AA (about 5.8:1 over the dark scene). */
+:root { --ember: rgba(158, 112, 32, 0.8); }   /* warm amber, lamplight (2026-12-10: the red read as danger) */
+.story-opt .story-label::before { transition: background-color 0.3s ease-out, box-shadow 0.3s ease-out; }
+.story-opt.sending .story-label::before,
+.story.is-q .story-opt.sending .story-label::before { background: var(--ember); box-shadow: 0 0 14px 9px var(--ember); }
+@media (prefers-reduced-transparency: reduce) { :root { --ember: rgba(140, 98, 26, 0.92); } }
+
+/* Phones: what the world says back after an answer (a line that fades by itself) sits in the middle of the screen,
+   between the question's place and the hint (designer, 2026-12-10) */
+@media (max-width: 719px), (orientation: portrait) {
+  .story.is-lingering { top: 50vh; top: 50dvh; bottom: auto; }   /* half way: 36% was too high, the bottom too low */
 }
