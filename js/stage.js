@@ -199,7 +199,15 @@ function paintBandsSoon() {
   if (!next) return;
   idle(() => { paintOne(next); paintBandsSoon(); }, { timeout: 1500 });
 }
-paintBandsSoon();
+// Started by js/main.js once the opening logo is done or skipped (2026-12-10): on phones the bands, painted
+// during the logo's 2 s of writing, made it stutter (each ~100 ms on a laptop, several times that on a phone).
+// They're only needed when the camera reaches layer 4, and one not painted yet is painted on the spot there.
+let bandsStarted = false;
+export function startBandPainting() {
+  if (bandsStarted) return;
+  bandsStarted = true;
+  paintBandsSoon();
+}
 
 const DEFAULT_SKY = '#2b3e72'; // before a weather is chosen: the pre-dawn sky (the gradient itself is css/stage.css .stage::before; designer, 2026-12-07)
 const PULL_BACK = -0.4; // how far the camera backs away when a cut goes outward

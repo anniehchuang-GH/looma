@@ -3,6 +3,9 @@
 //   'hand' – the designer's own handwriting, from a screen recording (assets/logo/logo-time.png, made by
 //            tools/logo_from_video.py): every bit of ink appears when the pen reached it, in the hand's rhythm.
 //   'font' – pen strokes of the single-line font EMS Allure (js/logo-path.js, made by tools/logo_path.py).
+//   Paint (designer, 2026-12-10): the hand's ink takes its colour from assets/logo/logo-paint.webp, an oil-paint
+//   map made by tools/logo_paint.py (bristle streaks along the stroke, broken colour, light from the upper left).
+//   The writing order and timing are unchanged. #logo=flat shows the old flat tan → copper.
 // Compare with #logo=font. The real logo (the new creature in the "o") comes later — see decision-log.md.
 // Flow: first visit → logo → define the big event (not built yet); every visit after → logo → weather.
 // Under the word, one line says what it's for (2026-12-07). A corner Skip from the first frame, tap, click or any key skips it (2026-12-07). Reduce motion: no writing, the logo just shows and fades.
@@ -21,13 +24,14 @@ const FADE = 1;
 const UI_IN = 2.2;  // the weather choice starts fading in this long after the pen starts (2.4s after opening: after the line under the word, 2026-12-07)
 const PEN = 38;     // 'font' only: line width, in font units (1000 = one em)
 const TIME_MAP = 'assets/logo/logo-time.png';
+const PAINT_MAP = 'assets/logo/logo-paint.webp';
+const PAINT = new URLSearchParams(location.hash.slice(1)).get('logo') !== 'flat';
 // the logo's tan → copper, left to right
 const INK = [[0, [210, 180, 140]], [0.55, [201, 154, 108]], [1, [200, 131, 90]]];
 
 // ---------- 'hand': the recording, replayed on a canvas ----------
-let handData = null; // decoded once: which pixels, when, how much ink
-function loadHand() {
-  if (handData) return Promise.resolve(handData);
+let handData = null; // decoded once: which pixels, when, how much ink (and the paint, if it came)
+function pixels(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -35,17 +39,32 @@ function loadHand() {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.drawImage(img, 0, 0);
-      const src = ctx.getImageData(0, 0, w, h).data;
-      const idx = [], when = [], cover = [];
-      for (let i = 0, p = 0; i < src.length; i += 4, p++) {
-        if (src[i] === 0) continue;
-        idx.push(p); when.push((src[i] - 1) / 254); cover.push(src[i + 1]);
-      }
-      handData = { w, h, idx: Int32Array.from(idx), when: Float32Array.from(when), cover: Uint8Array.from(cover) };
-      resolve(handData);
+      resolve({ w, h, data: ctx.getImageData(0, 0, w, h).data });
     };
     img.onerror = reject;
-    img.src = TIME_MAP;
+    img.src = src;
+  });
+}
+function loadHand() {
+  if (handData) return Promise.resolve(handData);
+  const paint = PAINT ? pixels(PAINT_MAP).catch(() => null) : Promise.resolve(null); // no paint: the flat ink
+  return Promise.all([pixels(TIME_MAP), paint]).then(([{ w, h, data: src }, oil]) => {
+    // Pixels sorted by when the pen reached them (2026-12-10, playback stutter): "when" has only 254 steps,
+    // so a counting sort does it in two passes, and each frame only touches the pixels near the pen tip.
+    const count = new Int32Array(256);
+    for (let i = 0; i < src.length; i += 4) count[src[i]]++;
+    const start = new Int32Array(256);
+    for (let v = 2; v < 256; v++) start[v] = start[v - 1] + count[v - 1]; // where each step's pixels begin
+    const n = src.length / 4 - count[0];
+    const idx = new Int32Array(n), when = new Float32Array(n), cover = new Uint8Array(n);
+    for (let i = 0, p = 0; i < src.length; i += 4, p++) {
+      const v = src[i];
+      if (v === 0) continue;
+      const k = start[v]++;
+      idx[k] = p; when[k] = (v - 1) / 254; cover[k] = src[i + 1];
+    }
+    handData = { w, h, idx, when, cover, paint: oil && oil.w === w && oil.h === h ? oil.data : null };
+    return handData;
   });
 }
 
@@ -70,19 +89,38 @@ function buildHand(d) {
   const ctx = canvas.getContext('2d');
   const out = ctx.createImageData(d.w, d.h);
   const px = out.data;
-  // color is fixed per pixel (by column); only the alpha changes as the pen moves
+  // color is fixed per pixel (the paint, or flat by column); only the alpha changes as the pen moves
+  const cover = d.paint ? new Uint8Array(d.idx.length) : d.cover; // paint: dry-brush gaps thin the ink
   for (let k = 0; k < d.idx.length; k++) {
     const p = d.idx[k], o = p * 4;
-    const [r, g, b] = inkAt((p % d.w) / d.w);
-    px[o] = r; px[o + 1] = g; px[o + 2] = b;
+    if (d.paint) {
+      px[o] = d.paint[o]; px[o + 1] = d.paint[o + 1]; px[o + 2] = d.paint[o + 2];
+      cover[k] = Math.round(d.cover[k] * d.paint[o + 3] / 255);
+    } else {
+      const [r, g, b] = inkAt((p % d.w) / d.w);
+      px[o] = r; px[o + 1] = g; px[o + 2] = b;
+    }
   }
   const SOFT = 0.012; // a short soft edge at the pen tip
+  // Each frame touches only the pixels between the last finished one and the pen tip, and puts back only the
+  // box around them (2026-12-10: redrawing all ~240k pixels and the whole canvas every frame stuttered).
+  const n = d.idx.length;
+  let done = 0; // every pixel before this one is fully inked
+  let last = -1;
   const draw = (at) => {
-    for (let k = 0; k < d.idx.length; k++) {
+    if (at < last) { for (let k = 0; k < n; k++) px[d.idx[k] * 4 + 3] = 0; done = 0; ctx.putImageData(out, 0, 0); }
+    last = at;
+    let x0 = d.w, y0 = d.h, x1 = -1, y1 = -1;
+    let k = done;
+    for (; k < n && d.when[k] < at; k++) {
       const s = (at - d.when[k]) / SOFT;
-      px[d.idx[k] * 4 + 3] = s <= 0 ? 0 : s >= 1 ? d.cover[k] : d.cover[k] * s;
+      const p = d.idx[k];
+      px[p * 4 + 3] = s >= 1 ? cover[k] : cover[k] * s;
+      const x = p % d.w, y = (p - x) / d.w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
-    ctx.putImageData(out, 0, 0);
+    while (done < k && d.when[done] <= at - SOFT) done++;
+    if (x1 >= 0) ctx.putImageData(out, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
   };
   return { el: canvas, total: 1 + SOFT, draw, ease: 'none' }; // the hand keeps its own rhythm
 }
@@ -197,12 +235,14 @@ export async function playIntro(onStart) {
 
     if (reducedMotion()) {
       pen.at = logo.total; draw();
+      logo.el.classList.add('is-written');
       tl.from(el, { autoAlpha: 0, duration: 0.3 }).call(start).call(fade, null, '+=1.4');
     } else {
       tl.to(pen, { at: logo.total, duration: WRITE, ease: logo.ease, delay: 0.2, onUpdate: draw })
         .call(start, null, 0.2 + UI_IN)
         .fromTo(tag, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power1.out' }, TAG_IN)
         .call(() => showBuildNote(true), null, NOTE_IN)
+        .call(() => logo.el.classList.add('is-written'), null, 0.2 + WRITE)
         .call(fade, null, 0.2 + WRITE + HOLD);
     }
 

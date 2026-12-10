@@ -1,7 +1,7 @@
 // Boot: wire state → UI step + world.
 
 import { getState, setState, subscribe, readHash } from './state.js';
-import { showWeather, showScene, hideScene } from './stage.js';
+import { showWeather, showScene, hideScene, startBandPainting } from './stage.js';
 import { startDev } from './dev.js';
 import { weathers } from '../config/weathers.js';
 import { enter, leave } from './motion.js';
@@ -123,11 +123,12 @@ if (new URLSearchParams(location.hash.slice(1)).has('creaturetool')) import('./c
 // Opening logo on every visit, then the weather (2026-12-06). Jumping ahead with #step=… skips it,
 // and so does #nointro. First visit → define the big event goes here once that step exists.
 const noIntro = jump.step || new URLSearchParams(location.hash.slice(1)).has('nointro');
-if (noIntro) { showStep(getState().step); showBuildNote(getState().step === 'feeling'); }
+// The weather bands are painted after the logo, not during its writing (js/stage.js startBandPainting).
+if (noIntro) { showStep(getState().step); showBuildNote(getState().step === 'feeling'); startBandPainting(); }
 else playIntro(({ quick } = {}) => {
   // first screen comes up slowly under the logo, instead of the usual quick rise (skipped: quickly)
   showStep(getState().step);
   const c = ui.lastElementChild;
   window.gsap.killTweensOf(c);
   window.gsap.fromTo(c, { autoAlpha: 0, y: 0 }, { autoAlpha: 1, duration: quick ? 0.4 : 1.6, ease: 'sine.inOut' });
-});
+}).then(startBandPainting, startBandPainting);
