@@ -6,8 +6,6 @@
 //   kind      – 'flower' | 'mushroom' | 'twig' | 'mailbox' | 'pillow'
 //               (the basket isn't tappable any more: it just shows what was gathered, 2026-12-07)
 //   label     – the button's accessible name (literal, principle 4)
-//   intent    – which "What's on your mind?" intent makes this object sparkle first
-//               ('farewell' | 'errand'; see config/intents.js). Others still work, they just appear a beat later.
 //   tap       – 'card' (opens the question card) | 'toss' (no card: one tap and it's done — the twigs)
 //   question  – the one question the card asks
 //   care      – optional line shown above the question (the pillow's few words of care)
@@ -38,7 +36,6 @@ const flower = (n) => ({
   id: `flower${n}`,
   kind: 'flower',
   label: `Flower ${n}`,
-  intent: 'farewell',
   tap: 'card',
   question: ['Where to?', 'Anywhere calling your name?', 'Where would you wander?'],
   answers: [
@@ -99,7 +96,6 @@ const mailbox = (done, { mail = false } = {}) => ({
   id: 'mailbox',
   kind: 'mailbox',
   label: 'Little mailbox',
-  intent: 'errand',
   tap: 'card',
   question: ["What's in the mailbox?", "What's waiting in the mailbox?"],
   answers: [
@@ -149,7 +145,6 @@ const mushroom = (n, label) => ({
   id: `mush${n}`,
   kind: 'mushroom',
   label,
-  intent: 'errand',
   tap: 'card',
   question: ['What can you gather today?', 'Anything to bring home?', 'What needs picking up?'],
   answers: [
@@ -173,7 +168,6 @@ const win = (n, label) => ({
   id: `win${n}`,
   kind: 'window',
   label,
-  intent: 'errand',
   tap: 'card',
   question: ['Let a little light in?', 'Make some room?', 'Open things up a little?'],
   answers: [

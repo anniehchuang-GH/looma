@@ -3,8 +3,8 @@
 //  progress in the to-do sheet, numbers in the code.)
 //
 // Address switches (all after #, combine with &):
-//   #step=<id>&weather=<id>   jump straight to a step, e.g. #step=mind&weather=rainy
-//                             steps: feeling, mind, home, notyet (see `steps` in main.js);
+//   #step=<id>&weather=<id>   jump straight to a step, e.g. #step=home&weather=rainy
+//                             steps: feeling, home (see `steps` in main.js);
 //                             offer / golive / closure / trace / after are old placeholders,
 //                             to be replaced by the tappable objects on the main scene
 //   #talk=<question id>       that small talk question comes first on its spot, no 30-second pause,

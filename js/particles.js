@@ -131,50 +131,6 @@ function rainField({ density, speed, slant, alpha, len, width, color = '220, 230
   };
 }
 
-// Paper rain: flat strips of cut paper, each with a soft shadow and a cut-edge highlight.
-// Not used for now: it looked good still or very slow, but not at rain speed.
-// Kept for still or slow moments later (e.g. a paused scene, the chapter card).
-function paperRain({ density, speed, slant, len, width, colors, alpha = [0.85, 1] }) {
-  let drops = [];
-  const rot = Math.atan2(slant, 1) * -1; // tilt the strip to match its direction of travel
-  const spawn = (anywhere) => ({
-    x: rand(-80, W + 80),
-    y: anywhere ? rand(-H * 0.2, H) : rand(-120, -30),
-    len: rand(len[0], len[1]),
-    w: rand(width[0], width[1]),
-    v: speed * (calm() ? 0.35 : 1) * rand(0.85, 1.2),
-    c: colors[Math.floor(Math.random() * colors.length)],
-    a: rand(alpha[0], alpha[1]),
-  });
-  const make = () => {
-    const n = Math.max(1, Math.round((W * H) / (density * (calm() ? 3.5 : 1))));
-    drops = Array.from({ length: n }, () => spawn(true));
-  };
-  make();
-  return {
-    make,
-    draw(ctx, dt) {
-      for (const d of drops) {
-        d.y += d.v * dt;
-        d.x += d.v * slant * dt;
-        if (d.y - d.len > H + 20) Object.assign(d, spawn(false));
-        ctx.save();
-        ctx.translate(d.x, d.y);
-        ctx.rotate(rot);
-        ctx.globalAlpha = d.a;
-        ctx.fillStyle = 'rgba(30, 32, 24, 0.22)';          // paper shadow
-        ctx.fillRect(-d.w / 2 + 1.4, -d.len + 1, d.w, d.len);
-        ctx.fillStyle = d.c;                                 // the strip
-        ctx.fillRect(-d.w / 2, -d.len, d.w, d.len);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';       // cut-edge highlight
-        ctx.fillRect(-d.w / 2, -d.len, Math.min(1, d.w * 0.3), d.len);
-        ctx.restore();
-      }
-      ctx.globalAlpha = 1;
-    },
-  };
-}
-
 // Drops landing on the window: they appear, rest a moment, then slide down leaving a faint trail.
 function windowDrops({ every, max, size = [3, 7], wind = 0 }) {
   let drops = [];
@@ -685,95 +641,6 @@ function cloudField({ count, size, yRange, speed, pal, stretch = 1, res = 1 }) {
   };
 }
 
-// Paper grain: a small tile of speckles and fibers, multiplied over paper shapes.
-let grainTile = null;
-function paperGrain() {
-  if (grainTile) return grainTile;
-  const size = 160;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  const img = g.createImageData(size, size);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = 236 + Math.random() * 19; // light speckle, multiplied = subtle darkening
-    img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v - 2; img.data[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  // fibers: short faint strokes in random directions
-  for (let i = 0; i < 50; i++) {
-    const x = Math.random() * size, y = Math.random() * size, a = Math.random() * Math.PI, l = rand(4, 14);
-    g.strokeStyle = Math.random() < 0.5 ? 'rgba(185, 175, 180, 0.18)' : 'rgba(255, 255, 255, 0.6)';
-    g.lineWidth = rand(0.5, 1.1);
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-    g.stroke();
-  }
-  grainTile = c;
-  return c;
-}
-
-// Draws one paper cloud into its own small canvas: shadow, white cut edge, a darker layer just
-// beneath (depth), the peach-to-lavender face, and paper grain. Drawn once, reused every frame.
-function paperCloudSprite(puffs, s, dpr) {
-  const edge = Math.max(2.5, s * 0.016);
-  const pad = 34;
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const p of puffs) {
-    minX = Math.min(minX, p.dx - p.r); maxX = Math.max(maxX, p.dx + p.r);
-    minY = Math.min(minY, p.dy - p.r); maxY = Math.max(maxY, p.dy + p.r);
-  }
-  const w = maxX - minX + pad * 2, h = maxY - minY + pad * 2;
-  const c = document.createElement('canvas');
-  c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
-  const g = c.getContext('2d');
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const ox = pad - minX, oy = pad - minY;
-  const shape = (grow = 0, dx = 0, dy = 0) => {
-    g.beginPath();
-    for (const p of puffs) {
-      g.moveTo(ox + p.dx + dx + p.r + grow, oy + p.dy + dy);
-      g.arc(ox + p.dx + dx, oy + p.dy + dy, p.r + grow, 0, Math.PI * 2);
-    }
-  };
-  // 1. soft shadow on the "sky" below
-  g.save();
-  g.shadowColor = 'rgba(105, 90, 140, 0.32)';
-  g.shadowBlur = 16;
-  g.shadowOffsetY = 9;
-  shape(edge);
-  g.fillStyle = '#ffffff';
-  g.fill();
-  g.restore();
-  // 2. white cut edge
-  shape(edge);
-  g.fillStyle = '#fffdfa';
-  g.fill();
-  // 3. a slightly darker paper layer peeking out underneath (layered depth)
-  shape(0, 1.5, 3);
-  g.fillStyle = '#d9c9dd';
-  g.fill();
-  // 4. the face: sunlit top → peach → lavender underside
-  const top = oy + minY, bottom = oy + maxY;
-  const face = g.createLinearGradient(0, top, 0, bottom);
-  face.addColorStop(0, '#fffaf5');
-  face.addColorStop(0.55, '#fbe8df');
-  face.addColorStop(1, '#e5d6e9');
-  shape(0);
-  g.fillStyle = face;
-  g.fill();
-  // 5. paper grain over the whole piece
-  g.save();
-  shape(edge);
-  g.clip();
-  g.globalCompositeOperation = 'multiply';
-  g.fillStyle = g.createPattern(paperGrain(), 'repeat');
-  g.fillRect(0, 0, w, h);
-  g.restore();
-  made.push(c);
-  return { canvas: c, w, h, ox, oy };
-}
-
 // A painterly cloud (like the designer's photo reference): many soft overlapping puffs in a
 // cumulus shape — a domed top and a flatter base — sunlit peach-white on top, lavender underneath,
 // with feathered edges. Drawn once into its own canvas and reused every frame.
@@ -872,7 +739,7 @@ function veiledSunFor(kind, strength) {
   };
 }
 
-function clouds({ cloudStyle = 'painted' } = {}) {
+function clouds() {
   const veiledSun = veiledSunFor('cloudy', 1);
   let sp = null; // this frame's sun
   let far = [], paper = [], shadows = [];
@@ -891,7 +758,7 @@ function clouds({ cloudStyle = 'painted' } = {}) {
     const puffs = [...bottom, ...top];
     return {
       x, y: rand(yRange[0], yRange[1]) * H, s, size,
-      sprite: cloudStyle === 'paper' ? paperCloudSprite(puffs, s, dpr()) : paintedCloudSprite(s, dpr()),
+      sprite: paintedCloudSprite(s, dpr()),
       v: calm() ? 0 : rand(3, 7) * (size === 'small' ? 1 : size === 'big' ? 0.75 : 0.55),
       front: size !== 'small',
       yRange,
@@ -917,8 +784,8 @@ function clouds({ cloudStyle = 'painted' } = {}) {
           ...spread(3, 'small', [0.3, 0.62]),
           ...spread(3, 'big', [0.04, 0.28]),
         ];
-    // big soft shadows of clouds passing in front of the sun (painted style only)
-    shadows = cloudStyle === 'paper' ? [] : Array.from({ length: 3 }, (_, i) => ({
+    // big soft shadows of clouds passing in front of the sun
+    shadows = Array.from({ length: 3 }, (_, i) => ({
       x: rand(-0.3, 1.3) * W, y: rand(0.1, 0.9) * H,
       r: Math.max(W, H) * rand(0.45, 0.7),
       v: calm() ? 0 : rand(6, 12),
@@ -965,7 +832,7 @@ function clouds({ cloudStyle = 'painted' } = {}) {
         c.x += c.v * dt;
         if (c.x - c.s * 0.9 > W) Object.assign(c, makePaper(-c.s * 0.9, c.size, c.yRange));
         if (c.front) drawPaper(f, c, Math.min(
-          cloudStyle === 'paper' ? overCard(c.x, c.y, c.s * 0.75, 0.25) : overCard(c.x, c.y, c.s * 1.1, 0.12),
+          overCard(c.x, c.y, c.s * 1.1, 0.12),
           overSpots(c.x, c.y, c.s * 0.9, 0.1))); // never in front of a hanging cloud
         else drawPaper(b, c, 1);
       }

@@ -29,12 +29,11 @@
 .home-how { font-size: 0.9rem; }   /* was 0.82rem at 0.75 */
 @media (min-width: 720px) { .home-hint { font-size: 1.05rem; } }
 /* each line at the bottom gets a soft shade of its own (same as the story words, css/ui.css) */
-.home-hint, .home-toast, .notyet-title, .notyet-line { position: relative; width: fit-content; margin-left: auto; margin-right: auto; }
-.home-hint::before, .home-toast:not(:empty)::before, .notyet-title::before, .notyet-line::before {
+.home-hint, .home-toast { position: relative; width: fit-content; margin-left: auto; margin-right: auto; }
+.home-hint::before, .home-toast:not(:empty)::before {
   content: ''; position: absolute; inset: 0 -6px; z-index: -1; pointer-events: none;
   border-radius: 999px; background: var(--scrim); box-shadow: 0 0 16px 10px var(--scrim);
 }
-.notyet-line::before { border-radius: 24px; }   /* two lines on a phone */
 /* The how-to line under an open story ("Tap or swipe up to choose"): quieter (designer, 2026-12-08: its dark shade
    stood out more than the task above it). The scene is already dimmed while words are open, so a light shade is
    enough; the text steps back too. */
@@ -143,13 +142,6 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
 }
 body.story-open .corner-skip { display: none; }   /* the ✕ takes its place: answer or close the question first */
 .corner-dayskip[data-night="yes"] { display: none; }   /* night: nothing left to skip to */
-
-/* The "still being built" weathers (Cloudy / Stormy / Foggy), frameless like the main scene: two lines on
-   the scene at the bottom (js/steps/checkin.js notyetStep). They step back while the small talk is open. */
-.notyet-title { margin: 0 auto 6px; font-family: var(--story-font); font-size: 1.3rem; line-height: 1.4; }
-.notyet-title:focus { outline: none; }
-.notyet-line { margin: 0 auto 10px; max-width: 360px; font-size: 0.9rem; line-height: 1.5; opacity: 0.85; }
-body.story-open .notyet-title, body.story-open .notyet-line { display: none; }
 
 /* Swipe-up objects (the twigs, js/hotspots.js): the finger's move is ours, not the page's. */
 .hotspot[data-flick] { touch-action: none; }

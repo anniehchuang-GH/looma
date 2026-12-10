@@ -5,9 +5,8 @@ import { showWeather, showScene, hideScene } from './stage.js';
 import { startDev } from './dev.js';
 import { weathers } from '../config/weathers.js';
 import { enter, leave } from './motion.js';
-import { feelingStep, mindStep, notyetStep } from './steps/checkin.js';
+import { feelingStep } from './steps/checkin.js';
 import { setArrival } from './arrival.js';
-import * as placeholder from './steps/placeholder.js';
 import { homeStep } from './steps/home.js';
 import { playIntro } from './intro.js';
 import { showBuildNote } from './buildnote.js';
@@ -21,14 +20,7 @@ import './fireflies.js'; // Foggy: one or two fireflies drift low at the sides, 
 // home = the main scene with tappable objects (replaces the old offer / golive / closure cards).
 const steps = {
   feeling: feelingStep,
-  mind: mindStep,
-  notyet: notyetStep,
   home: homeStep,
-  offer: placeholder,
-  golive: placeholder,
-  closure: placeholder,
-  trace: placeholder,
-  after: placeholder,
 };
 
 const ui = document.getElementById('ui');
@@ -44,20 +36,17 @@ async function showStep(step) {
   card.className = 'card';
   card.dataset.step = step;
   ui.appendChild(card);
-  (steps[step] ?? placeholder).render(card);
+  (steps[step] ?? feelingStep).render(card);
   enter(card);
   // Move focus to the new heading so keyboard and screen reader users follow along.
   card.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
 }
 
 // During check-in the weather has the whole screen: no scene yet.
-// Once the questions are done (weather, then "What's on your mind?"; small talk now opens from the campfire), the paper world appears at the first layer (the planet) and the
-// camera steps in, one layer at a time, to that weather's scene and stays there
-// (see `scene` in config/weathers.js: Sunny → meadow, Cloudy → big tree, Rainy / Stormy / Foggy → outside).
-// "notyet" is not here on purpose: Cloudy / Stormy / Foggy also step in to their scene for testing,
-// with the "still being built" card on top.
+// Once the weather is chosen, the paper world appears at the first layer (the planet) and the camera
+// pushes in to the hollow (layer 4), where the whole day happens (decision-log §3, "One day, one place").
 let pushedToday = false; // the dawn push has happened (a reload is a new day)
-const CHECKIN = new Set(['feeling', 'mind']); // mind is off for now (2026-12-05 late), kept for later
+const CHECKIN = new Set(['feeling']);
 function syncScene(s) {
   const w = weathers.find((x) => x.id === s.weather);
   if (CHECKIN.has(s.step) || !w) {

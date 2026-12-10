@@ -2,21 +2,12 @@
 //   feelingStep – "How are you feeling today?" (worded differently each time, config/asks.js). No question card: the sky is the control (2026-12-05).
 //                 Browsing is free (point / swipe); one click or tap on a name chooses it and goes in (2026-12-07),
 //                 or send a name up with a swipe / press and hold, like the answers in the world (2026-12-06).
-//   mindStep    – "What's on your mind?" (answers depend on the weather) — off for now (2026-12-05 late)
-//   notyetStep  – for weathers that aren't built yet
 // Small talk lives in the scene: tapping the campfire opens it (js/steps/talk.js, 2026-12-06).
 
 import { weathers } from '../../config/weathers.js';
-import { intents } from '../../config/intents.js';
 import { getState, setState, go, subscribe } from '../state.js';
-import { fireTalk, closeTalk } from './talk.js';
-import { startle } from '../creature.js';
-import { showHotspots, hideHotspots } from '../hotspots.js';
-import { arrival } from '../arrival.js';
 import { asks } from '../../config/asks.js';
-import { bindBottom, lift } from '../choice.js';
-import { makeDaySkip, showDaySkip } from '../corner.js';
-import { reducedMotion } from '../motion.js';
+import { lift } from '../choice.js';
 
 // The question, worded differently each time (config/asks.js). Coming back from the world (a weather was
 // already chosen) asks about "now"; the first time asks about today. Never the same line twice in a row.
@@ -26,56 +17,6 @@ function pickAsk() {
   const options = pool.length > 1 ? pool.filter((x) => x !== lastAsk) : pool;
   lastAsk = options[Math.floor(Math.random() * options.length)];
   return lastAsk;
-}
-
-const forWeather = (list) => list.filter((x) => x.weathers.includes(getState().weather));
-
-function choices(name, legend, options, selected, large = false) {
-  const items = options
-    .map(
-      (o) => `
-      <label class="choice">
-        <input type="radio" name="${name}" value="${o.id}" ${o.id === selected ? 'checked' : ''}>
-        <span class="choice-body">
-          <span class="choice-label">${o.label}</span>
-          ${o.line ? `<span class="choice-line">${o.line}</span>` : ''}
-        </span>
-      </label>`
-    )
-    .join('');
-  return `<fieldset class="group"><legend class="sr-only">${legend}</legend><div class="choices${large ? ' lg' : ''}">${items}</div></fieldset>`;
-}
-
-// One question screen.
-//   onPick(id)  – called when an option is chosen
-//   extra       – optional HTML under the choices (e.g. the creature's reaction)
-//   skip        – optional { label, to } for a quiet skip link
-function question(card, { title, name, options, selected, onPick, next, back, skip, large }) {
-  card.innerHTML = `
-    ${back ? '<button type="button" class="back" data-back>← Back</button>' : ''}
-    <h1 class="title" tabindex="-1">${title}</h1>
-    <form>
-      ${choices(name, title, options, selected, large)}
-      <p class="reaction" data-reaction aria-live="polite"></p>
-      <button type="submit" class="btn btn-primary" ${selected ? '' : 'disabled'}>Continue</button>
-      ${skip ? `<button type="button" class="skip" data-skip>${skip.label}</button>` : ''}
-    </form>`;
-
-  const form = card.querySelector('form');
-  const submit = form.querySelector('[type=submit]');
-  const reaction = form.querySelector('[data-reaction]');
-
-  form.addEventListener('change', (e) => {
-    const text = onPick(e.target.value);
-    reaction.textContent = text || '';
-    submit.disabled = false;
-  });
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    go(typeof next === 'function' ? next() : next);
-  });
-  card.querySelector('[data-back]')?.addEventListener('click', () => go(typeof back === 'function' ? back() : back));
-  card.querySelector('[data-skip]')?.addEventListener('click', () => go(skip.to));
 }
 
 // ─── feeling: browse the weather ─────────────────────────────────────────────
@@ -145,8 +86,7 @@ export const feelingStep = {
       clearTimeout(skyTimer);
       const id = cur < 0 ? null : weathers[cur].id;
       if (id === getState().weather) return;
-      // a new weather means new answers to "What's on your mind?"
-      const apply = () => setState({ weather: id, mind: null, intent: null });
+      const apply = () => setState({ weather: id });
       if (wait) skyTimer = setTimeout(apply, 120);
       else apply();
     }
@@ -212,8 +152,7 @@ export const feelingStep = {
       if (cur < 0 || stayed) return;
       stayed = true;
       setSky(false);
-      // "What's on your mind?" is off for now (2026-12-05 late): the weather goes straight to the scene.
-      go(weathers[cur].ready ? 'home' : 'notyet');
+      go('home');
     }
     const focusCur = () => btns[cur]?.focus({ preventScroll: true });
 
@@ -414,67 +353,5 @@ export const feelingStep = {
     };
 
     update();
-  },
-};
-
-export const mindStep = {
-  render: (card) =>
-    question(card, {
-      title: "What's on your mind?",
-      name: 'mind',
-      options: forWeather(intents),
-      selected: getState().mind,
-      onPick: (id) => {
-        setState({ mind: id, intent: intents.find((x) => x.id === id).intent });
-      },
-      // Only built weathers go on to the tappable objects.
-      next: () => (weathers.find((x) => x.id === getState().weather).ready ? 'home' : 'notyet'),
-      back: 'feeling',
-    }),
-};
-
-// Weathers that aren't built yet: a gentle dead end that leads back to the start.
-// Cloudy / Stormy / Foggy: not built yet. Frameless like the main scene (2026-12-06): two lines right on the
-// scene at the bottom, and the same quiet "Return" in the top-left corner. Stormy / Foggy: the campfire still
-// opens the small talk (closed with the ✕ like everywhere; the two lines step back meanwhile).
-export const notyetStep = {
-  render(card) {
-    const w = weathers.find((x) => x.id === getState().weather);
-    card.classList.add('card-home', 'card-notyet');
-    card.innerHTML = `
-      <h1 class="sr-only" tabindex="-1">${w ? w.label : 'This'} day</h1>
-      <div data-after-arrival hidden>
-        <p class="notyet-title" tabindex="-1">${w ? w.label : 'This'} days are still being built.</p>
-        <p class="notyet-line">This part of the forest isn't ready yet. For now, ${weathers.filter((x) => x.ready).map((x) => x.label).join(' and ')} days are open.</p>
-        <p class="home-hint home-how" data-how hidden></p>
-      </div>
-      <p class="home-temp"><span data-actions></span></p>`;
-    card.classList.add('is-waiting'); // hidden while the camera travels (an empty box over the push costs the GPU)
-    const after = card.querySelector('[data-after-arrival]');
-    bindBottom(card);
-    const back = makeDaySkip(); // no Return any more (2026-12-09): the corner's Skip, as in the world
-    // Once the camera has arrived: the lines, the corner's Skip, and the campfire as a button (Stormy, Foggy) that opens
-    // the small talk. No sparkle; the button only shows where the scene has a fire (not Cloudy).
-    arrival().then(() => {
-      if (!card.isConnected) return;
-      card.classList.remove('is-waiting');
-      after.hidden = false;
-      showDaySkip(back, reducedMotion());
-      after.querySelector('.notyet-title').focus({ preventScroll: true });
-      showHotspots([
-        { id: 'creature', label: 'The creature', state: 'idle', preset: null, anchor: [0.5, 0.5], delay: 0 }, // resting; tap: it startles
-        { id: 'fire', label: 'Campfire', state: 'idle', preset: null, anchor: [0.5, 0.5], delay: 0 },
-      ], (id) => {
-        if (id === 'creature') return startle();
-        if (id === 'fire' && card.isConnected) fireTalk();
-      });
-    });
-    const unsub = subscribe((st) => {
-      if (st.step === 'notyet' && card.isConnected) return;
-      closeTalk();
-      hideHotspots();
-      back.remove();
-      unsub();
-    });
   },
 };

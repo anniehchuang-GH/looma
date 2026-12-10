@@ -38,7 +38,6 @@ import { advanceDay, TIMES } from '../day.js';
 import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
 
-const FIRST_DELAY = 1.4; // s: objects that match "What's on your mind?" sparkle first, the rest this much later
 // where each kind's sparkle sits on its cutout (0–1 across, 0–1 down) and which lab preset it uses
 const SPARK = {
   flower: { preset: 'object', anchor: [0.5, 0.2] },
@@ -572,13 +571,12 @@ function refillTwigs() {
 
 function drawObjects() {
   if (!home) return;
-  const { intent, hinted } = getState();
+  const { hinted } = getState();
   home.querySelector('[data-hint]').hidden = !hintOn || storyOpen(); // when it shows: see the hint, below
   setAttention(!hinted); // until the first tap, the sparkles say "look here" a little louder (2026-12-07)
   syncGone();
   if (!showing) return;
   const list = objectsFor(getState().weather);
-  const anyFirst = list.some((o) => o.intent && o.intent === intent);
   // a promised object has no effect at all and isn't a button (out of the keyboard order too) until its task is done
   const items = list.filter((o) => objState(o.id).status !== 'promised').map((o) => {
     const s = objState(o.id);
@@ -589,7 +587,7 @@ function drawObjects() {
       label: o.tap === 'stack' && isStacked(o.id) ? 'The stone stack' : `${o.label}${note}`,
       state,
       ...(SPARK[o.kind] ?? SPARK.mailbox),
-      delay: !anyFirst || o.intent === intent ? 0 : FIRST_DELAY,
+      delay: 0,
       keepBright: o.kind === 'pillow',
       flick: isToss(o) || (o.tap === 'stack' && !isStacked(o.id)), // twigs, fallen leaves, loose stones: tap, or swipe up
     };

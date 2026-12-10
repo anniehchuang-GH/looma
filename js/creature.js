@@ -409,7 +409,7 @@ window.addEventListener('looma:lightning', () => {
 function idleStep() {
   restartIdle();
   const { weather: w, step, objects } = getState();
-  if (!IDLE_SETS[w] || (step !== 'home' && step !== 'notyet') || reducedMotion()) return; // notyet: a weather not built yet
+  if (!IDLE_SETS[w] || step !== 'home' || reducedMotion()) return;
   if (startled || reaction || drinking === w || objects[`${w}:pillow`]?.status === 'resting') return;
   if (document.body.classList.contains('obj-open')) return; // a question or a line is open
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return; // still by the fire
@@ -729,7 +729,7 @@ window.addEventListener('looma:react', (e) => {
 
 subscribe((s, prev) => {
   // leaving the scene puts the cup down and stops the walk
-  if (s.step !== prev.step && (s.step === 'feeling' || s.step === 'mind')) {
+  if (s.step !== prev.step && s.step === 'feeling') {
     drinking = null;
     startled = false;
     clearTimeout(startleTimer);

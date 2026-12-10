@@ -2,15 +2,12 @@
 // Kept in memory only: refreshing the page starts over.
 
 const initial = () => ({
-  step: 'feeling',   // feeling → home (small talk is asked in the scene; "What's on your mind?" is off for now) (tappable objects; Cloudy / Stormy / Foggy: notyet)
+  step: 'feeling',   // feeling (choose the weather) → home (the scene with its tappable objects)
   weather: null,     // id from config/weathers.js
   chapter: ['job'],  // chapters picked in the opening: 'job' | 'moving' | 'lot' (Just a lot at once). The opening
                      // isn't built yet, so this is Skip's default: Changing jobs alone (decision-log §2, 2026-12-09); test others with #chapter=lot
   talk: {},          // small talk answers: { questionId: optionId }
   tags: [],          // tags from 'remember' small talk (unlock tasks later)
-  mind: null,        // id from config/intents.js
-  intent: null,      // task type that answer points to: 'farewell' | 'errand'
-  taskId: null,      // (old placeholder steps) id from config/tasks.js
   done: [],          // task ids finished this session (so they aren't offered again)
   letGo: [],         // task ids let go this session: not offered again that day either (you said no; 2026-12-08)
   objects: {},       // tappable objects, keyed 'weather:id' → { status, answer, taskId, smaller, promise, picked }
@@ -48,11 +45,11 @@ export function subscribe(fn) {
   return () => listeners.delete(fn);
 }
 
-// Testing shortcut: index.html#step=mind&weather=rainy
+// Testing shortcut: index.html#step=home&weather=rainy
 export function readHash() {
   const params = new URLSearchParams(location.hash.slice(1));
   const patch = {};
-  for (const key of ['step', 'weather', 'mind', 'intent', 'taskId']) {
+  for (const key of ['step', 'weather']) {
     if (params.has(key)) patch[key] = params.get(key);
   }
   if (params.has('chapter')) patch.chapter = params.get('chapter').split(',').filter(Boolean); // #chapter=lot or job,moving
