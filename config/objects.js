@@ -93,6 +93,15 @@ const stone = (n) => ({
 // its way down content/paths/mailbox.txt (js/paths.js) until it lands on one thing you can start right away.
 // Was a pool of answers with tasks per chapter (the rotating options): decision-archive §21.
 const MAILBOX = { id: 'mailbox', kind: 'mailbox', label: 'Little mailbox', tap: 'path', path: 'mailbox', prop: 'envelope' };
+// (2026-12-10) the third door: reaching out (content/paths/birdhouse.txt). With each answer a bird brings something.
+const BIRDHOUSE = {
+  id: 'birdhouse', kind: 'birdhouse', label: 'Birdhouse', tap: 'card', path: 'birdhouse', prop: 'phone',
+  // (designer, 2026-12-10) until content/paths/birdhouse.txt exists: the flowers' old question (going out, meeting
+  // someone), without the picking into the basket
+  question: flower(0).question,
+  answers: flower(0).answers,
+  done: ['Off it goes.', 'Someone will be glad.', 'Done. The birdhouse sways a little.'],
+};
 
 // The pillow: rest, or hear from someone (Foggy: one tiny thing instead).
 const pillow = ({ care, question = ['What would feel good?', 'What sounds nice right now?'], answers, done, restLine }) => ({
@@ -100,6 +109,8 @@ const pillow = ({ care, question = ['What would feel good?', 'What sounds nice r
   kind: 'pillow',
   label: 'Pillow',
   tap: 'card',
+  path: 'pillow', // (2026-12-10) a door: its path (content/paths/pillow.txt); until that file exists, the old question below
+  prop: 'pillow',
   care,
   question,
   answers,
@@ -167,11 +178,12 @@ export const PLENTY_LINES = ['Three is plenty for now.', "That's plenty for now.
 
 export const objects = {
   sunny: [
-    flower(1),
-    flower(2),
-    flower(3),
+    // (designer, 2026-12-10) the flowers and mushrooms are play now, not doors: no sparkle, no question. They clashed
+    // with the three doors. (Gathering them, with no task, comes later.)
+    // flower(1), flower(2), flower(3),
     // no mushroom: Sunny has only flowers, mushrooms grow on Cloudy days (designer, 2026-12-06)
     MAILBOX,
+    BIRDHOUSE,
     // the pillow on Sunny too (designer, 2026-12-09): a good day can still be a resting day; the pillow already sits on
     // layer 4 in every weather, it only needed its button here
     pillow({
@@ -189,6 +201,7 @@ export const objects = {
     twig(2),
     twig(3),
     MAILBOX,
+    BIRDHOUSE,
     pillow({
       care: ['Rain slows everything down. That’s okay.', 'A soft spot for a soft day.'],
       answers: [REST, HEAR, EASY(['b_movie', 'b_bath', 'b_tea', 'b_music', 'b_cook'])],
@@ -199,12 +212,13 @@ export const objects = {
 
   // Cloudy: the small, necessary chores. Mushrooms, the mailbox, the pillow (designer, 2026-12-07).
   cloudy: [
-    mushroom(1, 'Cream mushrooms'),
-    mushroom(2, 'Gray mushrooms'),
-    mushroom(3, 'Red mushrooms'),
+    // (designer, 2026-12-10) play now, not doors: no sparkle, no question (see Sunny's flowers)
+    // mushroom(1, 'Cream mushrooms'), mushroom(2, 'Gray mushrooms'), mushroom(3, 'Red mushrooms'),
     // (2026-12-09) the round hollow is the weather window now (config/scenes.js weatherWindow): one window for Cloudy
-    win(2, 'Arched hollow in the trunk'),
+    // (designer, 2026-12-10) off like the flowers and mushrooms: an old task door, it clashed with the three doors
+    // win(2, 'Arched hollow in the trunk'),
     MAILBOX,
+    BIRDHOUSE,
     pillow({
       care: ['A gray day can be gentle.', 'Quiet days count too.'],
       answers: [REST, HEAR, EASY(['b_music', 'b_cook', 'b_walk', 'j_read', 'j_hobby_back', 'j_slow_morning'])],
@@ -218,6 +232,7 @@ export const objects = {
   stormy: [
     ...[1, 2, 3, 4, 5].map(leaf), // five: a restless day gets more to do (designer, 2026-12-08)
     MAILBOX,
+    BIRDHOUSE,
 
     pillow({
       care: 'What a storm…',
@@ -233,6 +248,7 @@ export const objects = {
     // stones to stack instead of twigs (2026-12-08, designer: "疊石頭" belongs to Foggy): not a task, no sparkle
     ...[1, 2, 3, 4, 5].map(stone),
     MAILBOX,
+    BIRDHOUSE,
     pillow({
       care: ['Foggy days are slow days.', 'No need to see far today.'],
       answers: [

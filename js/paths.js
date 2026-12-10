@@ -10,9 +10,29 @@ const WEATHERS = ['sunny', 'cloudy', 'rainy', 'stormy', 'foggy'];
 
 export async function loadPath(name) {
   const res = await fetch(`content/paths/${name}.txt`, { cache: 'no-cache' });
+  // no questions written yet: the door asks its old question instead (js/steps/home.js openObject). The stand-in
+  // below is for trying a door with no old question: return parsePath(PLACEHOLDER) here.
   if (!res.ok) throw new Error(`content/paths/${name}.txt: ${res.status}`);
   return parsePath(await res.text());
 }
+// (2026-12-10) Until a door's own file exists: four plain steps, clearly not copy, so its pictures and motion can be
+// seen. The door's file replaces it as soon as it's there.
+const PLACEHOLDER = `opens: (Placeholder: questions coming.)
+says: (Placeholder)
+? (Placeholder) First question?
+- Answer A
+  ? (Placeholder) Second question?
+  - Answer A
+    ? (Placeholder) Third question?
+    - Answer A
+      → (Placeholder) Where it lands.
+    - Answer B
+      → (Placeholder) Where it lands.
+  - Answer B
+    → (Placeholder) Where it lands.
+- Answer B
+  → (Placeholder) Where it lands.
+`;
 
 export function parsePath(text) {
   const meta = {};

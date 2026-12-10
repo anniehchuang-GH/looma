@@ -602,12 +602,13 @@ function swingClouds(strength) {
     const img = p.querySelector('.paper-img');
     const delay = Math.max(0, (WORLD.w - +p.dataset.hang) / 1200);
     const r = p.dataset.hangMax ? Math.min(a, +p.dataset.hangMax) : a; // the birdhouse never swings far, even on Stormy
-    gsap.killTweensOf(img, 'rotation');
+    const swingers = [img, ...p.querySelectorAll(':scope > .door-gift')]; // the birdhouse's things swing with it
+    gsap.killTweensOf(swingers, 'rotation');
     gsap.timeline({ delay })
-      .to(img, { rotation: r, duration: 0.7, ease: 'sine.out' })
-      .to(img, { rotation: -r * 0.45, duration: 1.1, ease: 'sine.inOut' })
-      .to(img, { rotation: r * 0.18, duration: 1.2, ease: 'sine.inOut' })
-      .to(img, { rotation: 0, duration: 1.3, ease: 'sine.inOut' });
+      .to(swingers, { rotation: r, duration: 0.7, ease: 'sine.out' })
+      .to(swingers, { rotation: -r * 0.45, duration: 1.1, ease: 'sine.inOut' })
+      .to(swingers, { rotation: r * 0.18, duration: 1.2, ease: 'sine.inOut' })
+      .to(swingers, { rotation: 0, duration: 1.3, ease: 'sine.inOut' });
   }
 }
 // A tapped cloud (a small talk spot, 2026-12-08): the same swing as a gust, a bit bigger, just that one cloud.
@@ -2041,7 +2042,10 @@ export function focusOn(id, { scale } = {}) {
   const under = (k) => sb && sb.right > W / 2 - k * r.width / 2 && sb.left < W / 2 + k * r.width / 2;
   const top0 = r.top - sr.top; // the door's top, in the scene box
   const needY = sb ? (sb.bottom + 14) / Math.max(1, top0) : 0;
-  let k = scale ?? Math.min(2.4, Math.max(f.scale, need * 1.02));
+  // a door low in the scene (the pillow): the scene's bottom edge must still reach the screen's, so moving it up to
+  // the top third takes more zoom too (2026-12-10)
+  const needDown = (H - H * f.at) / Math.max(1, sr.height - py);
+  let k = scale ?? Math.min(2.6, Math.max(f.scale, need * 1.02, needDown * 1.02));
   if (scale == null && under(k)) k = Math.min(3, Math.max(k, needY * 1.02));
   let cy = H * f.at;
   if (under(k)) cy = Math.max(cy, sb.bottom + 14 + k * r.height / 2);
@@ -2134,3 +2138,199 @@ export function flagDown(down) {
   if (!img) return;
   window.gsap.to(img, { rotation: down ? 90 : 0, transformOrigin: '60% 33.8%', duration: reducedMotion() ? 0 : 0.7, ease: 'back.out(1.4)' });
 }
+
+// ---------- the birdhouse (interaction-guide §4, "The mailbox and the birdhouse"; 2026-12-10) ----------
+// Reaching out brings something back: with each answer a bird flies in with a small thing, leaves it at its own spot
+// on the house and flies off. Its own spot each, so nothing piles up. The things hang on the house, so they sway and
+// swing with it (they're inside its cutout, and a gust turns them around the same point as the picture).
+// On landing the bird that lives there flies off: someone was reached.
+const HOUSE = { plain: 'assets/objects/birdhouse/web/birdhouse.webp', nest: 'assets/objects/birdhouse/web/birdhouse_nest.webp' };
+const HOUSE_RATIO = 420 / 448; // the house picture's width / height
+// In % of the house picture (its round hole: centre 49% across, 60% down; the board: 30–67% across at 88% down;
+// the rope: 49% across, top 27%; the eave ends: 3% and 95% across at 62% down). The bird that lives there perches over
+// the board and the hole's lower half, so the board's berries and button moved to places that show (designer's
+// guide said board): berries hang from the right eave, the button sits on the roof. `twig` swaps in the nest.
+// x, y = the thing's centre; w = its width; r = its own turn; img: w × h of its picture.
+const GIFTS = [
+  { id: 'bow', x: 49, y: 19, w: 22, r: 0, img: [200, 163] },        // tied onto the rope
+  { id: 'feather', x: 79, y: 56, w: 19, r: 24, img: [200, 216] },   // tucked beside the hole
+  { id: 'daisy', x: 21, y: 63, w: 14, r: -18, img: [200, 287] },    // tucked on the other side
+  { id: 'bells', x: 50, y: 112, w: 13, r: 0, img: [200, 314] },     // hanging under the house
+  { id: 'yarn', x: 12, y: 71, w: 20, r: 0, img: [200, 168] },       // hanging under the left eave
+  { id: 'berries', x: 90, y: 72, w: 14, r: 0, img: [200, 235] },    // hanging under the right eave
+  { id: 'twig', nest: true, x: 49, y: 66, w: 30 },                  // into the hole: the house gets its nest
+  { id: 'button', x: 30, y: 38, w: 10, r: -12, img: [200, 198] },   // on the roof
+];
+const GIFT_SRC = (id) => `assets/objects/birdhouse/web/gift_${id}.webp`;
+[HOUSE.nest, ...GIFTS.filter((g) => !g.nest).map((g) => GIFT_SRC(g.id))].forEach((s) => { const i = new Image(); i.src = s; });
+const VISITORS = ['swallow', 'waxwing', 'dove', 'petrel']; // the chickadee lives there
+const VISITOR_FACES = { swallow: 1, waxwing: -1, dove: 1, petrel: -1, chickadee: 1 }; // 1 = the picture faces right
+const FLIGHT_FRAMES = 3;
+
+// A bird flying across the screen (not part of the world: it flies over everything, under the words), its three
+// poses swapped stop-motion style. `to` is a function, so a swaying house is met where it is now.
+function flyBird(species, size, from, to, { hover = 0.35, onThere, away, dur = 1.1 } = {}) {
+  const gsap = window.gsap;
+  const el = document.createElement('div');
+  el.className = 'door-bird';
+  el.setAttribute('aria-hidden', 'true');
+  const face = document.createElement('div');
+  face.className = 'door-bird-face';
+  el.appendChild(face);
+  const pics = [];
+  for (let n = 1; n <= FLIGHT_FRAMES; n++) {
+    const img = document.createElement('img');
+    img.alt = ''; img.draggable = false;
+    img.src = `assets/objects/birds/flight/bird_${species}_${n}.webp`;
+    Object.assign(img.style, { width: `${size}px`, left: `${-size / 2}px`, top: `${-size / 2}px` });
+    if (n > 1) img.style.visibility = 'hidden';
+    face.appendChild(img);
+    pics.push(img);
+  }
+  document.body.appendChild(el);
+  let t = 0, k = 0;
+  const flap = (time, dms) => {
+    t += dms / 1000;
+    if (t < 0.1) return;
+    t = 0; pics[k].style.visibility = 'hidden'; k = (k + 1) % pics.length; pics[k].style.visibility = '';
+  };
+  gsap.ticker.add(flap);
+  const pos = { x: from.x, y: from.y, u: 0 };
+  const facing = (dx) => gsap.set(face, { scaleX: (dx >= 0 ? 1 : -1) * (VISITOR_FACES[species] ?? 1) });
+  const place = () => { el.style.transform = `translate(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px)`; };
+  const start = { ...from };
+  facing((to().x) - from.x);
+  place();
+  const end = () => { gsap.ticker.remove(flap); el.remove(); };
+  const tl = gsap.timeline();
+  // in on a soft arc, easing into a hover where the thing goes (it follows the house as it sways)
+  tl.to(pos, { u: 1, duration: dur, ease: 'power2.out', onUpdate: () => {
+    const p = to(), u = pos.u;
+    pos.x = start.x + (p.x - start.x) * u;
+    pos.y = start.y + (p.y - start.y) * u - Math.sin(u * Math.PI) * 40;
+    place();
+  } });
+  tl.add(() => onThere?.(), '+=0');
+  tl.to(pos, { y: '-=6', duration: hover, ease: 'sine.inOut', yoyo: true, repeat: 1, onUpdate: place });
+  // and away, up and out the other side
+  tl.add(() => { const a = away(); facing(a.x - pos.x); gsap.to(pos, { x: a.x, y: a.y, duration: 1.3, ease: 'power1.in', onUpdate: place, onComplete: end }); });
+  return tl;
+}
+
+// The house's spot for a gift, on screen now (a gust or the camera moves it: read it when needed).
+function houseRect() { return doorPaper('birdhouse')?.getBoundingClientRect() ?? null; }
+function houseAt(xPct, yPct) {
+  const r = houseRect();
+  if (!r) return { x: innerWidth * 0.75, y: innerHeight * 0.4 };
+  return { x: r.left + (r.width * xPct) / 100, y: r.top + (r.height * yPct) / 100 };
+}
+function placeGift(g) {
+  const p = doorPaper('birdhouse');
+  if (!p) return null;
+  const pimg = p.querySelector('.paper-img');
+  if (g.nest) {
+    if (pimg) pimg.src = HOUSE.nest;
+    return pimg;
+  }
+  const hPct = g.w * (g.img[1] / g.img[0]) * HOUSE_RATIO; // its height, in % of the house's height
+  const box = document.createElement('div');
+  box.className = 'door-gift';
+  box.dataset.gift = g.id;
+  const left = g.x - g.w / 2, top = g.y - hPct / 2;
+  // it turns with the house on a gust: around the house's own point (the rope's top, 50% 0%)
+  Object.assign(box.style, { position: 'absolute', left: `${left}%`, top: `${top}%`, width: `${g.w}%`, height: `${hPct}%`,
+    zIndex: 2, pointerEvents: 'none', transformOrigin: `${((50 - left) / g.w) * 100}% ${((0 - top) / hPct) * 100}%` });
+  const img = document.createElement('img');
+  img.alt = ''; img.draggable = false; img.src = GIFT_SRC(g.id);
+  Object.assign(img.style, { display: 'block', width: '100%', height: '100%', transform: `rotate(${g.r}deg)` });
+  box.appendChild(img);
+  p.appendChild(box);
+  return box;
+}
+
+let giftsGiven = 0;
+// One answer: one bird, one thing. Resolves when the thing is in place.
+export function birdBrings() {
+  const g = GIFTS[giftsGiven % GIFTS.length];
+  giftsGiven++;
+  const gsap = window.gsap;
+  if (reducedMotion() || !houseRect()) {
+    const el = placeGift(g);
+    if (el && !g.nest) gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.4 });
+    return;
+  }
+  const r = houseRect();
+  const size = Math.max(36, r.width * 0.42);
+  const species = VISITORS[Math.floor(Math.random() * VISITORS.length)];
+  const fromRight = r.left + r.width / 2 > innerWidth / 2;
+  const from = { x: fromRight ? innerWidth + size : -size, y: Math.max(40, r.top - innerHeight * 0.18) };
+  flyBird(species, size, from, () => { const a = houseAt(g.x, g.y); return { x: a.x, y: a.y - size * 0.28 }; }, {
+    onThere: () => {
+      const el = placeGift(g);
+      if (!el) return;
+      if (g.nest) gsap.fromTo(el, { opacity: 0.4 }, { opacity: 1, duration: 0.5 });
+      else gsap.fromTo(el.firstChild, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.45, ease: 'back.out(2)' });
+    },
+    away: () => ({ x: fromRight ? -size * 1.5 : innerWidth + size * 1.5, y: -size * 1.5 }),
+  });
+}
+// Not today: the things go again (only that door's questions build them, and closing builds nothing).
+export function clearGifts() {
+  giftsGiven = 0;
+  const p = doorPaper('birdhouse');
+  if (!p) return;
+  p.querySelectorAll('.door-gift').forEach((g) => window.gsap.to(g, { opacity: 0, duration: 0.4, onComplete: () => g.remove() }));
+  const img = p.querySelector('.paper-img');
+  if (img) img.src = HOUSE.plain;
+}
+// Landing: the bird that lives there flies off, up and away (someone was reached). The things stay for the day.
+export function residentFliesOff() {
+  giftsGiven = 0;
+  const p = doorPaper('birdhouse_bird');
+  if (!p || p.style.visibility === 'hidden') return;
+  const r = p.getBoundingClientRect();
+  p.style.visibility = 'hidden';
+  if (reducedMotion()) return;
+  const start = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  const size = r.width;
+  flyBird('chickadee', size, start, () => ({ x: start.x - size * 0.6, y: start.y - size * 0.9 }), {
+    dur: 0.5, hover: 0.15,
+    away: () => ({ x: -size * 2, y: -size * 2 }),
+  });
+}
+
+// ---------- the pillow: rest makes the nest (decision-log §2; 2026-12-10) ----------
+// With each answer one more soft thing gathers round the pillow, so by the end it's a nest; on landing the creature
+// curls up in it under its blanket (js/creature.js). In % of the pillow picture (it's square-ish: 416 × 402); z 0 =
+// behind the pillow, 2 = in front. Only cushions and the folded blanket (no cups in the scene).
+const NEST = [
+  { src: 'rainy/pillow_round_yellow_x2', x: -10, y: 30, w: 78, r: -10, z: 0, img: [414, 402] },   // behind, left
+  { src: 'rainy/pillow_leaf_lilac_x2', x: 108, y: 30, w: 62, r: 16, z: 0, img: [330, 420] },     // behind, right
+  { src: 'home/blanket_folded', x: -18, y: 84, w: 72, r: -4, z: 2, img: [401, 266] },            // in front, left
+  { src: 'rainy/pillow_bolster_yellow_x2', x: 62, y: 96, w: 92, r: 3, z: 2, img: [410, 172] },   // in front, along the rug
+  { src: 'home/pillow_sage', x: 52, y: -2, w: 66, r: 6, z: 0, img: [316, 304] },                  // behind, on top
+];
+const PILLOW_RATIO = 416 / 402;
+NEST.forEach((n) => { const i = new Image(); i.src = `assets/objects/${n.src}.webp`; });
+let nestBuilt = 0;
+export function nestGrows() {
+  const n = NEST[nestBuilt % NEST.length];
+  nestBuilt++;
+  const p = doorPaper('pillow');
+  if (!p) return;
+  const hPct = n.w * (n.img[1] / n.img[0]) * PILLOW_RATIO;
+  const el = document.createElement('img');
+  el.className = 'door-nest';
+  el.alt = ''; el.draggable = false; el.src = `assets/objects/${n.src}.webp`;
+  Object.assign(el.style, { position: 'absolute', left: `${n.x - n.w / 2}%`, top: `${n.y - hPct / 2}%`, width: `${n.w}%`,
+    height: `${hPct}%`, zIndex: n.z, pointerEvents: 'none' });
+  p.appendChild(el);
+  const gsap = window.gsap;
+  if (reducedMotion()) gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.4 });
+  else gsap.fromTo(el, { opacity: 0, y: -14, rotation: n.r - 6 }, { opacity: 1, y: 0, rotation: n.r, duration: 0.6, ease: 'back.out(1.6)' });
+}
+export function clearNest() {
+  nestBuilt = 0;
+  doorPaper('pillow')?.querySelectorAll('.door-nest').forEach((e) => window.gsap.to(e, { opacity: 0, duration: 0.4, onComplete: () => e.remove() }));
+}
+export function nestKept() { nestBuilt = 0; } // landing: the nest stays for the day

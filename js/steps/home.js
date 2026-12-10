@@ -28,7 +28,7 @@ import { reducedMotion } from '../motion.js';
 import { spotTapped, closeTalk, talking, startTalkVisit } from './talk.js';
 import { arrival } from '../arrival.js';
 import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention, followSpot } from '../hotspots.js';
-import { changeWeatherHere, isChangingWeather, focusOn, unfocus, onFocusMove, openMailbox, fadeLetter, emptyMailbox, closeMailbox } from '../stage.js';
+import { changeWeatherHere, isChangingWeather, focusOn, unfocus, onFocusMove, openMailbox, fadeLetter, emptyMailbox, closeMailbox, birdBrings, clearGifts, residentFliesOff, nestGrows, clearNest, nestKept } from '../stage.js';
 import { loadPath, depth, landText } from '../paths.js';
 import { weathers } from '../../config/weathers.js';
 import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
@@ -415,15 +415,18 @@ function weatherView() {
 // (the mailbox: the last letters fade, the door closes, the flag comes down), and the day moves on one step.
 let pathRun = null; // { obj, tree, trail: [answer labels] }
 
+const DOOR_STEPS = false; // the birdhouse's birds and the pillow's cushions, one per answer (off, 2026-12-10)
+// Resolves false when the door has no path file yet (the pillow then asks its old question).
 async function pathView(obj) {
   let tree;
-  try { tree = await loadPath(obj.path); } catch (e) { console.warn(e); return; }
-  if (!tree.first || storyOpen()) return;
+  try { tree = await loadPath(obj.path); } catch (e) { return false; }
+  if (!tree.first || storyOpen()) return !!tree.first;
   lookAt(obj.id);
   pathRun = { obj, tree, trail: [] };
   focusOn(obj.id);
   if (obj.kind === 'mailbox') openMailbox(Math.min(4, depth(tree.first) + 1));
   askStep(tree.first, true);
+  return true;
 }
 
 function askStep(step, first = false) {
@@ -439,6 +442,10 @@ function askStep(step, first = false) {
       if (!a) return;
       run.trail.push(a.label);
       if (run.obj.kind === 'mailbox') fadeLetter(); // one letter less for every answer (designer: just a slow fade)
+      // (designer, 2026-12-10) off for now, being rethought: a bird bringing a thing for every answer, and one more
+      // cushion for every answer (felt like too much). The pictures and motion stay in js/stage.js.
+      if (DOOR_STEPS && run.obj.kind === 'birdhouse') birdBrings(); // a bird brings one small thing for every answer
+      if (DOOR_STEPS && run.obj.kind === 'pillow') nestGrows(); // one more soft thing round the pillow: the nest
       if (!a.next) return landPath(null);
       if (a.next.type === 'land') return landPath(a.next);
       askStep(a.next);
@@ -454,6 +461,8 @@ function leavePath() {
   closeCard();
   unfocus();
   if (run?.obj.kind === 'mailbox') closeMailbox();
+  if (run?.obj.kind === 'birdhouse') clearGifts();
+  if (run?.obj.kind === 'pillow') clearNest();
 }
 
 function landPath(l) {
@@ -466,10 +475,15 @@ function landPath(l) {
   const says = l?.says ?? run.tree.says ?? line(READY_LINES);
   const rec = newPromise({ taskId: null, smaller: false, text, weather: w, object: run.obj.id, prop: run.obj.prop ?? 'envelope' });
   if (rec) addPromise(rec, { wait: true }); // it waits above the screen for the words, then hangs on the line
-  setObj(run.obj.id, { status: 'done', promise: rec?.id ?? null }); // this door is done for today
+  // this door is done for today; the pillow's is rest: the creature curls up in the nest under its blanket
+  // (js/creature.js), and tapping the pillow again asks Keep resting / Get up
+  if (run.obj.kind === 'pillow') setObj(run.obj.id, { status: 'resting', blanket: true, restText: text, promise: rec?.id ?? null });
+  else setObj(run.obj.id, { status: 'done', promise: rec?.id ?? null });
   advanceDay('path');
   pendingReaction = run.obj.prop ?? 'envelope';
   if (run.obj.kind === 'mailbox') emptyMailbox();
+  if (run.obj.kind === 'birdhouse') residentFliesOff(); // someone was reached: the bird that lives there flies off
+  if (run.obj.kind === 'pillow') nestKept(); // the nest stays; the creature curls up in it (its reaction: the pillow prop's)
   say(`For today: ${text} ${says}`);
   linger({
     kicker: 'For today',
@@ -516,8 +530,12 @@ export function openObject(id) {
     return finish(obj);
   }
   if (obj.tap === 'stack') return stoneTap(id); // Foggy's stones (2026-12-08)
-  if (obj.tap === 'path') { if (promises().length >= 3) return plenty(); return pathView(obj); } // a door: its path
   if (s.status === 'resting') return restingView(obj);
+  if (obj.path) { // a door: its path (the pillow, until its path file exists, asks its old question)
+    if (promises().length >= 3) return plenty();
+    pathView(obj).then((ok) => { if (!ok && obj.tap !== 'path') askView(obj); });
+    return;
+  }
   if (promises().length >= 3 && !isToss(obj)) return plenty();
   askView(obj);
 }

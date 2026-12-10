@@ -23,7 +23,10 @@ export function placeBuildNote(anchor) {
   el.style.top = `${(((r.bottom + 14) / innerHeight) * 100).toFixed(1)}%`;
 }
 
+// (designer, 2026-12-10) switched off: it doesn't feel necessary now. Set to true to bring it back.
+const SHOWN = false;
 export function showBuildNote(on, { delay = 0, quick = false } = {}) {
+  if (!SHOWN) on = false;
   if (!el) make();
   const gsap = window.gsap;
   const duration = reducedMotion() || quick ? 0.3 : on ? 0.8 : 0.4;

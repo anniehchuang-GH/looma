@@ -972,7 +972,7 @@ function basketFill() {
 // The birdhouse hangs from its rope (designer, 2026-12-09): it sways a little all the time and swings with a gust, never
 // much (hangMax, degrees: Stormy's strong gusts mustn't throw it about). The bird on its perch sways with it, around the
 // same point (hangFrom: the top of the rope, in world units).
-const BIRDHOUSE = obj('birdhouse', 'birdhouse/web/birdhouse', 0.938, [73.5, 75, 9.4], { hang: true, hangMax: 1.6 });
+const BIRDHOUSE = obj('birdhouse', 'birdhouse/web/birdhouse', 0.938, [73.5, 75, 9.4], { hang: true, hangMax: 1.6, tap: 'birdhouse' }); // tap (2026-12-10): a door
 const BIRDHOUSE_BIRD = obj('birdhouse_bird', 'birds/flight/bird_chickadee_1', 1, [73.8, 74, 4],
   { flip: true, hang: true, hangMax: 1.6, hangFrom: { x: BIRDHOUSE.x, y: BIRDHOUSE.y + BIRDHOUSE.h } });
 // back to front. `tap` = the object id in config/objects.js: a button over it in the scene (js/hotspots.js)
@@ -1016,7 +1016,8 @@ const BY_TREE = [
   BIRDHOUSE,
   // the friend who lives there: one of the paper birds, standing on the little board under the door (first version: no
   // cut-out doorway, it just stands on the perch; designer 2026-12-09). Facing into the scene.
-  BIRDHOUSE_BIRD,
+  // (designer, 2026-12-10) off: no bird on the birdhouse at the start. Kept for when the path's ending is decided.
+  // BIRDHOUSE_BIRD,
   // (2026-12-09, designer's layout) a red mailbox on a post, standing left of the hollow; closed, flag up: letters waiting.
   // Was the wall mailbox on the trunk: obj('mailbox', 'rainy/mailbox_wall_x2', 1.100, [43.0, 69.5, 8.1], { tap: 'mailbox' })
   // Placed from the designer's phone mockup (2026-12-09): higher, its box level with the hollow's rim.

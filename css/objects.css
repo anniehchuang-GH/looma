@@ -164,3 +164,8 @@ body.story-open .ui { z-index: 11; }
 
 /* The touch light (js/tapsplash.js, interaction-guide §1): one canvas over everything, words included. */
 .tap-light { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; }
+
+/* The birds that visit the doors (js/stage.js flyBird): over the world, under the words (z 11) and the dimming (10). */
+.door-bird { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 10; pointer-events: none; will-change: transform; }
+.door-bird-face { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.door-bird img { position: absolute; height: auto; filter: drop-shadow(0 4px 5px rgba(20, 16, 14, 0.2)); }

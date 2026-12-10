@@ -84,7 +84,7 @@ function pose() {
   const { weather: w, objects } = getState();
   if (startled) return startledPic;
   if (reaction) return reaction.pose;
-  if (objects[`${w}:pillow`]?.status === 'resting') return 'rest';
+  if (objects[`${w}:pillow`]?.status === 'resting') return objects[`${w}:pillow`].blanket ? TALK_POSES.leaf(w) : 'rest'; // the pillow's path (2026-12-10): in the nest, under its blanket
   if (drinking === w) return 'cup';
   if (w === 'sunny' && ROAMING) return walk.pose;
   // fire days: it warms itself by the fire for a little while after each twig (or finished task), then goes back
