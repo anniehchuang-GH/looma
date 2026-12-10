@@ -27,8 +27,9 @@ import { getState, setState, subscribe, go } from '../state.js';
 import { reducedMotion } from '../motion.js';
 import { spotTapped, closeTalk, talking, startTalkVisit } from './talk.js';
 import { arrival } from '../arrival.js';
-import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention } from '../hotspots.js';
-import { changeWeatherHere, isChangingWeather } from '../stage.js';
+import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention, followSpot } from '../hotspots.js';
+import { changeWeatherHere, isChangingWeather, focusOn, unfocus, onFocusMove, openMailbox, fadeLetter, emptyMailbox, closeMailbox } from '../stage.js';
+import { loadPath, depth, landText } from '../paths.js';
 import { weathers } from '../../config/weathers.js';
 import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
 import { lightOnCreature, clearLight } from '../lightshaft.js';
@@ -37,6 +38,7 @@ import { makeDaySkip, showDaySkip } from '../corner.js';
 import { advanceDay, TIMES } from '../day.js';
 import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
 import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
+onFocusMove(followSpot); // the spotlight rides along when the camera pushes in on a door
 
 // where each kind's sparkle sits on its cutout (0–1 across, 0–1 down) and which lab preset it uses
 const SPARK = {
@@ -113,7 +115,7 @@ function afterClose(refocus = true) {
 function linger(o) {
   document.body.classList.add('obj-open');
   focusSparkle(openerId); // only the chosen object keeps sparkling
-  lingerStory({ ...o, onClose: () => { o.onStart?.(); afterClose(); } }); // onStart again: a prop never stays waiting above the screen
+  lingerStory({ ...o, onClose: () => { o.onStart?.(); o.onClose?.(); afterClose(); } }); // onStart again: a prop never stays waiting above the screen
 }
 
 function story(o) {
@@ -404,6 +406,83 @@ function weatherView() {
   });
 }
 
+// ─── THE DOORS' PATHS (2026-12-09; decision-log §2, "explore until you can go") ───────────────────────────────────
+// A door (for now the mailbox) asks its way down the designer's tree (content/paths/<door>.txt, js/paths.js): one
+// question at a time, each answer a step closer, until it lands on one thing you could start within two minutes.
+// Tapping the door pushes the camera in on it. Every step offers "Surprise me" (an answer picked for you); from the
+// second step on, "This is enough" lands where you are. Closing (✕, a tap outside, Esc) = Not today: nothing changes.
+// Landing: the suggestion hangs on the line (it dries by itself: nothing to report back), the door shows it's done
+// (the mailbox: the last letters fade, the door closes, the flag comes down), and the day moves on one step.
+let pathRun = null; // { obj, tree, trail: [answer labels] }
+
+async function pathView(obj) {
+  let tree;
+  try { tree = await loadPath(obj.path); } catch (e) { console.warn(e); return; }
+  if (!tree.first || storyOpen()) return;
+  lookAt(obj.id);
+  pathRun = { obj, tree, trail: [] };
+  focusOn(obj.id);
+  if (obj.kind === 'mailbox') openMailbox(Math.min(4, depth(tree.first) + 1));
+  askStep(tree.first, true);
+}
+
+function askStep(step, first = false) {
+  const run = pathRun;
+  if (!run) return;
+  story({
+    care: first ? run.tree.opens ?? '' : '',
+    text: step.text,
+    choices: [...step.answers.map((a, i) => ({ id: String(i), label: a.label })), { id: 'surprise', label: 'Surprise me' }],
+    feature: first ? null : { label: 'This is enough', onClick: () => landPath(null) },
+    onChoose: (c) => {
+      const a = c.id === 'surprise' ? step.answers[Math.floor(Math.random() * step.answers.length)] : step.answers[+c.id];
+      if (!a) return;
+      run.trail.push(a.label);
+      if (run.obj.kind === 'mailbox') fadeLetter(); // one letter less for every answer (designer: just a slow fade)
+      if (!a.next) return landPath(null);
+      if (a.next.type === 'land') return landPath(a.next);
+      askStep(a.next);
+    },
+    exit: { label: 'Close', onExit: () => leavePath() },
+  });
+}
+
+// Not today: the camera eases back, the door closes as it was, nothing else changes.
+function leavePath() {
+  const run = pathRun;
+  pathRun = null;
+  closeCard();
+  unfocus();
+  if (run?.obj.kind === 'mailbox') closeMailbox();
+}
+
+function landPath(l) {
+  const run = pathRun;
+  if (!run) return;
+  pathRun = null;
+  const w = getState().weather;
+  // "This is enough" (or an answer the file gives nowhere to go): the step you're at, in your own words
+  const text = l ? landText(l, w) : `Just this for now: ${(run.trail[run.trail.length - 1] ?? '').toLowerCase()}.`;
+  const says = l?.says ?? run.tree.says ?? line(READY_LINES);
+  const rec = newPromise({ taskId: null, smaller: false, text, weather: w, object: run.obj.id, prop: run.obj.prop ?? 'envelope' });
+  if (rec) addPromise(rec, { wait: true }); // it waits above the screen for the words, then hangs on the line
+  setObj(run.obj.id, { status: 'done', promise: rec?.id ?? null }); // this door is done for today
+  advanceDay('path');
+  pendingReaction = run.obj.prop ?? 'envelope';
+  if (run.obj.kind === 'mailbox') emptyMailbox();
+  say(`For today: ${text} ${says}`);
+  linger({
+    kicker: 'For today',
+    text,
+    line: says,
+    exit: close(),
+    seconds: 3,
+    ...(rec ? { flyTo: () => promiseRect(rec.id), onStart: () => releasePromise(rec.id) } : {}),
+    onArrive: () => { if (rec) catchWords(rec.id); taskReactionNow(rec?.id ?? null); },
+    onClose: () => { unfocus(); if (reducedMotion() || !rec) taskReactionNow(rec?.id ?? null); },
+  });
+}
+
 export function openObject(id) {
   if (id === 'creature') return startle(); // tapped: it startles for a moment (js/creature.js)
   if (storyOpen() || talking()) return; // a question or the small talk is open
@@ -437,6 +516,7 @@ export function openObject(id) {
     return finish(obj);
   }
   if (obj.tap === 'stack') return stoneTap(id); // Foggy's stones (2026-12-08)
+  if (obj.tap === 'path') { if (promises().length >= 3) return plenty(); return pathView(obj); } // a door: its path
   if (s.status === 'resting') return restingView(obj);
   if (promises().length >= 3 && !isToss(obj)) return plenty();
   askView(obj);

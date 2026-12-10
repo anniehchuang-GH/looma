@@ -229,6 +229,12 @@ export function focusSparkle(id) {
   if (h && !h.btn.hidden) placeSpot(h.btn.getBoundingClientRect());
   else veil.style.removeProperty('--r'); // nothing to light: an even dim
 }
+// The camera pushing in on a door (js/stage.js focusOn) moves the spotlight with it, on the hotspot's new spot.
+export function followSpot() {
+  if (focusId === null || !veil) return;
+  const h = live.get(focusId);
+  if (h && !h.btn.hidden) placeSpot(h.btn.getBoundingClientRect());
+}
 // The spotlight is placed once, when the words open, and stays put (designer, 2026-12-07: it drifted while
 // swiping through the answers). Only a resize or a turn of the phone moves it.
 addEventListener('resize', () => {

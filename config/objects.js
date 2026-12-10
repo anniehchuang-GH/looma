@@ -89,38 +89,10 @@ const stone = (n) => ({
   small: true,
 });
 
-// The mailbox: errands, and something to find out (Rainy, Cloudy); on a Stormy day, somewhere to put the energy.
-// Something to find out lives here too (2026-12-08): a question you haven't untangled is one more letter waiting.
-// `mail`: Cloudy only (sorting the mail is a chore at home, not a Rainy day's job).
-const mailbox = (done, { mail = false } = {}) => ({
-  id: 'mailbox',
-  kind: 'mailbox',
-  label: 'Little mailbox',
-  tap: 'card',
-  question: ["What's in the mailbox?", "What's waiting in the mailbox?"],
-  answers: [
-    { id: 'address', label: 'Address change', tags: ['todo'], tasks: { moving: ['m_usps', 'm_bank_address'] } },
-    { id: 'lease', label: 'The lease', tags: ['todo'], tasks: { moving: ['m_landlord', 'm_move_out_date'] } },
-    { id: 'keys', label: 'The keys', tags: ['todo'], tasks: { moving: ['m_keys', 'm_spare_keys'] } },
-    { id: 'deposit', label: 'The deposit', tags: ['todo'], tasks: { moving: ['m_deposit', 'm_walkthrough'] } },
-    { id: 'email', label: 'An email to answer', tags: ['todo'], tasks: { job: ['j_reply'], lot: ['l_email'] } },
-    { id: 'application', label: 'An application', tags: ['todo'], tasks: { job: ['j_follow_up', 'j_status'] } },
-    { id: 'resume', label: 'Your résumé', tags: ['todo'], tasks: { job: ['j_resume', 'j_tailor'] } },
-    { id: 'bill', label: 'A bill', tags: ['todo'], tasks: { lot: ['l_bill'] } },
-    ...(mail ? [{ id: 'mail', label: 'The mail', tags: ['todo'], tasks: { lot: ['l_mail'] } }] : []),
-    {
-      id: 'findout',
-      label: 'Something to find out',
-      tags: ['next'],
-      tasks: {
-        moving: ['m_clarify_ship', 'm_clarify_keep', 'b_clarify_doc', 'b_clarify_insurance'],
-        job: ['j_clarify_where', 'j_clarify_skills', 'j_clarify_day', 'j_benefits'],
-        lot: ['l_deadline'],
-      },
-    },
-  ],
-  done,
-});
+// The mailbox (2026-12-09; decision-log §2): the door for an errand, in every weather. No answers here any more: it asks
+// its way down content/paths/mailbox.txt (js/paths.js) until it lands on one thing you can start right away.
+// Was a pool of answers with tasks per chapter (the rotating options): decision-archive §21.
+const MAILBOX = { id: 'mailbox', kind: 'mailbox', label: 'Little mailbox', tap: 'path', path: 'mailbox', prop: 'envelope' };
 
 // The pillow: rest, or hear from someone (Foggy: one tiny thing instead).
 const pillow = ({ care, question = ['What would feel good?', 'What sounds nice right now?'], answers, done, restLine }) => ({
@@ -199,6 +171,7 @@ export const objects = {
     flower(2),
     flower(3),
     // no mushroom: Sunny has only flowers, mushrooms grow on Cloudy days (designer, 2026-12-06)
+    MAILBOX,
     // the pillow on Sunny too (designer, 2026-12-09): a good day can still be a resting day; the pillow already sits on
     // layer 4 in every weather, it only needed its button here
     pillow({
@@ -215,7 +188,7 @@ export const objects = {
     twig(1),
     twig(2),
     twig(3),
-    mailbox(WARM),
+    MAILBOX,
     pillow({
       care: ['Rain slows everything down. That’s okay.', 'A soft spot for a soft day.'],
       answers: [REST, HEAR, EASY(['b_movie', 'b_bath', 'b_tea', 'b_music', 'b_cook'])],
@@ -231,7 +204,7 @@ export const objects = {
     mushroom(3, 'Red mushrooms'),
     // (2026-12-09) the round hollow is the weather window now (config/scenes.js weatherWindow): one window for Cloudy
     win(2, 'Arched hollow in the trunk'),
-    mailbox(STRETCH, { mail: true }),
+    MAILBOX,
     pillow({
       care: ['A gray day can be gentle.', 'Quiet days count too.'],
       answers: [REST, HEAR, EASY(['b_music', 'b_cook', 'b_walk', 'j_read', 'j_hobby_back', 'j_slow_morning'])],
@@ -244,20 +217,8 @@ export const objects = {
   // Rainy tends the fire, Stormy tidies what the wind knocked down (decision log, "Rainy 靜、Stormy 動").
   stormy: [
     ...[1, 2, 3, 4, 5].map(leaf), // five: a restless day gets more to do (designer, 2026-12-08)
-    {
-      ...mailbox(WARM),
-      question: 'Put that energy somewhere?',
-      answers: [
-        { id: 'pack', label: 'Pack a box', tasks: { moving: ['s_pack_box', 'm_wrap'] } },
-        { id: 'sort', label: 'Sort a pile', tasks: { moving: ['s_sort'], lot: ['s_sort', 'l_bag'] } },
-        { id: 'donate', label: 'Drop off donations', tags: ['out'], tasks: { moving: ['s_donate', 'm_free_pile'] } },
-        { id: 'inbox', label: 'Clear the inbox', tasks: { job: ['j_inbox', 'j_bookmarks'] } },
-        { id: 'practice', label: 'Practice out loud', tasks: { job: ['j_practice', 'j_story'] } },
-        { id: 'surface', label: 'Clear a surface', tasks: { lot: ['l_surface'] } },
-        { id: 'dishes', label: 'The dishes', tasks: { lot: ['l_sink'] } },
-        { id: 'trash', label: 'Take out the trash', tasks: { lot: ['l_trash'] } },
-      ],
-    },
+    MAILBOX,
+
     pillow({
       care: 'What a storm…',
       question: 'What would you like?',
@@ -271,6 +232,7 @@ export const objects = {
   foggy: [
     // stones to stack instead of twigs (2026-12-08, designer: "疊石頭" belongs to Foggy): not a task, no sparkle
     ...[1, 2, 3, 4, 5].map(stone),
+    MAILBOX,
     pillow({
       care: ['Foggy days are slow days.', 'No need to see far today.'],
       answers: [

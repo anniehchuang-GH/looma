@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# THE MAILBOX PATH (an errand) · chapter: Changing jobs
+# Edit freely. The game reads this file as it is.
+#
+# HOW TO WRITE IT
+#   ?  a question                       (one per step; the world asks it)
+#   -  an answer                        (2–3 per question reads best)
+#   →  where the path lands: one thing you can start within two minutes
+#      weather lines under a landing change its size for that weather:
+#        sunny: …   cloudy: …   rainy: …   stormy: …   foggy: …
+#      (a weather with no line uses the landing itself)
+#   says: the world's one line when you land (optional; else the default below)
+#   #  a note to yourself: ignored
+#
+# NESTING (2 spaces per level)
+#   An answer's own next step goes indented under it.
+#   A question written AFTER a group of answers, at the same level as them,
+#   follows every answer above it that has nothing under it.
+#   (So "What's in the way?" can be written once for three answers.)
+#
+# Added by the game, don't write them: "Surprise me" (picks an answer for you),
+# "This is enough" (lands on the step you're at), and closing = Not today.
+#
+# DEPTH RULE (decision-log §2): ask only if it removes a decision they'd otherwise
+# make after putting the phone down; stop when they could start within two minutes.
+# ─────────────────────────────────────────────────────────────────────────────
+
+opens: A few letters waiting.
+says: One less letter.
+
+? Which one's been sitting there longest?
+
+- The job search
+  ? Where is it stuck?
+  - An email I owe someone
+    ? Who's it to?
+    - A recruiter
+    - Someone from an application
+    - A past coworker
+    ? What's in the way?
+    - I don't know what to say
+      → Open it and write just the first line. "Thanks for reaching out —" counts.
+    - I don't want to hear the answer
+      → Open it and read it once. No reply today.
+    - I just haven't
+      → Open it and hit reply. Leave it as a draft.
+  - My résumé
+    ? Which part?
+    - The top
+      → Open your résumé and change one line at the top.
+    - My last job
+      → Open your résumé and change one line about your last job.
+    - The whole thing feels off
+      → Open it and mark the one line that bugs you most.
+  - An application
+    ? Which one?
+    - One I sent
+      → Search your inbox for the confirmation and star it.
+    - One I haven't sent
+      → Open the posting and put its deadline in your calendar.
+
+- Money stuff
+  ? Which one?
+  - Unemployment
+    ? How far along?
+    - I haven't looked
+      → Find your state's official unemployment page and bookmark it.
+        sunny: Open the official page and get through the first screen of the claim.
+        stormy: Find the page, and write down what it asks you to have ready.
+        foggy: Just type "[your state] unemployment" into search. That's all.
+    - I started, then got stuck
+      → Open it and write down the one question that stopped you.
+    - I'm waiting to hear back
+      → Find your confirmation number and put it in your notes.
+  - Health insurance
+    ? How far along?
+    - I haven't looked
+      → Find the letter or email about your coverage and read the end date.
+    - I started, then got stuck
+      → Write down the one question you'd ask someone who knows.
+    - I'm waiting to hear back
+      → Find the reference number and put it in your notes.
+  - My last paycheck
+    → Find your last pay stub and check it lists your unused days off.
+
+- Life admin
+  ? Which one?
+  - A bill
+    → Open the bill and put its due date in your calendar.
+  - A form
+    → Open the form and fill in just your name and address.
+  - An appointment
+    ? What's in the way?
+    - I keep forgetting
+      → Look up their number and save it in your phone.
+    - I don't want to make the call
+      → Check if they book online. If not, save the number for later.

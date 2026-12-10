@@ -341,7 +341,9 @@ function place() {
   layer.classList.add('at-anchor');
   const box = layer.getBoundingClientRect();
   const left = (innerWidth - box.width) / 2;
-  const top = Math.max(24, (innerHeight - box.height) / 2);
+  let top = Math.max(24, (innerHeight - box.height) / 2);
+  // a door is in focus (js/stage.js focusOn, 2026-12-10): it sits in the top third, so the words go under it
+  if (document.body.classList.contains('door-focus')) top = Math.max(24, Math.min(innerHeight - box.height - 32, Math.max(innerHeight * 0.5, top)));
   layer.style.left = `${left.toFixed(0)}px`;
   layer.style.top = `${top.toFixed(0)}px`;
   placeClose();

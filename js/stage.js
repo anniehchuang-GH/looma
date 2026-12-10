@@ -2011,3 +2011,126 @@ export function hideScene() {
     onComplete: () => { if (!visible) stopCamera(); },
   });
 }
+
+// ---------- the doors (2026-12-09; decision-log §2) ----------
+// Tapping a door pushes the camera in on it (designer, 2026-12-09: the spotlight reads stronger, "honing in"): the paper
+// scene grows around the door's own point, so the door stays where it is and the rest leans away. The sky (canvas)
+// and the near weather stay as they are. One gentle move, not on the GPU-heavy push path: just the scene box scaling.
+// Reduce motion: no push.
+let focused = null;
+const doorPaper = (id) => [...world.querySelectorAll(`:scope > .plane .paper[data-id="${id}"]`)].find((p) => p.offsetParent) ?? null;
+// (designer, 2026-12-10) closer, and the door moves up into the top third so the words sit under it, not over it:
+// phones put it a little higher still (their answers stack up from the bottom). The scene never pulls away from a
+// screen edge: the move is clamped so the scene box still covers the whole screen.
+const FOCUS = { phone: { scale: 1.75, at: 0.24 }, wide: { scale: 1.6, at: 0.3 } };
+// (2026-12-10, on a real phone) the door goes to the middle of the screen, right over the words: if the scene box
+// can't slide that far at this zoom (the door is near its edge), the zoom grows just enough (up to 2.4×). The door
+// also stays clear of the time sign: if they'd overlap, the door comes down under the sign.
+export function focusOn(id, { scale } = {}) {
+  const p = doorPaper(id);
+  if (!p || focused || reducedMotion()) return;
+  const W = innerWidth, H = innerHeight, f = H > W ? FOCUS.phone : FOCUS.wide;
+  const r = p.getBoundingClientRect(), sr = sceneEl.getBoundingClientRect(); // measured at rest (scale 1, no move)
+  const px = r.left + r.width / 2 - sr.left, py = r.top + r.height / 2 - sr.top;   // the door's middle, in the scene box
+  // room to centre: the scene's left edge (sr.left + x) must stay ≤ 0 and its right edge ≥ W
+  const need = Math.max(W / 2 / Math.max(1, px + sr.left), (W / 2) / Math.max(1, sr.right - (r.left + r.width / 2)));
+  // the time sign: if the door would sit under it, it has to come down below the sign, and near the scene's top edge
+  // that takes more zoom too (designer, 2026-12-10: on the phone the plate still covered the mailbox)
+  const sign = document.querySelector('.time-tag');
+  const sb = sign && getComputedStyle(sign).visibility !== 'hidden' ? sign.getBoundingClientRect() : null;
+  const under = (k) => sb && sb.right > W / 2 - k * r.width / 2 && sb.left < W / 2 + k * r.width / 2;
+  const top0 = r.top - sr.top; // the door's top, in the scene box
+  const needY = sb ? (sb.bottom + 14) / Math.max(1, top0) : 0;
+  let k = scale ?? Math.min(2.4, Math.max(f.scale, need * 1.02));
+  if (scale == null && under(k)) k = Math.min(3, Math.max(k, needY * 1.02));
+  let cy = H * f.at;
+  if (under(k)) cy = Math.max(cy, sb.bottom + 14 + k * r.height / 2);
+  const x = Math.min(-sr.left, Math.max(W - sr.left - k * sr.width, W / 2 - sr.left - k * px));
+  const y = Math.min(-sr.top, Math.max(H - sr.top - k * sr.height, cy - sr.top - k * py));
+  // still under the sign (no room even at the most zoom)? the sign steps aside while the door is in focus
+  const doorTop = sr.top + y + k * top0;
+  document.body.classList.toggle('door-sign-off', !!(under(k) && doorTop < sb.bottom + 4));
+  focused = id;
+  document.body.classList.add('door-focus'); // the words sit lower on wide screens (js/choice.js place)
+  window.gsap.to(sceneEl, { x, y, scale: k, transformOrigin: '0px 0px', duration: 1.2, ease: 'power2.inOut', overwrite: 'auto',
+    onUpdate: followSpot, onComplete: () => setTimeout(() => { followSpot(); checkSign(id); }, 60) });
+  window.__focusDebug = { W, H, sr: [sr.left, sr.top, sr.width, sr.height], door: [r.left, r.top, r.width, r.height], sign: sb && [sb.left, sb.bottom], k, x, y };
+}
+// After the move, look again at where the door really is (a phone's browser bars can make the sums above miss):
+// if the sign still covers it, the sign steps aside.
+function checkSign(id) {
+  if (focused !== id) return;
+  const p = doorPaper(id), sign = document.querySelector('.time-tag');
+  if (!p || !sign) return;
+  const d = p.getBoundingClientRect(), s = sign.getBoundingClientRect();
+  if (s.right > d.left && s.left < d.right && s.bottom > d.top + 4) document.body.classList.add('door-sign-off');
+}
+export function unfocus() {
+  if (!focused) return;
+  focused = null;
+  document.body.classList.remove('door-sign-off'); // the sign comes back down (its transition needs door-focus a moment longer)
+  setTimeout(() => { if (!focused) document.body.classList.remove('door-focus'); }, 700);
+  window.gsap.to(sceneEl, { x: 0, y: 0, scale: 1, duration: 1.1, ease: 'power2.inOut', overwrite: 'auto' });
+}
+// the spotlight (js/hotspots.js) rides along with the camera
+let spotFollower = null;
+export function onFocusMove(fn) { spotFollower = fn; }
+function followSpot() { spotFollower?.(); }
+
+// The mailbox (designer's art, 2026-12-09; tools/doors_web.py, tools/mailbox_flag.py): closed with the flag up = letters
+// waiting. Opened, a few letters stand in its mouth; each answer, one fades away (designer: just a slow fade, nothing
+// more); when the path lands the last ones go, the door closes and the flag comes down. The flag is its own cutout,
+// turning around its knob.
+const MAIL = { closed: 'assets/objects/mailbox/web/mailbox_closed.webp', open: 'assets/objects/mailbox/web/mailbox_body.webp' };
+const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((k) => `assets/objects/mailbox/web/letter_${k}.webp`);
+[MAIL.open, ...LETTERS].forEach((s) => { const i = new Image(); i.src = s; }); // ready before the first tap
+// where the letters stand, in % of the mailbox picture: its open mouth is about 18–48% across, 15–50% down
+const LETTER_SPOTS = [{ x: 21, w: 22, r: -9 }, { x: 25, w: 21, r: 4 }, { x: 18, w: 20, r: -3 }, { x: 28, w: 20, r: 10 }];
+
+export function openMailbox(n = 4) {
+  const p = doorPaper('mailbox');
+  if (!p) return;
+  const img = p.querySelector('.paper-img');
+  if (img) img.src = MAIL.open;
+  p.querySelectorAll('.mail-letter').forEach((l) => l.remove());
+  const pics = [...LETTERS].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < Math.min(n, LETTER_SPOTS.length); i++) {
+    const s = LETTER_SPOTS[i];
+    const l = document.createElement('img');
+    l.className = 'mail-letter';
+    l.src = pics[i];
+    l.alt = '';
+    Object.assign(l.style, { position: 'absolute', left: `${s.x}%`, bottom: '50%', width: `${s.w}%`, height: 'auto',
+      transform: `rotate(${s.r}deg)`, transformOrigin: '50% 100%', pointerEvents: 'none', zIndex: 2 });
+    p.appendChild(l);
+    window.gsap.fromTo(l, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: reducedMotion() ? 0.2 : 0.5, delay: 0.25 + i * 0.12, ease: 'sine.out' });
+  }
+}
+// One letter fades away (the front one first). Resolves once it's gone.
+export function fadeLetter() {
+  const p = doorPaper('mailbox');
+  const all = p ? p.querySelectorAll('.mail-letter') : [];
+  const l = all[all.length - 1];
+  if (!l) return Promise.resolve();
+  l.classList.remove('mail-letter'); // counted as gone at once
+  return new Promise((res) => window.gsap.to(l, { autoAlpha: 0, duration: reducedMotion() ? 0.2 : 0.9, ease: 'sine.inOut', onComplete: () => { l.remove(); res(); } }));
+}
+// The path has landed: the rest of the letters go one by one, the door closes, the flag comes down.
+export async function emptyMailbox() {
+  while (doorPaper('mailbox')?.querySelector('.mail-letter')) await fadeLetter();
+  closeMailbox();
+  flagDown(true);
+}
+// Not today: the door just closes, the letters still inside (they'll be there next time), the flag stays up.
+export function closeMailbox() {
+  const p = doorPaper('mailbox');
+  if (!p) return;
+  p.querySelectorAll('.mail-letter').forEach((l) => l.remove());
+  const img = p.querySelector('.paper-img');
+  if (img) img.src = MAIL.closed;
+}
+export function flagDown(down) {
+  const img = doorPaper('mailbox_flag')?.querySelector('.paper-img');
+  if (!img) return;
+  window.gsap.to(img, { rotation: down ? 90 : 0, transformOrigin: '60% 33.8%', duration: reducedMotion() ? 0 : 0.7, ease: 'back.out(1.4)' });
+}

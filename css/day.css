@@ -49,3 +49,7 @@
 @media (min-width: 900px) {
   .time-tag { --tag-w: 220px; left: 64px; }
 }
+
+/* a door in focus with no room under the sign (js/stage.js focusOn): the sign steps up and out while it's open */
+body.door-focus .time-tag { transition: translate 0.6s ease, opacity 0.6s ease; } /* only then: GSAP fades it at other times */
+body.door-sign-off .time-tag { translate: 0 -40px; opacity: 0 !important; }
