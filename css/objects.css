@@ -146,6 +146,9 @@ body.obj-open .hotspot, body.talk-open .hotspot, body.story-open .hotspot { poin
 }
 body.story-open .corner-skip { display: none; }   /* the ✕ takes its place: answer or close the question first */
 .corner-dayskip[data-night="yes"] { display: none; }   /* night: nothing left to skip to */
+/* Jump to night: just under Skip, right-aligned with it, a little smaller (interaction-guide §7, 2026-12-10) */
+.corner-jump { top: calc(max(20px, calc(env(safe-area-inset-top) + 8px)) + 54px); font-size: 0.95rem; }   /* tap areas never overlap: a mis-tap here would end the day */
+@media (min-width: 720px) { .corner-jump { top: 104px; font-size: 1.05rem; } }
 
 /* Swipe-up objects (the twigs, js/hotspots.js): the finger's move is ours, not the page's. */
 .hotspot[data-flick] { touch-action: none; }

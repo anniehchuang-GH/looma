@@ -192,6 +192,7 @@ function offerView(obj, answer, taskId, smaller = false) {
       } });
     }
     setObj(obj.id, { status: 'promised', answer: answer.id, taskId, smaller, promise: promiseId });
+    if (obj.path) doorWalked();
   } else {
     // "Make it smaller" after it was sent: the same prop, the smaller task
     updatePromise(promiseId, { smaller: true, text: title });
@@ -358,6 +359,7 @@ function rest(obj) {
   react('content'); // resting is as big as finishing: Content, then it curls up (js/creature.js)
   const text = line(obj.restLine); // a list of wordings (2026-12-08); the same one stays while it rests
   setObj(obj.id, { status: 'resting', restText: text });
+  if (obj.path) doorWalked();
   advanceDay('rest'); // resting counts as one (designer, 2026-12-09)
   say(text);
   linger({ text, exit: close() });
@@ -469,10 +471,15 @@ function leavePath() {
   if (run?.obj.kind === 'pillow') clearNest();
 }
 
+// A door's path (or, until its path file exists, its old question) has been walked: the corner offers
+// *Jump to night* from now on (js/corner.js; interaction-guide §7, designer 2026-12-10).
+const doorWalked = () => { if (!getState().doorWalked) setState({ doorWalked: true }); };
+
 function landPath(l) {
   const run = pathRun;
   if (!run) return;
   pathRun = null;
+  doorWalked();
   const w = getState().weather;
   // "This is enough" (or an answer the file gives nowhere to go): the step you're at, in your own words
   const text = l ? landText(l, w) : `Just this for now: ${(run.trail[run.trail.length - 1] ?? '').toLowerCase()}.`;

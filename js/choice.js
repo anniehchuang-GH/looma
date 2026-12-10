@@ -35,8 +35,8 @@
 // Computers (a mouse, no touch; 2026-12-07): the answers sit in one row, like the weather names — point at one
 // to look (it brightens, the others step back), click it to send. No arrows or dots there: the row already
 // shows how many. Phones (2026-12-10, interaction-guide §3): all the answers at once too, one under another; the
-// one-at-a-time picker (wire / .story-pick) is no longer shown. On a phone a tap only looks (the answer lights and
-// nods upward); swipe it up or press and hold to send (designer, 2026-12-10: one tap to send felt really bad).
+// one-at-a-time picker (wire / .story-pick) is no longer shown. On a phone a tap, a swipe up or a press and hold all
+// send (designer, 2026-12-10: a tap-only list felt bad, then tap-to-look-only too; both gestures stay).
 // Phones keep the question and the answers in set places (CSS .story.is-q): the question never moves.
 //
 // Sending (all three play the same animation):
@@ -416,7 +416,7 @@ function howText() {
 function teach() {
   if (!bottom || !opts?.choices?.length) return bottom?.setHint(null);
   if (sends >= TEACH) return bottom.setHint(null);
-  bottom.setHint(touch() ? `Swipe up or hold ${verbHint()}` : `Click ${verbHint()}`); // touch: no tap-to-send (2026-12-10)
+  bottom.setHint(touch() ? `Tap or swipe up ${verbHint()}` : `Click ${verbHint()}`); // tap on touch, click with a mouse
 }
 function disarm() {
   armed = false;
@@ -572,8 +572,7 @@ function wireRow() {
 }
 
 // A finger on one answer of the list (phones, 2026-12-10): it follows the finger up and is sent past SWIPE px;
-// pressed and held, a line fills under it and it's sent; a plain tap only looks at it (it lights and nods up, and the
-// hint says how to send).
+// pressed and held, a line fills under it and it's sent; a plain tap sends it too (designer, 2026-12-10).
 let lastPointer = 'mouse';
 function touchGestures(b, i) {
   let g = null;
@@ -585,12 +584,6 @@ function touchGestures(b, i) {
     window.gsap.set(rest(), { clearProps: 'opacity' }); // the answers ease back by their own CSS transition
     window.gsap.to(fillEl, { opacity: 0, duration: 0.15 });
     b.classList.remove('sending');
-  };
-  const look = () => {
-    layer.classList.remove('is-fresh');
-    if (index !== i) { index = i; show(0); }
-    if (!reducedMotion()) window.gsap.fromTo(labelEl, { y: 0 }, { y: -8, duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1 });
-    bottom?.setHint(`Swipe up or hold ${verbHint()}`);
   };
   b.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || sending || opts.choices[i].disabled) return;
@@ -626,8 +619,8 @@ function touchGestures(b, i) {
       window.gsap.set(rest(), { clearProps: 'opacity' });
       return send();
     }
-    settle(moved ? 0.25 : 0.15);
-    if (!moved) look();
+    if (!moved) { index = i; layer.classList.remove('is-fresh'); window.gsap.set(labelEl, { y: 0 }); window.gsap.set(rest(), { clearProps: 'opacity' }); return send(); }
+    settle(0.25);
   });
   b.addEventListener('pointercancel', (e) => {
     if (!g || e.pointerId !== g.id) return;

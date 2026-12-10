@@ -23,6 +23,7 @@ const initial = () => ({
   time: 0,           // the hour (js/day.js): 0 morning, 1 afternoon, 2 dusk, 3 night; moves on one step per thing done,
                      //   let go or rested (2026-12-09)
   steps: [],         // what moved the day on, in order: 'done' | 'letgo' | 'rest' (for the night's line later)
+  doorWalked: false, // a door's path has been walked today: the corner offers Jump to night (js/corner.js, 2026-12-10)
 });
 
 let state = initial();

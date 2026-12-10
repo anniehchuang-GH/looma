@@ -166,6 +166,22 @@ export function skipDay() {
   if (!stepNow('skip') && wanted) schedule('done');
 }
 
+// The corner's "Jump to night" (js/corner.js; interaction-guide §7, designer 2026-12-10): after the first door, a recruiter
+// can go straight to the ending. Night falls now, the same as the last step of a day would (taps stop, the light and
+// the sign turn to night, it holds a while, then the world fades into the ending).
+export function jumpToNight() {
+  const s = getState();
+  if (!inWorld() || ending || (s.time ?? 0) >= TIMES.length - 1) return;
+  if (stepTimer) { clearTimeout(stepTimer); stepTimer = 0; }
+  wanted = 0;
+  ending = true;
+  window.dispatchEvent(new CustomEvent('looma:day-done')); // nothing answers any more (js/steps/home.js)
+  setState({ time: TIMES.length - 1, steps: [...(s.steps ?? []), 'jump'] });
+  paint();
+  showTag();
+  setTimeout(closeDay, (reducedMotion() ? 2 : NIGHT_HOLD) * 1000);
+}
+
 // The world fades out slowly, then the ending (js/endday.js) takes over.
 function closeDay() {
   if (getState().step !== 'home') { ending = false; return; }
@@ -203,4 +219,4 @@ subscribe((s, prev) => {
   }), 0);
 });
 
-if (location.hash.includes('dev')) window.__day = { advanceDay, skipDay, TIMES };
+if (location.hash.includes('dev')) window.__day = { advanceDay, skipDay, jumpToNight, TIMES };
