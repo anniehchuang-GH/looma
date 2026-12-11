@@ -1,7 +1,8 @@
 // Check-in:
 //   feelingStep – "How are you feeling today?" (worded differently each time, config/asks.js). No question card: the sky is the control (2026-12-05).
-//                 Browsing is free (point / swipe); one click or tap on a name chooses it and goes in (2026-12-07),
-//                 or send a name up with a swipe / press and hold, like the answers in the world (2026-12-06).
+//                 Browsing is free (point / swipe); one click on a name chooses it and goes in (2026-12-07); on a
+//                 phone the first tap only picks it and a second tap goes in (2026-12-11); or send a name up with a
+//                 swipe / press and hold, like the answers in the world (2026-12-06).
 // Small talk lives in the scene: tapping the campfire opens it (js/steps/talk.js, 2026-12-06).
 
 import { weathers } from '../../config/weathers.js';
@@ -59,8 +60,9 @@ export const feelingStep = {
     // Tap on phones and touch screens, click with a mouse (feedback 2026-12-07: one word per device).
     const hintText = () => {
       if (!touch) return 'Point at one to look. Click to choose.';
-      if (cur < 0) return 'Swipe to look around. Tap one to choose.';
-      return `Tap ${weathers[cur].label} to choose`;
+      if (cur < 0) return 'Swipe to look around. Tap one to pick it.';
+      if (picked === cur) return `Tap ${weathers[cur].label} again, or swipe it up`;
+      return `Tap ${weathers[cur].label} to pick it`;
     };
 
     const ask = pickAsk();
@@ -181,9 +183,15 @@ export const feelingStep = {
           choose(i);
         });
       } else {
+        // Phones: the first tap only picks it (its dot and line, like pointing at it on a computer); a second tap
+        // on the picked one, or a swipe up / hold, goes in (designer, 2026-12-11: one tap went in too easily,
+        // there was no room to choose).
         b.addEventListener('click', () => {
           if (performance.now() - dragEndedAt < 350) return; // that was the end of a drag
-          choose(i);
+          if (picked === i && cur === i) { choose(i); return; }
+          tryOn(i);
+          picked = i;
+          update();
         });
       }
       b.addEventListener('keydown', (e) => {
