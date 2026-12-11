@@ -309,6 +309,9 @@ function landPath(l) {
   if (!run) return;
   pathRun = null;
   doorWalked();
+  // the night star's fortune (interaction-guide §8, voice-guide §10): kept from every landing that has one; "I've got
+  // it from here" has none, so an earlier landing's still counts (designer, 2026-12-10)
+  if (l?.fortune) setState({ fortunes: [...(getState().fortunes ?? []), l.fortune] });
   const w = getState().weather;
   // "This is enough" (or an answer the file gives nowhere to go): the step you're at, in your own words
   const text = l ? landText(l, w) : `Just this for now: ${(run.trail[run.trail.length - 1] ?? '').toLowerCase()}.`;

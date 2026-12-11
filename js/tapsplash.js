@@ -12,7 +12,7 @@ import { reducedMotion } from './motion.js';
 
 const AMBER = [255, 192, 112];
 const PALE = [255, 226, 170];
-const THINGS = '.hotspot:not([disabled]), .promise-btn';
+const THINGS = '.hotspot:not([disabled]), .promise-btn, .today-star:not([disabled])'; // + today's star at night (js/endday.js)
 const TRAIL_LIFE = 1.0; // s a point of the ribbon lives (designer, 2026-12-10: like a finger drawn through the surface of
                         // water: the wake lingers, spreads a little and fades slowly)
 const FOLLOW = 40;       // how quickly the ribbon's head catches up with the finger (per s): a gentle lag, never ahead of you

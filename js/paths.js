@@ -144,3 +144,23 @@ function block(items, ctx) {
 export const depth = (step, cap = 5) =>
   step?.type === 'ask' && cap > 0 ? 1 + Math.max(0, ...step.answers.map((a) => depth(a.next, cap - 1))) : 0;
 export const landText = (l, weather) => l.weather[weather] ?? l.text;
+
+// Every fortune a door's tree can land on for a weather and chapters (the night star's fallback when no landing today
+// had one; designer, 2026-12-10). An answer whose `if:` names other weathers or chapters is skipped, so the draw
+// follows the weather. Parts used in many places (and in circles) are counted once.
+export function fortunesFor(tree, { weather, chapter = [] } = {}) {
+  const out = new Set(), seen = new Set();
+  const fit = (cond) => {
+    const ws = cond.filter((t) => WEATHERS.includes(t));
+    if (ws.length && !ws.includes(weather)) return false;
+    return cond.filter((t) => !WEATHERS.includes(t)).every((t) => chapter.includes(t));
+  };
+  const walk = (step) => {
+    if (!step || seen.has(step)) return;
+    seen.add(step);
+    if (step.type === 'land') { if (step.fortune) out.add(step.fortune); walk(step.cont); return; }
+    if (step.type === 'ask') for (const a of step.all) if (fit(a.if)) walk(a.next);
+  };
+  walk(tree?.first);
+  return [...out];
+}

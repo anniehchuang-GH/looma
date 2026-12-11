@@ -24,6 +24,9 @@ export const PRESETS = {
   object: { effect: 'twinkle', size: 13, count: 5, interval: 6, radius: 72, inner: 0.15, bright: 1, color: '#fff6dc', glow: true, refHeight: 400 },
   // (2026-12-07: no more "picked" sparkle. Once a task is promised the object has no effect at all; its paper bird
   // shows the promise, js/birds.js. One state left: warm white when it can be tapped.)
+  // today's star at night (js/endday.js, 2026-12-10): the same twinkle as the objects, but the star is white paper, so
+  // stars landing on it vanish; they sit further out, around its edges and on the night sky (inner 0.15 → 0.55, radius 72 → 120)
+  nightStar: { effect: 'twinkle', size: 13, count: 5, interval: 6, radius: 120, inner: 0.55, bright: 1, color: '#fff6dc', glow: true, refHeight: 400 },
   objectRise: { effect: 'rise', size: 8, count: 4, interval: 5.2, radius: 60, bright: 1, color: '#fff6dc', glow: true, refHeight: 400 },
   // twig, 2026-12-07 (designer: too many, and they flew too high): count 2 → 1.2, and they rise about half as
   // far (lift 0.5: slower, same life). The 5 px floor (MIN_SIZE) is for the object stars only.
