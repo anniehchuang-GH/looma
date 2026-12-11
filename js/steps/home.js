@@ -31,6 +31,7 @@ import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focus
 import { changeWeatherHere, isChangingWeather, focusOn, unfocus, onFocusMove, openMailbox, fadeLetter, emptyMailbox, closeMailbox, birdBrings, clearGifts, residentFliesOff, nestGrows, clearNest, nestKept } from '../stage.js';
 import { loadPath, depth, landText } from '../paths.js';
 import { weathers } from '../../config/weathers.js';
+import { asks } from '../../config/asks.js';
 import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
 import { lightOnCreature, clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
@@ -411,6 +412,50 @@ function weatherView() {
     exit: close(),
   });
 }
+
+// ─── THE WEATHER, ASKED AGAIN AFTER EACH STEP (decision-log §2; built 2026-12-10) ─────────────────────────────────
+// Each time the day moves on because of something you did (a door's path, rest; not Skip), once the time sign has
+// come down and settled the world asks again: today's weather first, as "Still rainy" (one tap keeps it), then the
+// other four. Choosing another rolls it in where you are (as the weather window does); closing keeps it. Not at
+// night: the day is over. What you answered is kept, in order, for the night star (state.skies: one per stretch of day).
+const ASK_AFTER = 3;     // s after the time sign has settled: the landing, the prop and the creature's reaction finish first (designer, 2026-12-10: 0.9 cut in too soon)
+const ASK_LATEST = 10;   // s after the step at the most, if the sign's "landed" never comes
+let askTimer = 0;
+const recordSky = (id) => setState({ skies: [...(getState().skies ?? []), id] });
+function askWeatherAgain() {
+  askTimer = 0;
+  if (!home || isNight() || getState().step !== 'home') return;
+  if (storyOpen() || talking() || isChangingWeather()) { askTimer = setTimeout(askWeatherAgain, 600); return; } // after what's open
+  const here = getState().weather;
+  const cur = weathers.find((w) => w.id === here);
+  openerId = 'wxwindow';
+  lookAt('wxwindow'); // the creature glances at the window, as when you tap it
+  story({
+    gentle: true, // fades in slowly, the answers a moment after the question (css-free: js/choice.js)
+    text: line(asks.later[getState().time] ?? asks.again), // names the hour, never assumes a change (config/asks.js)
+    choices: [
+      { id: here, label: `Still ${cur?.label.toLowerCase() ?? here}` },
+      ...weathers.filter((w) => w.id !== here).map((w) => ({ id: w.id, label: w.label })),
+    ],
+    onChoose: (c) => {
+      recordSky(c.id);
+      closeStory().then(() => afterClose(false)); // nothing said back: the sky is the answer
+      if (c.id !== here) changeWeatherHere(c.id, { flip: () => setState({ weather: c.id }) });
+    },
+    exit: { label: 'Close', onExit: () => { recordSky(here); closeCard({ refocus: false }); } }, // closing keeps it
+  });
+}
+subscribe((s, prev) => {
+  if (s.time === prev.time || (s.time ?? 0) < (prev.time ?? 0) || isNight(s) || s.step !== 'home') return;
+  const why = s.steps?.[s.steps.length - 1];
+  if (why === 'skip' || why === 'jump') return; // skipping isn't a step you lived through: no question
+  clearTimeout(askTimer);
+  let asked = false;
+  const go = () => { if (asked) return; asked = true; clearTimeout(askTimer); askTimer = setTimeout(askWeatherAgain, ASK_AFTER * 1000); };
+  window.addEventListener('looma:tag-landed', go, { once: true });
+  askTimer = setTimeout(go, ASK_LATEST * 1000);
+});
+if (location.hash.includes('dev')) window.__askWeather = askWeatherAgain; // to try the feel without walking a door
 
 // ─── THE DOORS' PATHS (2026-12-09; decision-log §2, "explore until you can go") ───────────────────────────────────
 // A door (for now the mailbox) asks its way down the designer's tree (content/paths/<door>.txt, js/paths.js): one
@@ -860,6 +905,7 @@ export const homeStep = {
       const after = card.querySelector('[data-after-arrival]');
       after.hidden = false;
       showDaySkip(back, reducedMotion());
+      if (!(getState().skies ?? []).length) recordSky(getState().weather); // the day's first sky (the night star starts here)
       if (isNight()) return nightfall(); // back in the world after night fell: nothing to tap
       showing = true;
       showHotspots([], openObject);

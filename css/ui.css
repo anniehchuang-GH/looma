@@ -346,3 +346,11 @@ body.browsing .ui {
 @media (max-width: 719px), (orientation: portrait) {
   .story.is-lingering { top: 50vh; top: 50dvh; bottom: auto; }   /* half way: 36% was too high, the bottom too low */
 }
+
+/* Five answers (the weather asked again: "Still rainy" + four): closer together so they fit the same answer box */
+@media (max-width: 719px), (orientation: portrait) {
+  .story.is-q .story-row:has(> :nth-child(5)) { gap: 10px; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .story.is-q .story-row:has(> :nth-child(5)) { gap: 2px; }
+}

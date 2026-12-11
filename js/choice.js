@@ -18,6 +18,7 @@
 //                thing, not part of the sentence), upright and underlined, larger than the closing line. No frame, no
 //                mark (designer, 2026-12-08: in the bottom line it was too small and felt unimportant)      optional
 //     actions  – [{ label, onClick }]: quiet extras at the bottom
+//     gentle   – fade in slowly, the answers a moment after the words (the weather asked again)
 //   lingerStory(opts) a story with nothing to choose that fades by itself (2026-12-06 evening: after an
 //                    answer the screen used to just sit there). Tap anywhere to let it go sooner; it waits
 //                    while the pointer rests on it or keyboard focus is in it (WCAG 2.2.1).
@@ -164,7 +165,12 @@ export function openStory(o) {
   teach();
   place();
   const gsap = window.gsap;
-  if (first) gsap.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.2 : 0.7, ease: 'power1.out' });
+  if (first && o.gentle && !reducedMotion()) {
+    // gentle (the weather asked again, designer 2026-12-10): a slow fade, and the answers settle in a moment later
+    gsap.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: 1.6, ease: 'sine.inOut' });
+    const rest = layer.querySelectorAll('.story-row, .story-pick, .story-feature-slot');
+    gsap.fromTo(rest, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 1.4, delay: 0.9, ease: 'sine.out' });
+  } else if (first) gsap.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.2 : 0.7, ease: 'power1.out' });
   else gsap.fromTo(layer.children, { opacity: 0 }, { opacity: 1, duration: reducedMotion() ? 0.15 : 0.5, stagger: 0.04 });
   layer.querySelector('.story-text').focus({ preventScroll: true });
 }
