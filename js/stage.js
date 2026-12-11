@@ -49,6 +49,12 @@ function srcOf(l) {
   const g = l.wet && groundOf();
   return `${base}${g ? `_${g}` : ''}.webp`;
 }
+// The same, for a weather that isn't on screen yet (changeWeatherHere decodes the new slopes before it flips).
+function srcIn(l, wid) {
+  const base = l.image.includes('/') ? `assets/${l.image}` : `assets/placeholder/${l.image}`;
+  const g = l.wet && weathers.find((w) => w.id === wid)?.ground;
+  return `${base}${g ? `_${g}` : ''}.webp`;
+}
 if (TEST.size) console.info('[flicker test] off:', [...TEST].join(', '));
 if (TEST.has('nowc')) document.documentElement.classList.add('t-nowc');
 
@@ -231,7 +237,8 @@ export function showWeather(weatherId) {
   // the near layer's blend (w.blend) is set by setEffect, so the old weather's still keeps the old one
   stage.dataset.weather = w ? w.id : '';
   refreshGround();
-  holdSoon();
+  // changing the weather in place: the new set is held once the fade is over (changeWeatherHere), not in the middle of it
+  if (!changing) holdSoon();
   setEffect(TEST.has('nofx') ? null : w?.effect, w ?? {});
 }
 
@@ -1942,6 +1949,7 @@ export async function showScene(id, { direct = false } = {}) {
 const WX_OUT = 0.8;  // s: the old weather's pieces fade out
 const WX_IN = 1.1;   // s: the new weather's pieces fade in
 const WX_LIFT = 1.1; // s: the branch is lifted back up
+const WX_DECODE = 1500; // ms: the most the new slopes may take to decode before the weather turns anyway
 let changing = false;
 export const isChangingWeather = () => changing;
 export async function changeWeatherHere(to, { flip } = {}) {
@@ -1949,6 +1957,19 @@ export async function changeWeatherHere(to, { flip } = {}) {
   const from = stage.dataset.weather;
   if (!sc || !visible || changing || busy || to === from) return false;
   changing = true;
+  // 0. (2026-12-11, iPhone Chrome crashed on the weather window) the new weather's slopes are decoded first, while
+  //    nothing moves yet: the swap in step 3 then reuses those pictures. Before, they were decoded in the middle of
+  //    the fade, with the old ones and their fading copies still on screen and the background hold (holdNow) decoding
+  //    the whole set again at the same moment; the painted floor (2026-12-10) pushed that over an iPhone's memory
+  //    and the page was killed. Never waits longer than WX_DECODE.
+  const nextPics = [...new Set([...world.querySelectorAll('img[data-wet]')]
+    .filter((img) => img._layer && img.offsetParent).map((img) => srcIn(img._layer, to)))] // only the ones on screen: hidden ones wait for holdSoon
+    .map((src) => { const img = new Image(); img.src = src; return img; });
+  await Promise.race([
+    Promise.all(nextPics.map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()))),
+    new Promise((r) => setTimeout(r, WX_DECODE)),
+  ]);
+  if (!visible || scenes[current] !== sc) { changing = false; return false; } // left meanwhile (e.g. Start over)
   const gsap = window.gsap;
   const quick = reducedMotion();
   const has = (l, w) => !l.weather || l.weather.split(' ').includes(w);
@@ -2018,6 +2039,8 @@ export async function changeWeatherHere(to, { flip } = {}) {
   cssIn.forEach((el) => gsap.set(el, { clearProps: 'opacity' }));
   wetCopies.forEach((c) => c.remove());
   changing = false;
+  nextPics.length = 0; // the slopes on screen hold them now
+  holdSoon(); // only now: the new weather's set is held, the old one let go
   return true;
 }
 
