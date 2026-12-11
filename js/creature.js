@@ -29,7 +29,7 @@ import { getState, subscribe } from './state.js';
 import { reducedMotion } from './motion.js';
 import { arrival } from './arrival.js';
 import { sparksAt } from './hotspots.js';
-import { CREATURE_SPOTS, CREATURE_SPOTS_W, CREATURE_WALK, CREATURE_ROAM, CREATURE_TREE, CREATURE_FEET, creatureGround } from '../config/scenes.js';
+import { CREATURE_SPOTS, CREATURE_SPOTS_W, CREATURE_WALK, CREATURE_ROAM, CREATURE_TREE, CREATURE_FEET, CREATURE_RATIO, WALK4, creatureGround } from '../config/scenes.js';
 
 const POSES = ['frizzy', 'warm', 'cup', 'rest', 'sunny', 'flower', 'sunbathe', 'startled_a', 'startled_b',
   'look_left', 'look_right', 'ready', 'content', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch',
@@ -103,6 +103,7 @@ function pose() {
   // to its own things (designer, 2026-12-07: not warming itself forever)
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return 'warm';
   if (w === 'cloudy' && cw.on) return cw.pose;
+  if (lw.on && LAWN_DAYS.has(w)) return lw.frame; // strolling in front of the hollow (STROLL below)
   if (idleOf[w] === 'scan') return scanPose;
   if (idleOf[w]) return idleOf[w];
   // its base pose until the first idle: Rainy / Stormy arrive frizzy (damp, windblown); Foggy rests; Cloudy
@@ -146,14 +147,17 @@ function apply({ wobble = true } = {}) {
       p.appendChild(g); // in front of the picture: light on the tail's tip
     }
     g.classList.toggle('on', glow);
-    place(p, placed);
+    // off its spots (STROLL below): wherever the stroll has got to; otherwise the pose's own spot
+    const free = lw.at && p.dataset.id === 'creature_fire' && LAWN_DAYS.has(getState().weather);
+    if (free) setBox(p, lw.at); else place(p, placed);
     const lawn = CREATURE_ROAM[p.dataset.id];
     // Cloudy: anything but its three tree poses happens back down on the lawn (set down there: paper theatre)
     if (lawn && p.dataset.tree && !TREE_POSES.has(now) && !startled) setLawn(p, roamAt);
     // a mirrored reaction picture (TALK_POSES), or Cloudy's walk facing the way it goes; the startle mirrors itself
     // a pose placed mirrored at this weather's spot (SPOTS4_BY_WEATHER `flip: true`, e.g. up in the tree) faces the other way
     const spotFlip = CREATURE_SPOTS_W[getState().weather]?.[placed]?.spotFlip ? -1 : 1;
-    const flip = startled ? null : reaction ? reaction.flip : lawn && cw.on ? cw.dir : spotFlip;
+    const flip = startled ? null : reaction ? reaction.flip : lawn && cw.on ? cw.dir
+      : free && FACING4[now] ? lw.dir * FACING4[now] : spotFlip; // strolling, or stopped on the lawn: facing the way it went
     if (flip !== null && +(p.dataset.flip ?? 1) !== flip) {
       p.dataset.flip = flip;
       window.gsap.set(img, { scaleX: flip, transformOrigin: '50% 96%' });
@@ -263,9 +267,19 @@ const STROLL_SECS = 3;      // a short stroll (Cloudy; Sunny just walks on)
 let seq = 0;
 // Rest (2026-12-10, designer: after choosing rest it jumped to the nest, away to look at the prop and the weather, then
 // back): it is already curled up in the nest, so no looking up, no mulling, no reaction on top. It just stays.
+// Any other task (2026-12-11, designer: it jumped about the same way): it keeps looking at the door through the beat
+// (expectReaction, called as the words land), then goes straight into getting ready. No look up at the prop, no look at
+// the weather in between. (propX: no longer used; mullThen keeps it for now.)
 export function afterTask(prop, propX) {
-  if (restingHere()) { seq++; clearReaction(); return; }
-  mullThen(() => reactToTask(prop), propX);
+  clearTimeout(answerSoon); answerSoon = 0;
+  seq++;
+  if (restingHere()) { clearReaction(); return; }
+  reactToTask(prop);
+}
+// a chosen task's reaction is on its way: hold the glance until it comes (at most 5 s)
+export function expectReaction() {
+  clearTimeout(answerSoon);
+  answerSoon = setTimeout(() => { answerSoon = 0; lookDone(); }, 5000);
 }
 
 // Mulls it over, then does `act` (a chosen task, or a small talk answer, 2026-12-08): a look up at the prop first if
@@ -300,7 +314,11 @@ function clearReaction() {
 }
 // While an object's question is open it keeps looking at it (no timer), until lookDone (the question closed).
 export function lookAt(objectId) { seq++; return doReact('look', objectId, null); }
-export function lookDone() { if (reaction?.held) clearReaction(); }
+// Small talk answers (designer, 2026-12-11: like rest, it jumped about: back to its idle when the question faded, then
+// a look at the weather, then the answer). Once an answer with a pose is chosen it keeps looking at the spot through
+// the beat, then goes straight into the answer (tea: its cup).
+let answerSoon = 0; // an answer is coming: the glance is held until it does (at most 5 s, in case it never does)
+export function lookDone() { if (answerSoon) return; if (reaction?.held) clearReaction(); }
 const talkPose = (kind, w) => {
   const v = TALK_POSES[kind], r = typeof v === 'function' ? v(w) : v;
   return Array.isArray(r) ? r : [r, 1];
@@ -381,8 +399,10 @@ const IDLE_SETS = {
 // (2026-12-09) by the hollow all day: Cloudy looks about and potters with its cup (no flopping: it gets on with things);
 // Sunny sprawls in the sun, sits with a flower, stands and looks out
 if (!ROAMING) Object.assign(IDLE_SETS, {
-  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'idle_watch', 'cloudy_branch', 'cloudy_crook'],
-  sunny: ['sunbathe', 'flower', 'idle_watch', 'flower', 'idle_cup', 'cloudy_branch', 'cloudy_crook'],
+  // (2026-12-11, designer) + `stroll`: a walk to somewhere on the grass in front of the hollow (STROLL below); and the
+  // other idles are walked to as well, so it never jumps from one place to another on the ground
+  cloudy: ['stroll', 'stroll', 'idle_watch', 'idle_cup', 'idle_tail', 'cloudy_branch', 'cloudy_crook'],
+  sunny: ['stroll', 'stroll', 'sunbathe', 'flower', 'idle_watch', 'flower', 'idle_cup', 'cloudy_branch', 'cloudy_crook'],
   // (2026-12-09, designer) Sunny and Cloudy climb the tree again: on layer 4 now, at their spots in SPOTS4_BY_WEATHER
 });
 const pickIdle = (w) => {
@@ -399,7 +419,8 @@ function restartIdle(secs) {
   const w = getState().weather;
   if (secs) { idleTimer = setTimeout(idleStep, (secs[0] + Math.random() * (secs[1] - secs[0])) * 1000); return; }
   // Cloudy's first thing comes soon after it arrives (CLOUDY_FIRST_SECS), then the usual wait
-  const [a, b] = w === 'stormy' ? STORMY_IDLE_SECS : ROAMING && w === 'cloudy' && idleOf.cloudy === undefined ? CLOUDY_FIRST_SECS : [15, 30];
+  const [a, b] = w === 'stormy' ? STORMY_IDLE_SECS : ROAMING && w === 'cloudy' && idleOf.cloudy === undefined ? CLOUDY_FIRST_SECS
+    : !ROAMING && LAWN_DAYS.has(w) && idleOf[w] === undefined ? [5, 10] : [15, 30]; // Sunny, Cloudy: off for a stroll soon
   idleTimer = setTimeout(idleStep, (a + Math.random() * (b - a)) * 1000);
 }
 
@@ -441,6 +462,7 @@ function idleStep() {
   if (document.body.classList.contains('obj-open')) return; // a question or a line is open
   if (FIRE_DAYS.has(w) && performance.now() < warmingUntil) return; // still by the fire
   if (w === 'cloudy' && cw.on) return; // still strolling: the next thing waits until it gets there
+  if (!ROAMING && LAWN_DAYS.has(w)) return lawnIdle(w);
   // Cloudy's first thing after arriving is always a stroll (designer, 2026-12-08: it should look up and about)
   idleOf[w] = ROAMING && w === 'cloudy' && idleOf[w] === undefined ? 'walk' : pickIdle(w);
   lastSwitch = performance.now();
@@ -738,6 +760,10 @@ window.addEventListener('looma:react', (e) => {
   if (d.probe) {
     if (pz === 'stay' || pz === 'warm') d.shown = true;
     else if (pz === 'drink' || TALK_POSES[pz]) d.shown = !offScreen;
+    if ((pz === 'drink' || TALK_POSES[pz]) && d.shown) {
+      clearTimeout(answerSoon);
+      answerSoon = setTimeout(() => { answerSoon = 0; lookDone(); }, 5000);
+    }
     return;
   }
   if (pz === 'stay') { d.shown = true; return; }
@@ -746,15 +772,157 @@ window.addEventListener('looma:react', (e) => {
   if (pz === 'drink') {
     if (offScreen) { d.shown = false; return; }
     d.shown = true;
-    mullThen(() => { drinking = getState().weather; if (drinking === 'sunny') walk.hold = true; apply(); });
+    // straight from the glance to the cup: no going back to its idle, no look at the weather first (answerSoon above)
+    clearTimeout(answerSoon); answerSoon = 0;
+    seq++;
+    clearTimeout(reaction?.timer); reaction = null;
+    drinking = getState().weather;
+    walk.hold = drinking === 'sunny' || startled;
+    restartIdle();
+    apply();
     return;
   }
   if (TALK_POSES[pz]) {
     if (offScreen) { d.shown = false; return; }
     d.shown = true;
-    mullThen(() => doReact(pz));
+    clearTimeout(answerSoon); answerSoon = 0; // straight from the glance into the answer (answerSoon above)
+    seq++;
+    doReact(pz);
   }
 });
+
+
+// ─── STROLL: Sunny and Cloudy walk about in front of the hollow (designer, 2026-12-11) ──────────────────────────────
+// On the days with no fire to sit by it gets about: a stroll to somewhere on the grass (then it stands and looks about),
+// and every other idle on the ground is walked to, so it never jumps from place to place down there (the tree poses
+// are still set down up in the tree, paper theatre). It walks along a lane in front of the fire ring and the roots
+// (config/scenes.js WALK4): it may pass in front of the ring but never stops there, and the lane's ends follow what the
+// screen shows right now, so it stays in view. Paused by anything else (a glance, a reaction, a startle, an open
+// question); its tea or resting on the pillow ends the walk. Sunny: its walking picture, bobbing; Cloudy: two steps.
+const LAWN_DAYS = new Set(['sunny', 'cloudy']);
+const STROLL = {
+  sunny:  { speed: 34, frames: ['sunny'], step: 0.45, bob: 7 },
+  cloudy: { speed: 20, frames: ['cloudy_walk_a', 'cloudy_walk_b'], step: 0.6, bob: 3 },
+};
+const FACING4 = { sunny: 1, cloudy_walk_a: -1, cloudy_walk_b: 1, idle_watch: -1 }; // which way each picture faces (1 = right)
+const WALK_H = 236; // its height while walking (world units; as it stands at the hollow)
+const lw = { on: false, at: null, path: [], i: 0, dir: 1, frame: 'sunny', t: 0, last: 0, then: null, raf: 0 };
+const lawnPaper = () => document.querySelector('#stage .paper[data-id="creature_fire"]');
+function setBox(p, b) {
+  const w = b.h * CREATURE_RATIO;
+  p.dataset.spot = 'free';
+  p.style.rotate = '';
+  Object.assign(p.style, { left: `${b.x - w / 2}px`, bottom: `${b.y}px`, width: `${w}px`, height: `${b.h}px` });
+}
+// the part of layer 4 the screen shows right now, in world units (from where its own box shows)
+function visible4(p) {
+  const r = p.getBoundingClientRect(), w = parseFloat(p.style.width);
+  if (!r.width || !w) return null;
+  const s = r.width / w, left = parseFloat(p.style.left), bottom = parseFloat(p.style.bottom);
+  return { x0: left - r.left / s, x1: left + (innerWidth - r.left) / s, y0: bottom + (r.bottom - innerHeight) / s };
+}
+function laneFor(p) {
+  const v = visible4(p);
+  if (!v) return null;
+  const half = (WALK_H * CREATURE_RATIO) / 2;
+  const x0 = v.x0 + half + WALK4.margin, x1 = v.x1 - half - WALK4.margin;
+  const y0 = Math.max(WALK4.y[0], v.y0 + WALK4.bottomMargin), y1 = Math.max(y0, WALK4.y[1]);
+  if (x1 - x0 < 120) return null;
+  return { x0, x1, y0, y1, fire: [WALK4.fire[0] - half * 0.8, WALK4.fire[1] + half * 0.8] };
+}
+const boxNow = (p) => lw.at ? { ...lw.at }
+  : { x: parseFloat(p.style.left) + parseFloat(p.style.width) / 2, y: parseFloat(p.style.bottom), h: parseFloat(p.style.height) };
+// walk to `to` (a spot's box; then show `then` there) or, with no `to`, to a free point on the lane
+function startStroll(to, then) {
+  const p = lawnPaper(), lane = p && laneFor(p);
+  if (!lane) return false;
+  const from = boxNow(p);
+  const ly = lane.y0 + Math.random() * (lane.y1 - lane.y0);
+  if (!to) {
+    for (let k = 0; k < 24 && !to; k++) {
+      const x = lane.x0 + Math.random() * (lane.x1 - lane.x0);
+      if ((x > lane.fire[0] && x < lane.fire[1]) || Math.abs(x - from.x) < 220) continue; // never stops at the fire
+      to = { x, y: ly, h: WALK_H };
+    }
+    if (!to) return false;
+  }
+  const cx = (x) => Math.min(lane.x1, Math.max(lane.x0, x));
+  const pts = [{ x: from.x, y: from.y }];
+  if (Math.abs(from.y - ly) > 8 || cx(from.x) !== from.x) pts.push({ x: cx(from.x), y: ly }); // down onto the lane
+  pts.push({ x: cx(to.x), y: ly });                                                              // along it
+  if (Math.abs(to.y - ly) > 8 || cx(to.x) !== to.x) pts.push({ x: to.x, y: to.y });            // up to the spot
+  Object.assign(lw, { on: true, path: pts, i: 0, at: { x: from.x, y: from.y, h: WALK_H }, then, t: 0, last: performance.now() });
+  lw.frame = STROLL[getState().weather]?.frames[0] ?? 'sunny';
+  cancelAnimationFrame(lw.raf);
+  lw.raf = requestAnimationFrame(strollTick);
+  apply();
+  return true;
+}
+function stopStroll(leaveSpot) {
+  cancelAnimationFrame(lw.raf);
+  lw.raf = 0;
+  if (lw.on) { const img = lawnPaper()?.querySelector('.paper-img'); if (img) window.gsap.set(img, { y: 0 }); }
+  lw.on = false;
+  lw.path = [];
+  if (leaveSpot) lw.at = null; // back to the poses' own spots
+}
+function strollTick(now) {
+  lw.raf = 0;
+  if (!lw.on) return;
+  const st = getState(), w = st.weather, p = lawnPaper();
+  if (!p || st.step !== 'home' || !LAWN_DAYS.has(w) || st.night || st.asleep || restingHere()) return stopStroll(true);
+  if (drinking === w) return stopStroll(false); // it sits down with its tea where it is
+  const dt = Math.min(0.1, (now - lw.last) / 1000);
+  lw.last = now;
+  const S = STROLL[w];
+  const paused = startled || reaction || window.__creatureTool || document.body.classList.contains('obj-open');
+  if (!paused) {
+    let d = S.speed * dt;
+    while (d > 0 && lw.i < lw.path.length - 1) {
+      const a = lw.at, b = lw.path[lw.i + 1];
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+      if (Math.abs(dx) > 1) lw.dir = dx > 0 ? 1 : -1;
+      if (len <= d) { lw.at = { x: b.x, y: b.y, h: WALK_H }; d -= len; lw.i++; }
+      else { lw.at = { x: a.x + (dx / len) * d, y: a.y + (dy / len) * d, h: WALK_H }; d = 0; }
+    }
+    lw.t += dt;
+    lw.frame = S.frames[Math.floor(lw.t / S.step) % S.frames.length];
+    if (lw.i >= lw.path.length - 1) return arrive(w);
+  }
+  apply({ wobble: false });
+  const img = p.querySelector('.paper-img');
+  if (img && !startled && !reaction) window.gsap.set(img, { y: paused ? 0 : -Math.abs(Math.sin((lw.t * Math.PI) / S.step)) * S.bob });
+  lw.raf = requestAnimationFrame(strollTick);
+}
+function arrive(w) {
+  const then = lw.then;
+  stopStroll(false);
+  if (then) { lw.at = null; idleOf[w] = then; } // at the spot: its own box takes over, in the same place
+  else idleOf[w] = 'idle_watch';               // somewhere on the grass: it stands there and looks about
+  lastSwitch = performance.now();
+  restartIdle(then ? undefined : [8, 16]);
+  apply();
+}
+// the next idle on Sunny and Cloudy (idleStep): a stroll, a walk to the next pose's spot, or up into the tree
+function lawnIdle(w) {
+  if (lw.on) return;
+  const next = idleOf[w] === undefined ? 'stroll' : pickIdle(w);
+  lastSwitch = performance.now();
+  // down from the tree: set down on the ground first (paper theatre: no climbing); a stroll waits for the next time
+  if (TREE_POSES.has(idleOf[w]) && !lw.at) {
+    stopStroll(true);
+    idleOf[w] = next === 'stroll' || TREE_POSES.has(next) ? 'idle_watch' : next;
+    return apply();
+  }
+  if (next === 'stroll') { if (!startStroll(null, null)) { idleOf[w] = 'idle_watch'; apply(); } return; }
+  if (!TREE_POSES.has(next)) {
+    const sp = CREATURE_SPOTS_W[w]?.[next] ?? CREATURE_SPOTS.creature_fire?.[spotFor(next)];
+    if (sp && startStroll({ x: sp.x, y: sp.y, h: sp.h }, next)) return;
+  }
+  stopStroll(true); // the tree (or nowhere to walk): set down at the pose's own spot
+  idleOf[w] = next;
+  apply();
+}
 
 subscribe((s, prev) => {
   // leaving the scene puts the cup down and stops the walk
@@ -766,6 +934,8 @@ subscribe((s, prev) => {
   // arriving in a scene (or changing weather there): the idle countdown starts
   if (s.step !== prev.step || s.weather !== prev.weather) restartIdle();
   if (!(s.step === 'home' && s.weather === 'cloudy')) stopCloudyWalk();
+  // the stroll: only on Sunny and Cloudy in the world, not at night (STROLL above)
+  if (!(s.step === 'home' && LAWN_DAYS.has(s.weather)) || s.night || s.asleep) stopStroll(true);
   const sunnyHome = ROAMING && s.step === 'home' && s.weather === 'sunny';
   const wasSunnyHome = prev.step === 'home' && prev.weather === 'sunny';
   if (!sunnyHome && wasSunnyHome) stopWalking();
@@ -794,6 +964,7 @@ if (stageEl) {
 
 if (location.hash.includes('dev')) {
   window.__walk = walk; // for checking the resting spots (#dev)
+  window.__stroll = { lw, startStroll, lawnIdle }; // (#dev) the layer-4 stroll
   window.__cloudy = (what) => { idleOf.cloudy = undefined; const p = [...papers()].find((q) => CREATURE_ROAM[q.dataset.id]); // 'walk' / 'tree'
     if (!p) return; stopCloudyWalk(); if (what === 'tree') idleOf.cloudy = toTree(p); else { idleOf.cloudy = 'walk'; startCloudyWalk(p); } apply(); };
 }

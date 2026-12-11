@@ -1067,6 +1067,18 @@ const BY_TREE = [
   ...(stoneStackAt(), groundStones()),
   ...treeMushrooms(),
 ];
+
+// LAYER 4 STROLL (designer, 2026-12-11): on Sunny and Cloudy it walks about on the grass in front of the hollow
+// (js/creature.js, STROLL). Along a lane in front of the fire ring and the roots: it may pass in front of the ring but
+// never stops there; its left and right ends follow what the screen shows, so it never walks off. World units; `y` is
+// the bottom of its picture box, as in the spots above.
+const FIRE4 = BY_TREE.find((l) => l.id === 'fire_base');
+export const WALK4 = {
+  y: PORTRAIT ? [-50, 20] : [15, 50],
+  bottomMargin: PORTRAIT ? 160 : 10, // at least this far above the screen's bottom edge (phones: clear of the flowers)
+  margin: 30,                        // and this far in from the left and right edges
+  fire: [FIRE4.x - FIRE4.w / 2, FIRE4.x + FIRE4.w / 2],
+};
 // The meadow copy: undo the closer looks of the big tree and of layer 4 (each scales the picture's plane
 // by its viewScale around its viewFocus; y measured from the top here, as the browser does).
 function onMeadow(l) {

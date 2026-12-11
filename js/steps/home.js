@@ -38,7 +38,7 @@ import { makeDaySkip, showDaySkip } from '../corner.js';
 import { sleepNow, setBusy, setQuiet, isEnding } from '../day.js';
 import { clock } from '../../config/clock.js';
 import { newPromise, addPromise, releasePromise, promiseRect, catchWords, onPromiseTap, promises } from '../promises.js';
-import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
+import { startle, warmUp, tappedObject, react, afterTask, expectReaction, lookAt, lookDone } from '../creature.js';
 onFocusMove(followSpot); // the spotlight rides along when the camera pushes in on a door
 
 // where each kind's sparkle sits on its cutout (0–1 across, 0–1 down) and which lab preset it uses
@@ -118,7 +118,8 @@ function taskReactionNow(promiseId) {
   if (pendingReaction === null) return;
   const prop = pendingReaction;
   pendingReaction = null;
-  const r = promiseId != null ? promiseRect(promiseId) : null; // the prop that just came down: it looks up at it
+  expectReaction(); // the creature keeps looking at the door through the beat, then gets ready (js/creature.js afterTask)
+  const r = promiseId != null ? promiseRect(promiseId) : null; // (afterTask no longer looks up at the prop)
   setTimeout(() => afterTask(prop, r ? r.left + r.width / 2 : null), (reducedMotion() ? 0 : TASK_BEAT) * 1000);
 }
 // Tapping a pinned prop (or pulling it down): what you made clear, read again. Nothing to report back (decision-log
