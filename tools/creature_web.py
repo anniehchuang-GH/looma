@@ -28,7 +28,7 @@ NAMES = {
     'daydream': 'daydream', 'leaf': 'leaf', 'leaf_light': 'leaf_light', 'listen_a': 'listen_a', 'listen_b': 'listen_b',
     'stretch_a': 'stretch_a', 'stretch_b': 'stretch_b', 'stretch_bag_a': 'stretch_bag_a', 'stretch_bag_b': 'stretch_bag_b',
     'sleep_drool': 'sleep_drool', 'cloudy_walk_a': 'cloudy_walk_a', 'cloudy_walk_b': 'cloudy_walk_b',
-    'cloudy_crook': 'cloudy_crook', 'cloudy_branch': 'cloudy_branch', 'cloudy_drape': 'cloudy_drape',
+    'cloudy_crook': 'cloudy_crook', 'cloudy_branch': 'cloudy_branch',  # cloudy_drape cut (2026-12-10)
     'startled_soft_a': 'startled_soft_a', 'startled_soft_b': 'startled_soft_b',  # the low days' startle
 }
 MIRROR = {'cup'}
@@ -36,7 +36,7 @@ MIRROR = {'cup'}
 # much nearer the top than the others'. Shrunk here, around the feet, until they sit right in a line-up with the rest
 # (idle_watch standing). A compromise: by height alone they'd be ~0.78, but then their eyes would look too small.
 SCALE = {'stretch_bag_a': 0.84, 'stretch_bag_b': 0.84, 'stretch_a': 0.86, 'stretch_b': 0.88, 'leaf_light': 0.88}
-NO_SHADOW = {'startled_a', 'startled_b', 'startled_soft_a', 'startled_soft_b', 'cloudy_crook', 'cloudy_branch', 'cloudy_drape'}  # in the air / up in the tree
+NO_SHADOW = {'startled_a', 'startled_b', 'startled_soft_a', 'startled_soft_b', 'cloudy_crook', 'cloudy_branch'}  # in the air / up in the tree
 BASE = 993                          # the feet line (991–995 in the drawings; the shadow uses each pose's own)
 X0, Y0, X1, Y1 = 150, 28, 1350, 1050  # shared crop: every pose + its shadow
 

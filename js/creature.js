@@ -35,7 +35,7 @@ const POSES = ['frizzy', 'warm', 'cup', 'rest', 'sunny', 'flower', 'sunbathe', '
   'look_left', 'look_right', 'ready', 'content', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch',
   // (2026-12-08) small talk answers (creature-guide §5), Foggy's drool sleep, Cloudy's walk and its spots in the tree
   'daydream', 'leaf', 'leaf_light', 'listen_a', 'listen_b', 'stretch_a', 'stretch_b', 'stretch_bag_a', 'stretch_bag_b',
-  'sleep_drool', 'cloudy_walk_a', 'cloudy_walk_b', 'cloudy_crook', 'cloudy_branch', 'cloudy_drape',
+  'sleep_drool', 'cloudy_walk_a', 'cloudy_walk_b', 'cloudy_crook', 'cloudy_branch', // cloudy_drape cut (designer, 2026-12-10)
   'startled_soft_a', 'startled_soft_b'];
 const src = (pose) => `assets/creature/web/creature_${pose}.webp`;
 // decode every pose up front: a swap then shows at once, with no re-decode while the scene is on screen
@@ -79,6 +79,9 @@ const papers = () => document.querySelectorAll('#stage .paper[data-creature]');
 // (2026-12-09) The whole day is on layer 4 now, so Sunny no longer walks the meadow's slopes and Cloudy no longer strolls
 // the big tree's lawn or climbs into it: both stay by the hollow like the other days. Kept for Go outside (the meadow).
 const ROAMING = false;
+
+// resting on the pillow in this weather (the pillow's path, 2026-12-10): it stays curled up in the nest
+const restingHere = () => { const { weather: w, objects } = getState(); return objects[`${w}:pillow`]?.status === 'resting'; };
 
 function pose() {
   const { weather: w, objects } = getState();
@@ -249,7 +252,12 @@ const LOOK_PROP_SECS = 1.5; // looking up at the prop that just came down
 const MULL_SECS = 2.5;      // looking at the weather (fire days)
 const STROLL_SECS = 3;      // a short stroll (Cloudy; Sunny just walks on)
 let seq = 0;
-export function afterTask(prop, propX) { mullThen(() => reactToTask(prop), propX); }
+// Rest (2026-12-10, designer: after choosing rest it jumped to the nest, away to look at the prop and the weather, then
+// back): it is already curled up in the nest, so no looking up, no mulling, no reaction on top. It just stays.
+export function afterTask(prop, propX) {
+  if (restingHere()) { seq++; clearReaction(); return; }
+  mullThen(() => reactToTask(prop), propX);
+}
 
 // Mulls it over, then does `act` (a chosen task, or a small talk answer, 2026-12-08): a look up at the prop first if
 // there is one, then a short stroll on the days it walks, or a look at the weather on the others.
@@ -293,6 +301,7 @@ export function react(kind, objectId, secs) { seq++; return doReact(kind, object
 function doReact(kind, objectId, secs = REACT_SECS[kind]) {
   const w = getState().weather;
   if (ROAMING && w === 'sunny' && (!walk.on || walk.offAt)) return false; // off the screen: no one to see it
+  if (kind === 'look' && restingHere()) return false; // curled up in the nest: a tap elsewhere doesn't make it look up
   let [pz, flip] = TALK_POSES[kind] ? talkPose(kind, w) : [kind, 1];
   if (kind === 'look') {
     const me = [...papers()].find((p) => p.offsetParent && getComputedStyle(p).display !== 'none');
@@ -356,15 +365,15 @@ const IDLE_SETS = {
   rainy: ['idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
   stormy: ['scan', 'idle_watch', 'idle_tail', 'idle_flop'],
   foggy: ['idle_flop', 'idle_cup', 'idle_tail', 'rest', 'sleep_drool'], // + fast asleep, mouth open (2026-12-08)
-  // no flop on the lawn (2026-12-08, designer): on Cloudy it lies flat out up in the tree instead (cloudy_drape);
+  // no flop on the lawn (2026-12-08, designer): on Cloudy it goes up in the tree instead (cloudy_drape was cut, 2026-12-10);
   // the other days flop by the hollow
   cloudy: ['walk', 'walk', 'tree', 'tree', 'tree', 'idle_cup', 'idle_tail', 'idle_watch'],
 };
 // (2026-12-09) by the hollow all day: Cloudy looks about and potters with its cup (no flopping: it gets on with things);
 // Sunny sprawls in the sun, sits with a flower, stands and looks out
 if (!ROAMING) Object.assign(IDLE_SETS, {
-  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'idle_watch', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
-  sunny: ['sunbathe', 'flower', 'idle_watch', 'flower', 'idle_cup', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
+  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'idle_watch', 'cloudy_branch', 'cloudy_crook'],
+  sunny: ['sunbathe', 'flower', 'idle_watch', 'flower', 'idle_cup', 'cloudy_branch', 'cloudy_crook'],
   // (2026-12-09, designer) Sunny and Cloudy climb the tree again: on layer 4 now, at their spots in SPOTS4_BY_WEATHER
 });
 const pickIdle = (w) => {
@@ -454,7 +463,7 @@ function roam() {
 // question; when it gets there it stops and looks about (idle_watch) until the next thing.
 // The tree (CREATURE_TREE): set down on a branch, in the fork or over the top branch; no climbing (paper theatre).
 // Smaller up there (farther back). Anything else it does happens back on the lawn (apply above).
-const TREE_POSES = new Set(['cloudy_branch', 'cloudy_crook', 'cloudy_drape']);
+const TREE_POSES = new Set(['cloudy_branch', 'cloudy_crook']);
 const CLOUDY_SPEED = 16; // world units a second (Sunny: 38)
 const CLOUDY_STEP = 0.6; // s per step
 const CLOUDY_BOB = 3;    // units up at the top of a step
@@ -713,6 +722,8 @@ window.addEventListener('looma:react', (e) => {
   const d = e.detail;
   const pz = d?.pose;
   if (!pz) return;
+  // curled up in the nest (designer, 2026-12-10): it sleeps on through small talk; the world answers in words instead
+  if (restingHere() && pz !== 'stay') { d.shown = false; return; }
   const w = getState().weather;
   const offScreen = ROAMING && w === 'sunny' && (!walk.on || walk.offAt);
   if (d.probe) {
@@ -754,6 +765,10 @@ subscribe((s, prev) => {
     // this visit's arrival only after this listener has run.
     setTimeout(() => arrival().then(() => { const st = getState(); if (st.step === 'home' && st.weather === 'sunny') startWalking(); }), 0);
   }
+  // the pillow's path has landed: it curls up in the nest at once (the glance held during the questions is let go)
+  const nowRest = s.objects?.[`${s.weather}:pillow`]?.status === 'resting';
+  const wasRest = prev.weather === s.weather && prev.objects?.[`${s.weather}:pillow`]?.status === 'resting';
+  if (nowRest && !wasRest && reaction) { seq++; clearTimeout(reaction.timer); reaction = null; walk.hold = startled; }
   if (s.weather !== prev.weather || s.objects !== prev.objects || s.step !== prev.step) apply();
 });
 

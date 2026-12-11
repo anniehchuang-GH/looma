@@ -15,7 +15,7 @@
    The words are real text over the plank: the time of day, and for a moment at each step the day above it. */
 .time-tag {
   position: fixed;
-  top: calc(-1 * var(--tag-w) * 0.36);   /* the strings' tops are off-screen */
+  top: calc(-1 * var(--tag-w) * 0.36 - 20px);   /* the strings' tops are off-screen; 20px higher (designer, 2026-12-10: too near the clothesline) */
   left: max(26px, calc(env(safe-area-inset-left) + 18px));   /* a little in from the edge (designer, 2026-12-09) */
   --tag-w: clamp(112px, 31vw, 134px);   /* (designer, 2026-12-10: smaller; was 128–156) */
   width: var(--tag-w);
@@ -25,7 +25,7 @@
   transform-origin: 50% 0;
 }
 /* phones: a little lower, so the plank's top edge sits below the corner Skip (designer, 2026-12-09: too crowded up there) */
-@media (max-width: 719px) { .time-tag { top: calc(-1 * var(--tag-w) * 0.36 + 28px); } }
+@media (max-width: 719px) { .time-tag { top: calc(-1 * var(--tag-w) * 0.36 + 8px); } } /* was +28px (2026-12-10: 20px higher) */
 .time-tag-img { display: block; width: 100%; height: auto; user-select: none; }
 /* the plank's face: from about 61% to 95% of the picture's height */
 .time-tag-words {

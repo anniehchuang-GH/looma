@@ -268,12 +268,12 @@ const meadowClusters = () => {
 //   The bushes' bottoms never show (designer, 2026-12-09): each one's bottom sits below the screen's bottom edge, and
 //   Sunny's flowers grow up from below it too, tall, so their heads are in the band you tap in, above the words.
 //   The screen's bottom in layer 4's units (measured): phones -260 (any portrait shape), wide screens 5, 4:3 about -77.
-//   Phones: on Sunny the bushes stand behind the flowers, near the middle; on the other days they sit in the two bottom
-//   corners, clear of the twigs, leaves and stones on the ground (`corner`).
+//   Phones too: the same two bushes near the middle in every weather (designer, 2026-12-10; they used to move to the two
+//   bottom corners on the days without flowers). On Sunny the flowers and more small grass grow at them.
 const BOTTOM4 = PORTRAIT ? -260 : typeof innerWidth === 'undefined' ? 5 : Math.round(5 - Math.max(0, 1.6 - innerWidth / innerHeight) * 300);
 const FRONT4 = PORTRAIT
   ? { a: [1120, 1140], b: [1610, 1635], bushW: [380, 420], flowerH: [260, 290], grassH: [190, 230], // flowers 350–390 → 260–290 (designer, 2026-12-09: too big on phones)
-      corner: { a: [1060, 1080], b: [1690, 1710] } }
+    }
   : { a: [760, 830], b: [1660, 1720], bushW: [440, 520], flowerH: [300, 340], grassH: [180, 220] };
 // z: in front of all the grass on layer 4, the front-corner clumps too (z 100; designer, 2026-12-09: every grass behind the bushes)
 const ON4 = { depth: 0.5, withPicture: true, prop: true, z: 101 };
@@ -282,10 +282,10 @@ function cluster4(id, cx, bushName, nFlowers, taps, r, bushOn = {}) {
   const bw = Math.round(span(r, S.bushW)), bh = Math.round(bw / BUSH[bushName]);
   const groundY = BOTTOM4 - 30; // below the screen's bottom edge
   const out = [];
-  // Sunny's single grasses, behind the bush (they show above its top)
-  const nGrass = 1 + Math.floor(r() * 2);
+  // Sunny's single grasses, behind the bush (they show above its top): 3–4, on both sides (designer, 2026-12-10: more; was 1–2)
+  const nGrass = 3 + Math.floor(r() * 2);
   for (let i = 0; i < nGrass; i++) {
-    const x = Math.round(cx + (i ? 1 : -1) * bw * span(r, [0.18, 0.36])), h = Math.round(span(r, S.grassH));
+    const x = Math.round(cx + (i % 2 ? 1 : -1) * bw * span(r, i < 2 ? [0.26, 0.44] : [0.06, 0.2])), h = Math.round(span(r, S.grassH));
     out.push(grass(`${id}_g${i}`, pick(r, SMALL), x, Math.round(groundY + bh * 0.25), h, { ...ON4, sway: true, flip: r() < 0.5, weather: 'sunny' }));
   }
   out.push({ id: `${id}_bush`, ...ON4, x: cx, y: groundY, w: bw, h: bh,
@@ -311,18 +311,10 @@ const frontClusters4 = () => {
   const taps = ['flower1', 'flower2', 'flower3'];
   // a different bush in each place, a new mix every day (designer, 2026-12-09: never the same picture twice in a day)
   const names = Object.keys(BUSH).map((n) => [n, r()]).sort((p, q) => p[1] - q[1]).map(([n]) => n);
-  const C = FRONT4.corner;
-  const sunnyOnly = C ? { weather: 'sunny' } : {}; // phones: these bushes go with Sunny's flowers
-  const out = [
-    ...cluster4('bush4_a', Math.round(span(r, FRONT4.a)), names[0], leftTaps + (r() < 0.4 ? 1 : 0), taps.slice(0, leftTaps), r, sunnyOnly),
-    ...cluster4('bush4_b', Math.round(span(r, FRONT4.b)), names[1], 3 - leftTaps + (r() < 0.4 ? 1 : 0), taps.slice(leftTaps), r, sunnyOnly),
+  return [
+    ...cluster4('bush4_a', Math.round(span(r, FRONT4.a)), names[0], leftTaps + (r() < 0.4 ? 1 : 0), taps.slice(0, leftTaps), r),
+    ...cluster4('bush4_b', Math.round(span(r, FRONT4.b)), names[1], 3 - leftTaps + (r() < 0.4 ? 1 : 0), taps.slice(leftTaps), r),
   ];
-  if (C) for (const [k, side, bushName] of [['c', C.a, names[2]], ['d', C.b, names[3]]]) {
-    const bw = Math.round(span(r, FRONT4.bushW)), bh = Math.round(bw / BUSH[bushName]);
-    out.push({ id: `bush4_${k}_bush`, ...ON4, x: Math.round(span(r, side)), y: BOTTOM4 - 30, w: bw, h: bh,
-      image: `objects/ground/${bushName}`, flip: r() < 0.5, weather: 'cloudy rainy stormy foggy' });
-  }
-  return out;
 };
 
 // `wet: true` (2026-12-06): a grass slope with wet versions; on Rainy / Stormy / Foggy it shows the
@@ -893,49 +885,45 @@ const creature = (id, x, feet, h, more = {}) => ({
 // The other poses borrow a spot: js/creature.js SPOT_OF; the reactions stay wherever it is.)
 const SPOTS4 = {   // Rainy's, placed by the designer with the tool (#creaturetool, 2026-12-09); the default for every weather
   frizzy:    { x: 1522, y: 218, h: 236 },
-  warm:      { x: 1499, y: 113, h: 255 },
+  warm:      { x: 1478, y: 106, h: 255 },   // (2026-12-10) = RAINY4 below
   cup:       { x: 1501, y: 112, h: 260 },
-  rest:      { x: 1505, y: 236, h: 225 },
-  idle_flop: { x: 1453, y: 215, h: 239 },
+  rest:      { x: 1491, y: 227, h: 225 },
+  idle_flop: { x: 1475, y: 208, h: 254 },
   idle_cup:  { x: 1516, y: 244, h: 225 },
 };
 // Each weather can place any of its poses on its own (designer, 2026-12-09: Sunny's sprawl isn't Rainy's flop). A pose
 // a weather doesn't list here uses SPOTS4, then the spot it borrows (js/creature.js SPOT_OF). Placed with #creaturetool.
+// Rainy's spots, placed by the designer with #creaturetool (2026-12-10). Every weather uses these for the same poses
+// (designer, 2026-12-10: so a change of weather never makes it jump to another place); a weather lists only its own poses.
+const RAINY4 = {
+  frizzy:     { x: 1522, y: 218, h: 236 },
+  warm:       { x: 1478, y: 106, h: 255, flip: true },
+  cup:        { x: 1501, y: 112, h: 260 },
+  rest:       { x: 1491, y: 227, h: 225, flip: true },
+  leaf:       { x: 1481, y: 219, h: 217 },
+  idle_flop:  { x: 1475, y: 208, h: 254 },
+  idle_cup:   { x: 1516, y: 244, h: 225 },
+  idle_tail:  { x: 1475, y: 255, h: 225, rot: 1 },
+  idle_watch: { x: 1510, y: 120, h: 236, flip: true },
+};
+// Sunny and Cloudy share these too (the light blanket, and their spots up in the tree)
+const LIGHT4 = {
+  leaf_light:    { x: 1503, y: 200, h: 251 },   // (2026-12-10, designer)
+  cloudy_branch: { x: 1108, y: 256, h: 224 },   // up in the tree (Sunny and Cloudy climb it; 2026-12-10, designer)
+  cloudy_crook:  { x: 1111, y: 275, h: 218, flip: true, rot: 2 },
+};
 export const SPOTS4_BY_WEATHER = {
-  rainy: {
-    leaf: { x: 1481, y: 219, h: 217 },   // the blanket: the same spot as Foggy's (designer, 2026-12-09)
-  },
-  stormy: {
-    leaf: { x: 1481, y: 219, h: 217 },   // the blanket: the same spot as Foggy's
-  },
+  rainy: { ...RAINY4 },
+  stormy: { ...RAINY4 },
   foggy: {   // placed by the designer with #creaturetool (2026-12-09)
-    rest:        { x: 1505, y: 235, h: 225 },
-    leaf:        { x: 1481, y: 219, h: 217 },
-    warm:        { x: 1470, y: 190, h: 229 },
-    cup:         { x: 1467, y: 189, h: 230 },
-    idle_tail:   { x: 1481, y: 242, h: 217, rot: 15 },
-    sleep_drool: { x: 1475, y: 195, h: 213, flip: true },
+    ...RAINY4,
+    sleep_drool: { x: 1489, y: 199, h: 213, rot: 1 },   // (2026-12-10, designer)
   },
-  cloudy: {   // placed by the designer with #creaturetool (2026-12-09)
-    idle_watch:    { x: 1531, y: 108, h: 236 },
-    idle_cup:      { x: 1403, y: 50, h: 278 },
-    idle_tail:     { x: 1175, y: 190, h: 228, flip: true },
-    rest:          { x: 1469, y: 213, h: 225, flip: true },
-    leaf_light:    { x: 1477, y: 200, h: 221 },
-    cloudy_branch: { x: 1098, y: 256, h: 230 },   // up in the tree (Sunny and Cloudy climb it)
-    cloudy_drape:  { x: 1434, y: 523, h: 197, flip: true, rot: -34 },
-    cloudy_crook:  { x: 1111, y: 275, h: 218, flip: true, rot: 2 },
-  },
-  sunny: {   // placed by the designer with #creaturetool (2026-12-09); up in the tree, the same spots as Cloudy's
-    sunbathe:      { x: 1367, y: 59, h: 272, flip: true },
-    flower:        { x: 1319, y: 8, h: 257, flip: true },
-    idle_watch:    { x: 1372, y: 5, h: 236, flip: true },
-    idle_cup:      { x: 1235, y: 18, h: 274 },
-    rest:          { x: 1478, y: 224, h: 225, flip: true },
-    leaf_light:    { x: 1455, y: 189, h: 227 },
-    cloudy_branch: { x: 1098, y: 256, h: 230 },
-    cloudy_drape:  { x: 1434, y: 523, h: 197, flip: true, rot: -34 },
-    cloudy_crook:  { x: 1111, y: 275, h: 218, flip: true, rot: 2 },
+  cloudy: { ...RAINY4, ...LIGHT4 },
+  sunny: {   // placed by the designer with #creaturetool (2026-12-09)
+    ...RAINY4, ...LIGHT4,
+    sunbathe: { x: 1458, y: -12, h: 288, flip: true },   // (2026-12-10, designer)
+    flower:   { x: 1376, y: -77, h: 257 },
   },
 };
 // the poses each weather shows by the hollow (js/creature.js pose() and IDLE_SETS): the ones the tool lists
@@ -945,8 +933,8 @@ export const WEATHER_POSES = {
   rainy:  ['frizzy', 'warm', 'cup', 'rest', 'leaf', 'idle_flop', 'idle_cup', 'idle_tail', 'idle_watch'],
   stormy: ['frizzy', 'warm', 'cup', 'rest', 'leaf', 'idle_flop', 'idle_tail', 'idle_watch'],
   foggy:  ['rest', 'leaf', 'warm', 'cup', 'idle_flop', 'idle_cup', 'idle_tail', 'sleep_drool'],
-  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'cup', 'rest', 'leaf_light', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
-  sunny:  ['sunbathe', 'flower', 'idle_watch', 'idle_cup', 'cup', 'rest', 'leaf_light', 'cloudy_branch', 'cloudy_drape', 'cloudy_crook'],
+  cloudy: ['idle_watch', 'idle_cup', 'idle_tail', 'cup', 'rest', 'leaf_light', 'cloudy_branch', 'cloudy_crook'],
+  sunny:  ['sunbathe', 'flower', 'idle_watch', 'idle_cup', 'cup', 'rest', 'leaf_light', 'cloudy_branch', 'cloudy_crook'],
 };
 export const CREATURE_SPOTS_W = {}; // weather → pose → { x, y, w, h } (filled in below)
 // (2026-12-09) every weather: the whole day is on layer 4 now, Sunny and Cloudy too (they had their own on the meadow / big tree)
@@ -1109,7 +1097,6 @@ function onMeadow(l) {
   CREATURE_TREE.creature_cloudy = [
     { pose: 'cloudy_branch', ...box({ x: 1081, y: 424, h: 92 }) },
     { pose: 'cloudy_crook', ...box({ x: 1209, y: 515, h: 74 }) },
-    { pose: 'cloudy_drape', ...box({ x: 1242, y: 494, h: 74 }) },
   ];
   m.splice(at + BY_TREE.length, 0,
     creature('creature_cloudy', roam[0].x, roam[0].y + CREATURE_FEET * 140, 140, { weather: 'cloudy', image: 'creature/web/creature_idle_watch' }));
