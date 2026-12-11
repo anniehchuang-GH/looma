@@ -6,6 +6,8 @@ _backup/
 _incoming/
 _progress/
 _to_delete/
+# Drafts for review: kept on this computer only
+drafts/
 case-study-shots/
 *.tgz
 
