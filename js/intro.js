@@ -167,11 +167,21 @@ function buildFont() {
 //
 // Skip (feedback 2026-12-07: people waited ~25 s before they could choose anything): a "Skip ›" in the top-right
 // corner from the very first frame, the same button the camera push uses, so it's one control in one place.
-// It skips the whole logo, even while the ink map is still loading. Tapping anywhere or any key also skips, as before.
+// It skips the writing (the word appears whole and stays), even while the ink map is still loading. Tapping anywhere or any key also skips, as before.
 // The ink map is preloaded first (index.html), and if it still isn't here after LOAD_WAIT the font strokes
 // are written instead, so the logo never holds the weather back.
 const LOAD_WAIT = 1200; // ms
-const SKIP_FADE = 0.35; // s: the logo's fade when skipped (the usual FADE feels like waiting again)
+const SKIP_FADE = 0.35; // s: the tagline's fade when skipped (the usual FADE feels like waiting again)
+// The logo stays over the weather choice and fades only once the camera starts its dawn push (designer, 2026-12-10;
+// was: logo and tagline faded together after HOLD). js/main.js calls fadeLogo() when the push starts.
+const LOGO_OUT = 1.8; // s: the logo's slow fade during the push
+let logoEl = null;
+export function fadeLogo() {
+  const el = logoEl;
+  if (!el) return;
+  logoEl = null;
+  window.gsap.to(el, { autoAlpha: 0, duration: reducedMotion() ? 0.3 : LOGO_OUT, ease: 'sine.inOut', onComplete: () => el.remove() });
+}
 export async function playIntro(onStart) {
   const gsap = window.gsap;
   let started = false;
@@ -212,6 +222,7 @@ export async function playIntro(onStart) {
   el.setAttribute('aria-label', `Looma. ${TAG}`);
   logo.el.setAttribute('aria-hidden', 'true'); // the whole intro is read once, as one image
   document.body.appendChild(el);
+  logoEl = el;
   logo.mount?.();
   placeBuildNote(tag); // the note sits under the tagline and stays there after the logo fades
   const pen = { at: 0 };
@@ -222,6 +233,8 @@ export async function playIntro(onStart) {
     let fading = false;
     const tl = gsap.timeline();
 
+    // The tagline fades at its usual time; the word stays (fadeLogo). Skipped mid-writing, the word is
+    // finished at once rather than taken away.
     const fade = (quick = false) => {
       if (fading) return;
       fading = true;
@@ -230,7 +243,10 @@ export async function playIntro(onStart) {
       dropBtn();
       start(quick);
       showBuildNote(true, { quick }); // already in, unless skipped before its turn
-      gsap.to(el, { autoAlpha: 0, duration: quick ? SKIP_FADE : FADE, ease: 'sine.inOut', onComplete: () => { el.remove(); resolve(); } });
+      if (pen.at < logo.total) { pen.at = logo.total; draw(); }
+      logo.el.classList.add('is-written');
+      el.setAttribute('aria-label', 'Looma'); // what's left on screen
+      gsap.to(tag, { autoAlpha: 0, duration: quick ? SKIP_FADE : FADE, ease: 'sine.inOut', onComplete: resolve });
     };
 
     if (reducedMotion()) {

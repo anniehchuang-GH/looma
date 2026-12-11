@@ -8,7 +8,7 @@ import { enter, leave } from './motion.js';
 import { feelingStep } from './steps/checkin.js';
 import { setArrival } from './arrival.js';
 import { homeStep } from './steps/home.js';
-import { playIntro } from './intro.js';
+import { playIntro, fadeLogo } from './intro.js';
 import { showBuildNote } from './buildnote.js';
 import { startTouchLight } from './tapsplash.js';
 startTouchLight(); // every touch on the world gets a small light (interaction-guide §1)
@@ -63,6 +63,7 @@ function syncScene(s) {
     // the camera pushes in from the planet once a day, at dawn; after that the world is just there again (2026-12-09)
     const direct = pushedToday;
     pushedToday = true;
+    fadeLogo(); // the logo stays over the weather choice and fades as the world comes in (js/intro.js)
     const travel = showScene(w.scene, { direct });
     if (!direct) showSkip(travel);
     setArrival(travel.then(() => new Promise((r) => setTimeout(r, 500))));

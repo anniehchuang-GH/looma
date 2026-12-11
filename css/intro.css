@@ -12,7 +12,8 @@
   pointer-events: none;   /* the weather choice underneath is usable right away; any tap also skips */
 }
 .intro-logo {
-  width: clamp(240px, 72vw, 520px);
+  /* also capped by height: the logo now stays over the weather choice, so on short screens it mustn't reach it */
+  width: min(clamp(240px, 72vw, 520px), 75vh);
   height: auto;
   overflow: visible;
   /* The soft shadow comes in once the word is written (2026-12-10): on a canvas that changes every frame,
@@ -66,3 +67,9 @@
   background: radial-gradient(closest-side, rgba(24, 20, 18, 0.42), rgba(24, 20, 18, 0.22) 55%, rgba(24, 20, 18, 0));
 }
 @media (min-width: 720px) { .build-note { font-size: 1.1rem; } }
+
+/* Phones turned sideways (2026-12-10): the logo stays until the push, so it sits higher, clear of the question below. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .intro { padding-bottom: 40vh; }
+  .intro-logo { width: 65vh; }
+}
