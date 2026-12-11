@@ -53,6 +53,38 @@ let wordsK = 0;
 const wordsOff = () => 1 - 0.92 * wordsK;
 let raf = 0;
 let last = 0;
+// One painted sky for every weather (designer, 2026-12-10): impressionist brushstrokes in grey, laid over each weather's
+// sky gradient with soft-light, so every weather keeps its own colour and all of them share one hand. Mid grey changes
+// nothing; the strokes only lighten or darken a little. Drawn right after the gradient, under suns, clouds and hills.
+// Cover-fit: phones crop the sides. Art: assets/art/sky_texture.webp (world-guide §7).
+const SKY_TEXTURE_ALPHA = 0.5;
+const skyTex = new Image();
+skyTex.src = 'assets/art/sky_texture.webp';
+// (designer, 2026-12-11) Each weather's own painted sky, in the colours and contrast of its swatch on the weather
+// choice (star_sky_<weather>): the same grey strokes as sky_texture, each shade mapped to the swatch's colour at that
+// shade, so the dark and light strokes and the little yellow / teal / rose flecks come back as in the swatch.
+// Drawn over the gradient at `paint` (0–1); the grey soft-light texture keeps whatever share is left.
+// Art: assets/art/sky_paint_<weather>.webp (1600 × 900, made from sky_texture + the designer's five swatches).
+const skyPaint = {};
+for (const k of ['sunny', 'cloudy', 'rainy', 'stormy', 'foggy']) {
+  skyPaint[k] = new Image();
+  skyPaint[k].src = `assets/art/sky_paint_${k}.webp`;
+}
+const cover = (b, img, mode, alpha) => {
+  const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const w = img.naturalWidth * s, h = img.naturalHeight * s;
+  b.save();
+  b.globalCompositeOperation = mode;
+  b.globalAlpha = alpha;
+  b.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  b.restore();
+};
+function paintSkyTexture(b, weather, paint = 1) {
+  const p = skyPaint[weather];
+  const k = p && p.complete && p.naturalWidth ? paint : 0;
+  if (k > 0) cover(b, p, 'source-over', k);
+  if (k < 1 && skyTex.complete && skyTex.naturalWidth) cover(b, skyTex, 'soft-light', SKY_TEXTURE_ALPHA * (1 - k));
+}
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, isSmall() ? 1.5 : 2);
@@ -271,11 +303,13 @@ function rain() {
     draw(dt, b, f) {
       inWorld += ((glassOn ? 0 : 1) - inWorld) * Math.min(1, dt * 1.5);
       const g = b.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, mixHex('#5a6c83', '#7d8fa5', inWorld)); // (2026-12-09, designer: too grey-black in the world) lighter
-      g.addColorStop(0.45, mixHex('#4a5b6b', '#8696a3', inWorld));
-      g.addColorStop(1, mixHex('#2a383e', '#a2b0b8', inWorld)); // in the world the low sky is lighter: the hour shows in it
+      // (designer, 2026-12-11) in the world: matched to the painted swatch (star_sky_rainy); was #7d8fa5 / #8696a3 / #a2b0b8
+      g.addColorStop(0, mixHex('#5a6c83', '#6e8a9b', inWorld)); // (2026-12-09, designer: too grey-black in the world) lighter
+      g.addColorStop(0.45, mixHex('#4a5b6b', '#74919e', inWorld));
+      g.addColorStop(1, mixHex('#2a383e', '#90abb4', inWorld)); // in the world the low sky is lighter: the hour shows in it
       b.fillStyle = g;
       b.fillRect(0, 0, W, H);
+      paintSkyTexture(b, 'rainy', inWorld);
       rainSun(b, dt); // behind the rain clouds
       sky.draw(b, dt, (c) => (1 - 0.55 * inWorld) * lowSky(c, inWorld)); // thinner in the world (was 0.35 off): the sun shows through
       b.globalAlpha = 1;
@@ -329,15 +363,18 @@ function storm() {
   let inWorld = 0; // as in rain(): eases in as you arrive
   const paintSky = (b) => {
     const g = b.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#1a191f');
+    // (designer, 2026-12-11) in the world: matched to the painted swatch (star_sky_stormy), a lighter dusky violet;
+    // was #1a191f / #3a3340 / #4c4350 / #66586a / #8c7672 / #b8968a
+    g.addColorStop(0, mixHex('#1a191f', '#56566b', inWorld));
     // in the world the low sky opens up a little (2026-12-09): lighter toward the horizon, so the hour shows there
-    g.addColorStop(0.3, mixHex('#232026', '#3a3340', inWorld));
-    g.addColorStop(0.45, mixHex('#262329', '#4c4350', inWorld));
-    g.addColorStop(0.6, mixHex('#2c2830', '#66586a', inWorld));
-    g.addColorStop(0.86, mixHex('#54474a', '#8c7672', inWorld));
-    g.addColorStop(1, mixHex('#9c7a6c', '#b8968a', inWorld));
+    g.addColorStop(0.3, mixHex('#232026', '#65627c', inWorld));
+    g.addColorStop(0.45, mixHex('#262329', '#6e6a82', inWorld));
+    g.addColorStop(0.6, mixHex('#2c2830', '#7a748f', inWorld));
+    g.addColorStop(0.86, mixHex('#54474a', '#8d8193', inWorld));
+    g.addColorStop(1, mixHex('#9c7a6c', '#a08f9d', inWorld));
     b.fillStyle = g;
     b.fillRect(0, 0, W, H);
+    paintSkyTexture(b, 'stormy', inWorld);
     const glow = b.createRadialGradient(W * 0.45, H * 0.95, 0, W * 0.45, H * 0.95, Math.max(W, H) * 0.4);
     glow.addColorStop(0, 'rgba(240, 190, 160, 0.25)');
     glow.addColorStop(1, 'rgba(240, 190, 160, 0)');
@@ -556,10 +593,11 @@ function sun() {
       turn = Math.atan2(H * 0.55 - sy, W * 0.5 - sx) - FAN_MID;
       // the sky: deep blue at the top-left, lighter toward the sun and the horizon
       const sky = b.createLinearGradient(0, 0, W * 0.4, H);
-      sky.addColorStop(0, '#1f5fb8');
-      sky.addColorStop(1, '#4f95da');
+      sky.addColorStop(0, '#6187b6'); // (designer, 2026-12-11) matched to the painted swatch (star_sky_sunny): was #1f5fb8
+      sky.addColorStop(1, '#8cbce0'); // was #4f95da
       b.fillStyle = sky;
       b.fillRect(0, 0, W, H);
+      paintSkyTexture(b, 'sunny');
       glow(b, sx, sy, Math.max(W, H) * 0.7, 0.55 * backK, WARM > 0.5 ? '255, 214, 170' : '200, 230, 255');
       // the sun itself behind the paper too, so it's seen rising from behind the hills (the light in front comes in as it clears them)
       glow(b, sx, sy, Math.min(W, H) * 0.12, 0.85 * backK, WARM > 0.5 ? '255, 232, 196' : '255, 252, 240');
@@ -815,12 +853,14 @@ function clouds() {
     draw(dt, b, f) {
       // pastel sky with a hazy lavender band at the bottom
       const sky = b.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#8fc6ee');
-      sky.addColorStop(0.55, '#bcd8ef');
-      sky.addColorStop(0.85, '#dcd6e8');
-      sky.addColorStop(1, '#e4dbe9');
+      // (designer, 2026-12-11) matched to the painted swatch (star_sky_cloudy): was #8fc6ee / #bcd8ef / #dcd6e8 / #e4dbe9
+      sky.addColorStop(0, '#a3bbd4');
+      sky.addColorStop(0.55, '#c2cede');
+      sky.addColorStop(0.85, '#d4cfdc');
+      sky.addColorStop(1, '#dad5e0');
       b.fillStyle = sky;
       b.fillRect(0, 0, W, H);
+      paintSkyTexture(b, 'cloudy');
       // distant, soft painterly clouds: peach-lit, lavender shadow
       for (const c of far) {
         c.x += c.v * dt;
@@ -874,6 +914,11 @@ function clouds() {
 // A soft morning light far behind the fog; walls of fog roll in from the left and right
 // over the UI and keep drifting. They thin out over the card so the words stay readable.
 // soft, low-saturation dusk clouds that sit behind the mountains and calm the sky down
+// Foggy's mountains before you're in the world (designer, 2026-12-11): the same brushstroke range as layer 4.
+// FOG_RANGE_CREST: the highest peak's top as a share of the picture's height (row 20 of 328).
+const FOG_RANGE = new Image();
+FOG_RANGE.src = 'assets/props/hills_light.webp';
+const FOG_RANGE_CREST = 20 / 328;
 const CLOUD_DUSK = { top: '246, 236, 230', mid: '228, 214, 210', base: '204, 198, 208', wash: '186, 182, 196', alpha: 0.85 };
 function fog() {
   const fogSun = sunPath('foggy');
@@ -965,17 +1010,20 @@ function fog() {
       // weather keeps the full "fog rolls in" moment. Eases over about a second as you arrive.
       inWorld += ((glassOn ? 0 : 1) - inWorld) * Math.min(1, dt * 1.5);
       const thin = 1 - 0.4 * inWorld;
-      // the reference's warm dusk: pale peach-grey above, orange toward the horizon
+      // pale peach-grey above, a soft warm peach toward the horizon (designer, 2026-12-10: the orange read as one hour,
+      // a sunset; about half as saturated now, so it's warm fog rather than dusk; was #e6bfa0 / #e3a982 / #dfab87)
       const sky = b.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#d0c9c6');
-      sky.addColorStop(0.3, '#e2d0c2');
-      sky.addColorStop(0.55, '#e6bfa0');
-      sky.addColorStop(0.7, '#e3a982');
-      sky.addColorStop(1, '#dfab87');
+      // (designer, 2026-12-11) matched to the painted swatch (star_sky_foggy): was #d0c9c6 / #e0d2c8 / #e3cbb8 / #e0c1aa / #dcc0ac
+      sky.addColorStop(0, '#d1c4bf');
+      sky.addColorStop(0.3, '#ddcdc5');
+      sky.addColorStop(0.55, '#dbc7ba');
+      sky.addColorStop(0.7, '#d6beae');
+      sky.addColorStop(1, '#d4bdaf');
       b.fillStyle = sky;
       b.fillRect(0, 0, W, H);
+      paintSkyTexture(b, 'foggy');
       const blush = b.createRadialGradient(W * 0.5, H * 0.7, 0, W * 0.5, H * 0.7, W * 0.7);
-      blush.addColorStop(0, 'rgba(244, 180, 130, 0.2)');
+      blush.addColorStop(0, 'rgba(244, 180, 130, 0.1)'); // halved with the orange (2026-12-10; was 0.2)
       blush.addColorStop(1, 'rgba(250, 170, 100, 0)');
       b.fillStyle = blush;
       b.fillRect(0, 0, W, H);
@@ -984,17 +1032,38 @@ function fog() {
       const sp = fogSun(dt), lx = sp.x, ly = sp.y;
       const breathe = (calm() ? 1 : 0.85 + 0.15 * Math.sin(t * 0.35)) * sp.k;
       const halo = b.createRadialGradient(lx, ly, 0, lx, ly, Math.max(W, H) * 0.75);
-      halo.addColorStop(0, `rgba(255, 232, 190, ${0.75 * breathe})`);
-      halo.addColorStop(0.06, `rgba(255, 200, 140, ${0.45 * breathe})`);
-      halo.addColorStop(0.3, `rgba(245, 170, 110, ${0.16 * breathe})`);
-      halo.addColorStop(1, 'rgba(240, 160, 100, 0)');
+      // a pale, diffuse sun in the fog, not a sunset (2026-12-10; was orange: 255,200,140 / 245,170,110)
+      halo.addColorStop(0, `rgba(255, 240, 215, ${0.75 * breathe})`);
+      halo.addColorStop(0.06, `rgba(255, 226, 190, ${0.45 * breathe})`);
+      halo.addColorStop(0.3, `rgba(245, 210, 180, ${0.16 * breathe})`);
+      halo.addColorStop(1, 'rgba(240, 205, 175, 0)');
       b.fillStyle = halo;
       b.fillRect(0, 0, W, H);
       // soft clouds behind the mountains: long low ones near the horizon, rounder ones above
       duskHigh.draw(b, dt);
       duskLow.draw(b, dt);
       // mountains, each followed by a soft band of fog so the far ones fade into it
+      const fogBand = (r, i) => {
+        const breathe = calm() ? 1 : 0.85 + 0.15 * Math.sin(t * 0.25 + i);
+        const from = r.top - H * 0.02;
+        const band = b.createLinearGradient(0, from, 0, H);
+        band.addColorStop(0, 'rgba(150, 166, 192, 0)');
+        band.addColorStop(0.35, `rgba(150, 166, 192, ${0.32 * breathe})`);
+        band.addColorStop(1, `rgba(150, 166, 192, ${0.2 * breathe})`);
+        b.fillStyle = band;
+        b.fillRect(0, from, W, H - from);
+      };
+      // (designer, 2026-12-11) the mountains are the brushstroke range painted for the world (props/hills_light), not
+      // drawn ridges: laid once, its highest peak where the far ridge's peak was and its foot below the screen; the fog
+      // bands of the three ridges still drift over it, so the lower slopes still fade into the fog.
+      const range = FOG_RANGE.complete && FOG_RANGE.naturalWidth;
+      if (range) {
+        const top = ridges[0].top, ratio = FOG_RANGE.naturalWidth / FOG_RANGE.naturalHeight;
+        const rw = Math.max(W * 1.06, ((H - top) / (1 - FOG_RANGE_CREST)) * 1.02 * ratio), rh = rw / ratio; // wide enough to reach below the screen
+        b.drawImage(FOG_RANGE, (W - rw) / 2, top - rh * FOG_RANGE_CREST, rw, rh);
+      }
       ridges.forEach((r, i) => {
+        if (range) return void fogBand(r, i);
         b.fillStyle = r.color;
         b.beginPath();
         b.moveTo(0, H);
@@ -1009,14 +1078,7 @@ function fog() {
         b.lineTo(W, H);
         b.closePath();
         b.fill();
-        const breathe = calm() ? 1 : 0.85 + 0.15 * Math.sin(t * 0.25 + i);
-        const from = r.top - H * 0.02;
-        const band = b.createLinearGradient(0, from, 0, H);
-        band.addColorStop(0, 'rgba(150, 166, 192, 0)');
-        band.addColorStop(0.35, `rgba(150, 166, 192, ${0.32 * breathe})`);
-        band.addColorStop(1, `rgba(150, 166, 192, ${0.2 * breathe})`);
-        b.fillStyle = band;
-        b.fillRect(0, from, W, H - from);
+        fogBand(r, i);
       });
       // thick banks drifting both ways so the light comes and goes
       for (const k of banks) {

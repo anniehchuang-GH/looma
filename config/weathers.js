@@ -35,7 +35,7 @@ export const weathers = [
     label: 'Sunny',
     line: 'ready to move',
     scene: 'outside',     // layer 4 (2026-12-09: every weather spends the day outside the hollow; was the meadow)
-    sky: '#3a7fcf',
+    sky: '#75a1c9', // (designer, 2026-12-11) the painted swatch's colour; was #3a7fcf
     effect: 'sun',
     blend: 'screen',
     dim: 0,
@@ -47,7 +47,7 @@ export const weathers = [
     label: 'Cloudy',
     line: 'calm, a little tired',
     scene: 'outside',     // layer 4 (2026-12-09; was the big tree)
-    sky: '#b4d3ee',
+    sky: '#c0c8d9', // (designer, 2026-12-11) the painted swatch's colour; was #b4d3ee
     effect: 'clouds',
     dim: 0.04,
     wind: { amp: 1, period: 4.4, lean: 0 },
@@ -58,7 +58,7 @@ export const weathers = [
     label: 'Rainy',
     line: 'sad, but still here',
     scene: 'outside',     // layer 4
-    sky: '#4a5b6b',
+    sky: '#7d96a3', // (designer, 2026-12-11) the painted swatch's colour; was #4a5b6b
     effect: 'rain',
     dim: 0.09, // (2026-12-09, designer: too grey-black) was 0.13; still darker than Cloudy, lighter than Stormy
     ground: 'wet',
@@ -70,7 +70,7 @@ export const weathers = [
     label: 'Stormy',
     line: 'restless, a lot going on inside',
     scene: 'outside',     // layer 4 for now
-    sky: '#3b3540',
+    sky: '#756e84', // (designer, 2026-12-11) the painted swatch's colour; was #3b3540
     effect: 'storm',
     dim: 0.2,
     ground: 'storm',
@@ -82,7 +82,7 @@ export const weathers = [
     label: 'Foggy',
     line: 'heavy, hard to know where to start',
     scene: 'outside',     // layer 4 this weekend (inside the hollow comes later)
-    sky: '#e2d0c2',
+    sky: '#dac5b9', // (designer, 2026-12-11) the painted swatch's colour; was #e2d0c2
     effect: 'fog',
     dim: 0.03,
     ground: 'damp',
