@@ -173,15 +173,25 @@ function finish(obj) {
 // changeWeatherHere): the sky and the weather's own things fade across, the branch lifts or lowers. The day doesn't
 // move on (changing the weather isn't one of the day's things), and the props on the clothesline stay.
 // Today's weather isn't offered (choosing it would change nothing).
+// Changing the weather where you are. Rest carries across (designer, 2026-12-10): the pillow's state is kept per
+// weather, so a resting pillow moves to the new weather with it; the creature sleeps on until you wake it (Get up).
+function flipWeather(to) {
+  const from = getState().weather;
+  const objects = { ...getState().objects };
+  const rest = objects[`${from}:pillow`];
+  if (rest?.status === 'resting') { objects[`${to}:pillow`] = rest; delete objects[`${from}:pillow`]; }
+  setState({ weather: to, objects });
+}
+
 function weatherView() {
-  lookAt('wxwindow');
+  // (2026-12-10, designer) no glance at the window: the weather is yours to change; the creature carries on with its own thing
   const here = getState().weather;
   story({
     text: 'Has the weather changed?',
     choices: weathers.filter((w) => w.id !== here).map((w) => ({ id: w.id, label: w.label })),
     onChoose: (c) => {
       closeStory().then(() => afterClose(false)); // nothing to say back: the new weather is the answer
-      changeWeatherHere(c.id, { flip: () => setState({ weather: c.id }) });
+      changeWeatherHere(c.id, { flip: () => flipWeather(c.id) });
     },
     exit: close(),
   });
@@ -202,8 +212,7 @@ function askWeatherAgain() {
   if (storyOpen() || talking() || isChangingWeather()) { askTimer = setTimeout(askWeatherAgain, 600); return; } // after what's open
   const here = getState().weather;
   const cur = weathers.find((w) => w.id === here);
-  openerId = 'wxwindow';
-  lookAt('wxwindow'); // the creature glances at the window, as when you tap it
+  openerId = 'wxwindow'; // no glance from the creature (2026-12-10, designer): it carries on with its own thing
   story({
     gentle: true, // fades in slowly, the answers a moment after the question (css-free: js/choice.js)
     text: line(asks.later[getState().time] ?? asks.again), // names the hour, never assumes a change (config/asks.js)
@@ -214,7 +223,7 @@ function askWeatherAgain() {
     onChoose: (c) => {
       recordSky(c.id);
       closeStory().then(() => afterClose(false)); // nothing said back: the sky is the answer
-      if (c.id !== here) changeWeatherHere(c.id, { flip: () => setState({ weather: c.id }) });
+      if (c.id !== here) changeWeatherHere(c.id, { flip: () => flipWeather(c.id) });
     },
     exit: { label: 'Close', onExit: () => { recordSky(here); closeCard({ refocus: false }); } }, // closing keeps it
   });
@@ -234,8 +243,8 @@ if (location.hash.includes('dev')) window.__askWeather = askWeatherAgain; // to 
 // ─── THE DOORS' PATHS (2026-12-09; decision-log §2, "explore until you can go") ───────────────────────────────────
 // A door (for now the mailbox) asks its way down the designer's tree (content/paths/<door>.txt, js/paths.js): one
 // question at a time, each answer a step closer, until it lands on one thing you could start within two minutes.
-// Tapping the door pushes the camera in on it. Every step offers "Surprise me" (an answer picked for you); from the
-// second step on, "This is enough" lands where you are. Closing (✕, a tap outside, Esc) = Not today: nothing changes.
+// Tapping the door pushes the camera in on it. The first question offers "Surprise me" (an answer picked for you); from the
+// second step on, "I've got it from here" lands where you are. Closing (✕, a tap outside, Esc) = Not today: nothing changes.
 // Landing: the suggestion hangs on the line (it dries by itself: nothing to report back), the door shows it's done
 // (the mailbox: the last letters fade, the door closes, the flag comes down), and the day moves on one step.
 let pathRun = null; // { obj, tree, trail: [answer labels] }
@@ -260,8 +269,9 @@ function askStep(step, first = false) {
   story({
     care: first ? run.tree.opens ?? '' : '',
     text: step.text,
-    choices: [...step.answers.map((a, i) => ({ id: String(i), label: a.label })), { id: 'surprise', label: 'Surprise me' }],
-    feature: first ? null : { label: 'This is enough', onClick: () => landPath(null) },
+    // "Surprise me" only on the first question (designer, 2026-12-10): further in, the answers are yours to pick
+    choices: [...step.answers.map((a, i) => ({ id: String(i), label: a.label })), ...(first ? [{ id: 'surprise', label: 'Surprise me' }] : [])],
+    feature: first ? null : { label: "I've got it from here", onClick: () => landPath(null) }, // was "This is enough" (designer, 2026-12-10)
     onChoose: (c) => {
       const a = c.id === 'surprise' ? step.answers[Math.floor(Math.random() * step.answers.length)] : step.answers[+c.id];
       if (!a) return;
