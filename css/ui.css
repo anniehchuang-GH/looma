@@ -324,13 +324,13 @@ body.browsing .ui {
   .story.is-q .story-opt { touch-action: none; }   /* the finger's moves belong to the answer (swipe up / hold) */
   .story.is-q .story-care + .story-text, .story.is-q .story-text { margin: 0; height: 70px; }   /* two lines: 2 × 19 × 1.8 */
   /* the answer box: a set height; the answers sit in its middle, with room between them (designer, 2026-12-10) */
-  .story.is-q .story-row { margin-top: 18px; height: 34vh; height: 34dvh; min-height: 0; gap: 32px; justify-content: center; }
+  .story.is-q .story-row { margin-top: 18px; height: 38vh; height: 38dvh; min-height: 0; gap: 52px; justify-content: center; }   /* wider apart (designer, 2026-12-11: 32px still read as one block) */
   .story.is-q .story-opt { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
   /* each answer's shade hugs its own words, so the shades don't run together into one dark band (2026-12-10) */
   .story.is-q .story-opt .story-label::before { inset: 2px -4px; box-shadow: 0 0 10px 6px var(--scrim); }
 }
 @media (max-height: 700px) and (orientation: portrait) {
-  .story.is-q .story-row { margin-top: 12px; gap: 16px; }
+  .story.is-q .story-row { margin-top: 12px; gap: 26px; }
 }
 
 /* Sent (designer, 2026-12-10, a try): the shade under the answer you send warms from the dark to the campfire's warm glow
@@ -349,8 +349,19 @@ body.browsing .ui {
 
 /* Five answers (the weather asked again: "Still rainy" + four): closer together so they fit the same answer box */
 @media (max-width: 719px), (orientation: portrait) {
-  .story.is-q .story-row:has(> :nth-child(5)) { gap: 10px; }
+  .story.is-q .story-row:has(> :nth-child(5)) { gap: 22px; }
 }
 @media (max-height: 700px) and (orientation: portrait) {
   .story.is-q .story-row:has(> :nth-child(5)) { gap: 2px; }
+}
+
+/* Phones, a question: "I've got it from here" low, where the how-to line was (designer, 2026-12-11). The how-to line
+   ("Tap or swipe up to choose") shows on the first question only; from the second on, the way out takes its place. */
+@media (max-width: 719px), (orientation: portrait) {
+  .story.is-q .story-feature-slot .story-feature { margin-top: 68px; }
+  body:has(.story.is-q .story-feature) .home-how { visibility: hidden; }
+}
+@media (max-height: 700px) and (orientation: portrait) {   /* short phones: a shorter answer box, the same low place */
+  .story.is-q .story-row { height: 34vh; height: 34dvh; }
+  .story.is-q .story-feature-slot .story-feature { margin-top: 52px; }
 }
