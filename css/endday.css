@@ -12,6 +12,15 @@
     radial-gradient(70% 45% at 50% -10%, rgba(10, 14, 38, 0.6), transparent 70%),
     linear-gradient(180deg, #0f1631 0%, #1b2350 45%, #2d2f63 80%, #3a3467 100%);
 }
+/* the same painted sky as the day (2026-12-10, world-guide §7), under the band, stars and clouds; light (35 %) so the
+   night still reads as clear, not cloudy */
+.night-sky::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none;
+  background: url('../assets/art/sky_texture.webp') center / cover no-repeat;
+  mix-blend-mode: soft-light;
+  opacity: 0.35;
+}
 /* the milky band: a wide soft streak across the sky, lilac in the middle */
 .night-band {
   position: absolute; left: -30%; top: 6%; width: 160%; height: 34%;

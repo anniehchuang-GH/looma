@@ -23,6 +23,21 @@
   transition: opacity 0.8s ease-in-out;
 }
 .stage[data-weather=""]::before { opacity: 1; }
+/* The same painted sky as every weather (2026-12-10, world-guide §7): grey brushstrokes laid over the pre-dawn gradient
+   with soft-light, so the cover and the day share one hand. Softer than in the weathers (40 %, not 50 %): the logo
+   and the white words sit on it. Shows and hides with the gradient above. */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('../assets/art/sky_texture.webp') center / cover no-repeat;
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.8s ease-in-out;
+}
+.stage[data-weather=""]::after { opacity: 0.4; }
 
 /* The paper world. Hidden until a weather is picked, then it fades in between the sky and the near weather. */
 .scene {
