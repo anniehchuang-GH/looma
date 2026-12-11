@@ -112,6 +112,7 @@ const ROPE = 8;          // rope thickness
 const PIN_H = 31;        // clothespin height
 const PIN_ABOVE = 0.58;  // share of the clothespin above the line
 const SIGN_CLEAR = 8;    // phones: between the time sign's lower edge and the top of a clothespin under it (computeLow)
+const SIGN_RATIO = 750 / 707; // the time sign's picture (assets/objects/hanging/sign_time.webp), height / width
 const GAP = 2;           // between the rope's lower edge and the top of the prop
 const PROP_SIZE = 0.7;   // props are 70% of the size they had on strings (designer, 2026-12-10: was 85%)
 const TILT = 0.6;        // the side props lean with 60% of the line's slope
@@ -142,11 +143,14 @@ function computeLow() {
   // (designer, 2026-12-10) Phones: never up against the time sign. On shorter phones the hollow sits high enough that
   // the rule above hung the line (and the clothespins on it) across the sign; where the line passes under the sign,
   // the top of the clothespins stays SIGN_CLEAR px (grown with the props) below the sign's lower edge.
+  // The sign's place where it hangs at rest, from its layout box (offsetLeft/Top/Width: no swing, no fade, no hiding while
+  // the hour changes) and the picture's own proportions (SIGN_RATIO), so the line doesn't move each time the sign does.
   if (tall()) {
-    const t = document.querySelector('.time-tag'), r = t && t.getBoundingClientRect();
-    if (r && r.height > 0 && getComputedStyle(t).visibility !== 'hidden') {
-      const W = innerWidth, u = Math.min(Math.max(r.left, 0), Math.max(W - r.right, 0)) / W; // the sign's end nearest a side edge
-      const need = r.bottom + (PIN_H * PIN_ABOVE + SIGN_CLEAR) * grow() + H * SAG * (1 - 4 * u * (1 - u));
+    const t = document.querySelector('.time-tag');
+    if (t && t.offsetWidth > 0) {
+      const W = innerWidth, left = t.offsetLeft, right = left + t.offsetWidth, bottom = t.offsetTop + t.offsetWidth * SIGN_RATIO;
+      const u = Math.min(Math.max(left, 0), Math.max(W - right, 0)) / W; // the sign's end nearest a side edge
+      const need = bottom + (PIN_H * PIN_ABOVE + SIGN_CLEAR) * grow() + H * SAG * (1 - 4 * u * (1 - u));
       y = Math.max(y, need);
     }
   }

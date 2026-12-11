@@ -470,24 +470,6 @@ function sunPath(kind) {
   };
 }
 
-const SHADE = new Image();
-SHADE.src = 'assets/props/sun_shade_mask.webp';
-function shadeTree(ctx) {
-  if (!SHADE.complete || !SHADE.naturalWidth) return;
-  const el = [...document.querySelectorAll('#scene .paper[data-id="art4"]')].find((e) => e.offsetParent !== null);
-  if (!el) return;
-  const r = el.getBoundingClientRect();
-  if (r.width < 1) return;
-  let op = 1;
-  for (let n = el; n && n !== document.body; n = n.parentElement) op *= parseFloat(getComputedStyle(n).opacity) || 0;
-  if (op < 0.01) return;
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.globalAlpha = op;
-  ctx.drawImage(SHADE, r.left, r.top, r.width, r.height);
-  ctx.restore();
-}
-
 function sun() {
   let rays = [], spikes = [], ghosts = [], orbs = [], dust = [];
   let t = 0;
@@ -627,10 +609,6 @@ function sun() {
         const a = d.a * (0.35 + 0.65 * inBeam);
         glow(f, px, py, d.r * 3, a, '255, 250, 235');
       }
-      // (designer, 2026-12-10) the light in front doesn't fall on the upper trunk and the big branch on layer 4 (it reads as
-      // the sun shining through the tree): erase it over that part of the tree. props/sun_shade_mask is the tree picture's
-      // own silhouette above the line under the branch (same canvas as outside.webp), laid exactly over the picture.
-      shadeTree(f);
     },
   };
 }
