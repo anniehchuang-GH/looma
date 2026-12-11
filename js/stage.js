@@ -1432,6 +1432,12 @@ const CUT_SCALE = 4;      // a cut pushes in this far (4×) while the cover colo
 const ARRIVE_SCALE = 0.9; // after a cut, the next scene starts a little smaller and keeps pushing in
 const COVER_OUT = 0.8;    // seconds for the cover color to fade away after a cut
 const LAND = 1.8;         // when a cut is the last move, the new scene settles in over this many seconds
+// The last zoom (layer 3 → 4) slows to a stop over LAST_TAIL × its steady length, with LAST_EASE (2026-12-10, designer
+// picked in test-arrival.html). Was ×2 with 'power1.out': its last ~30 % barely moved while the meadow picture,
+// blown up ~3.6×, sat soft on screen. sine.out at ×1.55 starts at about the same speed (π/2 ≈ 1.57) and stops sooner.
+// Old values, to go back: LAST_TAIL = 2, LAST_EASE = 'power1.out'.
+const LAST_TAIL = 1.55;
+const LAST_EASE = 'sine.out';
 const MORPH_MIN = 2.0;    // a morph (planet → meadow) takes at least this long, so the turn feels slow (was 3.0)
 const DISSOLVE = 0.8;     // seconds for the old picture to fade into the new one (going out / reduced motion)
 // Cross-fades going in, in timeline seconds (real time is ×1.25): half before the swap, half after.
@@ -1488,13 +1494,13 @@ function buildPushIn(targetIndex) {
     const next = order[i + 1];
     const D = refDistance(sc);
     const p = { u: 0 };
-    // Mid-path moves run at the steady rate. The last move slows to a stop instead: it starts at the
-    // same speed (an ease-out of twice the length starts at exactly that speed) and settles.
+    // Mid-path moves run at the steady rate. The last move slows to a stop instead: it starts at about the
+    // same speed (LAST_EASE over LAST_TAIL × the length) and settles.
     const move = (u1) => {
       const steady = Math.abs(u1 - p.u) / ZOOM_RATE;
-      const dur = last ? steady * 2 : steady;
+      const dur = last ? steady * LAST_TAIL : steady;
       tl.fromTo(p, { u: p.u }, {
-        u: u1, duration: dur, ease: last ? 'power1.out' : 'none', immediateRender: false,
+        u: u1, duration: dur, ease: last ? LAST_EASE : 'none', immediateRender: false,
         onUpdate: () => { cam.z = zFor(D, p.u - (p.base ?? 0)); },
       }, t);
       // narrow screens: slide toward the next scene's framing during the same move
@@ -1503,7 +1509,7 @@ function buildPushIn(targetIndex) {
       if (!samePan(f0, f1)) {
         const q = { ...f0 };
         tl.fromTo(q, { ...f0 }, {
-          ...f1, duration: dur, ease: last ? 'power1.out' : 'none', immediateRender: false,
+          ...f1, duration: dur, ease: last ? LAST_EASE : 'none', immediateRender: false,
           onStart: () => { panning = true; },
           onUpdate: () => setPan(q),
           onComplete: () => { panning = false; },

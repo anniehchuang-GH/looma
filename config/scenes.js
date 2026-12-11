@@ -471,7 +471,12 @@ export const scenes = {
     //   was still moving made Chrome drop tiles of the big hill / floor pictures (Safari was fine); with the
     //   faster push the stop comes sooner anyway. Tested with t=late on the designer's Mac: no flicker.)
     // drop: [ids] hidden right at the swap instead of fading (was used for the high-res tile while the swap still began in motion; not used now)
-    replace: { hide: ['art', 'art_hd', 'creature', 'grass_p1', 'grass_p2', 'grass_p3', 'grass_p4'], fade: 0.7, lead: 0 },
+    // (2026-12-10, designer, test-arrival.html) lead 0 → 1.6 and fade 0.7 → 1.2: waiting for the stop left the blown-up
+    //   meadow picture soft on screen for about a second. lead is capped at 60 % of the last move (js/stage.js), so with
+    //   the shorter last move the swap starts about 1 timeline second before the stop.
+    //   IF THE FLICKER COMES BACK (tiles of the hills / floor blinking at 3 → 4, Chrome, Rainy or Stormy first): add those
+    //   weathers to `lateIn` (e.g. lateIn: ['rainy', 'stormy']), or test everything late with #t=late. Old values: fade 0.7, lead 0.
+    replace: { hide: ['art', 'art_hd', 'creature', 'grass_p1', 'grass_p2', 'grass_p3', 'grass_p4'], fade: 1.2, lead: 1.6 },
     // (2026-12-06) the full-resolution middle (art_hd) is no longer dropped the moment the swap starts: that
     // left only the soft half-size meadow tree on screen while it faded, the "low-resolution trunk" the
     // designer saw. It now fades out with the rest, and the swap is quick (1.8 → 0.7 s).
