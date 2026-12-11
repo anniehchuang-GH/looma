@@ -999,6 +999,12 @@ const BY_TREE = [
   ...treeWindows(), // on the trunk, behind everything else
   obj('rug', 'furniture/rug_green_x2', 2.398, [62, 84, 14.5]),
   obj('pillow', 'rainy/pillow_square_pink_x2', 1.035, [58, 77, 6.8], { tap: 'pillow' }), // (designer, 2026-12-09) 64.5 → 59.6: the three doors spread evenly, the pillow clear of the birdhouse // 67 → 64.5 (2026-12-06): too close to the basket, easy to tap the wrong one
+  // THE BED (designer, 2026-12-11; interaction-guide §8): at night the pillow becomes the made bed, lying on the rug with
+  // its pillow end where the pillow was; tapped, the sleeping creature swaps in. A paired state: both pictures share one
+  // canvas (tools/bed_web.py), so they share this box. `night`: shown only at night / asleep (css/stage.css); the bed
+  // carries the pillow's tap, so its button moves onto it.
+  obj('bed', 'bed/web/bed_made', 2.128, [62, 82.5, 13.3], { tap: 'pillow', night: 'bed' }),
+  obj('bed_sleep', 'bed/web/creature_bed_sleep', 2.128, [62, 82.5, 13.3], { night: 'sleep' }),
   // LEAF BED (designer's mockup, 2026-12-08, second pass). Stormy's fallen leaves go straight onto the rug in the
   // hollow and become a bed: every two leaves make one small bed of leaves, two of them side by side at most. A leaf
   // that's waiting for its pair lies loose on the rug, so every tap shows something at once (a portfolio piece: the

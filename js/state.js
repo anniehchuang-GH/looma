@@ -20,12 +20,15 @@ const initial = () => ({
   hinted: false,     // "Tap something that sparkles." shows until the first tap
   lanternHue: 0,     // which color the lantern is on (rotates, never counts up)
   day: 1,            // which day of the chapter (fast-forward later)
-  time: 0,           // the hour (js/day.js): 0 morning, 1 afternoon, 2 dusk, 3 night; moves on one step per thing done,
-                     //   let go or rested (2026-12-09)
-  steps: [],         // what moved the day on, in order: 'done' | 'letgo' | 'rest' (for the night's line later)
-  skies: [],         // the weather of each stretch of the day, in order (asked again after each step; the night star)
+  time: 0,           // the hour the light is in (js/day.js, the demo clock): 0 morning, 1 afternoon, 2 dusk, 3 night;
+                     //   moves by itself (2026-12-10)
+  night: false,      // dusk has come: the sign reads Night, the pillow is a bed (js/day.js)
+  asleep: false,     // the bed was tapped at night: the creature sleeps, the ending follows (js/day.js sleepNow)
+  skipped: false,    // *Skip to end* was used (no weather question at dusk)
+  skies: [],         // the day's weathers in order, for the night star: the first at arrival, then the answer at dusk,
+                     //   then any change through the weather window at night (js/steps/home.js)
   fortunes: [],      // the fortune of each landing today that has one, in order (the night star shows the latest; js/endday.js)
-  doorWalked: false, // a door's path has been walked today: the corner offers Jump to night (js/corner.js, 2026-12-10)
+  doorWalked: false, // a door's path has been walked today: the corner offers *Skip to end* (js/corner.js, 2026-12-10)
 });
 
 let state = initial();

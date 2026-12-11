@@ -244,3 +244,29 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* The night bed (config/scenes.js `night`, interaction-guide §8; designer, 2026-12-11). By day only the pillow shows; at
+   night (body.is-night, js/day.js) the pillow gives way to the made bed, which carries its button; tapped
+   (body.is-asleep) the sleeping creature in the bed swaps in, and the creature's own cutout steps out. */
+.paper[data-night] { display: none; }
+body.is-night .paper[data-tap="pillow"]:not([data-night]) { display: none; }
+body.is-night:not(.is-asleep) .paper[data-night="bed"] { display: block; }
+body.is-asleep .paper[data-night="sleep"] { display: block; }
+body.is-asleep .paper[data-creature] { visibility: hidden; }
+/* the resting tail glow (creature-guide §8: at night, yes), on the amber tip (tools/bed_web.py prints its place) */
+.paper[data-night="sleep"] .bed-glow {
+  position: absolute;
+  left: 75.7%;
+  top: 82.6%;
+  width: 15%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 216, 140, 0.6) 0%, rgba(255, 196, 112, 0.28) 34%, rgba(255, 186, 104, 0) 68%);
+  z-index: 2;
+  pointer-events: none;
+  animation: tail-breathe 4.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper[data-night="sleep"] .bed-glow { animation: none; opacity: 0.65; }
+}

@@ -19,7 +19,7 @@
 // `tap`), with the designer's sparkles (js/sparkle.js). Twigs fly into the campfire (stage.js tossToFire).
 // Object state lives in state.objects, so the scene draws sparkles and traces from the same data.
 
-import { objectsFor, READY_LINES, PLENTY_LINES } from '../../config/objects.js';
+import { objectsFor, READY_LINES } from '../../config/objects.js';
 import { line } from '../lines.js'; // a copy field can be a list of wordings (2026-12-07)
 import { newVisit } from '../options.js'; // chapters + rotating answers (2026-12-08)
 import { getState, setState, subscribe, go } from '../state.js';
@@ -27,7 +27,7 @@ import { reducedMotion } from '../motion.js';
 import { spotTapped, closeTalk, talking, startTalkVisit } from './talk.js';
 import { arrival } from '../arrival.js';
 import { showHotspots, updateHotspots, hideHotspots, setRestDim, sparksAt, focusSparkle, setAttention, followSpot } from '../hotspots.js';
-import { changeWeatherHere, isChangingWeather, focusOn, unfocus, onFocusMove, openMailbox, fadeLetter, emptyMailbox, closeMailbox, birdBrings, clearGifts, residentFliesOff, nestGrows, clearNest, nestKept } from '../stage.js';
+import { changeWeatherHere, isChangingWeather, focusOn, unfocus, onFocusMove, openMailbox, fadeLetter, emptyMailbox, closeMailbox, flagDown, birdBrings, clearGifts, residentFliesOff, nestGrows, clearNest, nestKept } from '../stage.js';
 import { loadPath, depth, landText } from '../paths.js';
 import { weathers } from '../../config/weathers.js';
 import { asks } from '../../config/asks.js';
@@ -35,7 +35,8 @@ import { tossToFire, tossToPile, setGone, setBasketFill, setFireScale, stackSton
 import { clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeDaySkip, showDaySkip } from '../corner.js';
-import { advanceDay, TIMES } from '../day.js';
+import { sleepNow, setBusy, setQuiet, isEnding } from '../day.js';
+import { clock } from '../../config/clock.js';
 import { newPromise, addPromise, releasePromise, promiseRect, catchWords, onPromiseTap, promises } from '../promises.js';
 import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
 onFocusMove(followSpot); // the spotlight rides along when the camera pushes in on a door
@@ -120,13 +121,6 @@ function taskReactionNow(promiseId) {
   const r = promiseId != null ? promiseRect(promiseId) : null; // the prop that just came down: it looks up at it
   setTimeout(() => afterTask(prop, r ? r.left + r.width / 2 : null), (reducedMotion() ? 0 : TASK_BEAT) * 1000);
 }
-// All three props are hanging: one line, no question (batch 3 also fades the other sparkles).
-function plenty() {
-  const text = line(PLENTY_LINES);
-  say(text);
-  linger({ text, exit: close() });
-}
-
 // Tapping a pinned prop (or pulling it down): what you made clear, read again. Nothing to report back (decision-log
 // §2, 2026-12-09: what you made clear dries on the line): no Done, no Let it go (both removed 2026-12-10, archive §21).
 // The words fade by themselves; a tap anywhere lets them go sooner. The prop stays on the line.
@@ -145,8 +139,7 @@ function restingView(obj) {
     text: objState(obj.id).restText ?? line(obj.restLine),
     choices: [{ id: 'stay', label: 'Keep resting' }, { id: 'up', label: 'Get up' }],
     onChoose: (c) => {
-      if (c.id === 'up') setObj(obj.id, null);
-      else advanceDay('rest'); // keeping on resting is a choice too: the day moves on (designer, 2026-12-09)
+      if (c.id === 'up') setObj(obj.id, null); // up again: the pillow's path can be walked again (doors have no limit)
       closeCard();
     },
     exit: close(),
@@ -190,6 +183,7 @@ function weatherView() {
     text: 'Has the weather changed?',
     choices: weathers.filter((w) => w.id !== here).map((w) => ({ id: w.id, label: w.label })),
     onChoose: (c) => {
+      if (getState().night) recordSky(c.id); // after dusk, a change counts for the night star (the dusk answer holds the day's)
       closeStory().then(() => afterClose(false)); // nothing to say back: the new weather is the answer
       changeWeatherHere(c.id, { flip: () => flipWeather(c.id) });
     },
@@ -197,48 +191,67 @@ function weatherView() {
   });
 }
 
-// ─── THE WEATHER, ASKED AGAIN AFTER EACH STEP (decision-log §2; built 2026-12-10) ─────────────────────────────────
-// Each time the day moves on because of something you did (a door's path, rest; not Skip), once the time sign has
-// come down and settled the world asks again: today's weather first, as "Still rainy" (one tap keeps it), then the
-// other four. Choosing another rolls it in where you are (as the weather window does); closing keeps it. Not at
-// night: the day is over. What you answered is kept, in order, for the night star (state.skies: one per stretch of day).
-const ASK_AFTER = 3;     // s after the time sign has settled: the landing, the prop and the creature's reaction finish first (designer, 2026-12-10: 0.9 cut in too soon)
-const ASK_LATEST = 10;   // s after the step at the most, if the sign's "landed" never comes
+// ─── THE WEATHER, ASKED ONCE MORE AT DUSK (interaction-guide §2; designer, 2026-12-10, archive-2 §32) ──────────────────
+// When the clock reaches dusk the sign turns to Night (js/day.js), and once it has come down and settled (plus
+// clock.askAfter) the world asks once: today's weather first, as "Still rainy" (one tap keeps it), then the other
+// four. Choosing another rolls it in where you are (as the weather window does); closing keeps it. It never interrupts:
+// it waits until any open words have closed (the clock is paused meanwhile, so it still comes at dusk), and the night
+// can't end before it has been asked. Not after *Skip to end*. The answer goes into state.skies for the night star.
 let askTimer = 0;
+let duskPending = false; // dusk has come and the question hasn't been answered or closed yet
+let duskOpen = false;    // the dusk question is showing, untouched
+let duskSince = 0;       // when it opened (performance.now())
 const recordSky = (id) => setState({ skies: [...(getState().skies ?? []), id] });
-function askWeatherAgain() {
+function askAtDusk() {
   askTimer = 0;
-  if (!home || isNight() || getState().step !== 'home') return;
-  if (storyOpen() || talking() || isChangingWeather()) { askTimer = setTimeout(askWeatherAgain, 600); return; } // after what's open
+  if (!home || isEnding() || getState().step !== 'home') { duskPending = false; return; }
+  if (storyOpen() || talking() || isChangingWeather()) { askTimer = setTimeout(askAtDusk, 600); return; } // after what's open
   const here = getState().weather;
   const cur = weathers.find((w) => w.id === here);
   openerId = 'wxwindow'; // no glance from the creature (2026-12-10, designer): it carries on with its own thing
+  duskOpen = true;
+  duskSince = performance.now();
   story({
-    gentle: true, // fades in slowly, the answers a moment after the question (css-free: js/choice.js)
-    text: line(asks.later[getState().time] ?? asks.again), // names the hour, never assumes a change (config/asks.js)
+    gentle: true, // fades in slowly, the answers a moment after the question (js/choice.js)
+    text: line(asks.later), // names the hour, never assumes a change (config/asks.js)
     choices: [
       { id: here, label: `Still ${cur?.label.toLowerCase() ?? here}` },
       ...weathers.filter((w) => w.id !== here).map((w) => ({ id: w.id, label: w.label })),
     ],
     onChoose: (c) => {
+      duskPending = duskOpen = false;
       recordSky(c.id);
       closeStory().then(() => afterClose(false)); // nothing said back: the sky is the answer
       if (c.id !== here) changeWeatherHere(c.id, { flip: () => flipWeather(c.id) });
     },
-    exit: { label: 'Close', onExit: () => { recordSky(here); closeCard({ refocus: false }); } }, // closing keeps it
+    exit: { label: 'Close', onExit: () => { duskPending = duskOpen = false; recordSky(here); closeCard({ refocus: false }); } }, // closing keeps it
   });
 }
-subscribe((s, prev) => {
-  if (s.time === prev.time || (s.time ?? 0) < (prev.time ?? 0) || isNight(s) || s.step !== 'home') return;
-  const why = s.steps?.[s.steps.length - 1];
-  if (why === 'skip' || why === 'jump') return; // skipping isn't a step you lived through: no question
+window.addEventListener('looma:dusk', () => {
+  if (!home || getState().skipped) return;
+  duskPending = true;
   clearTimeout(askTimer);
   let asked = false;
-  const go = () => { if (asked) return; asked = true; clearTimeout(askTimer); askTimer = setTimeout(askWeatherAgain, ASK_AFTER * 1000); };
+  const go = () => { if (asked) return; asked = true; clearTimeout(askTimer); askTimer = setTimeout(askAtDusk, clock.askAfter * 1000); };
   window.addEventListener('looma:tag-landed', go, { once: true });
-  askTimer = setTimeout(go, ASK_LATEST * 1000);
+  askTimer = setTimeout(go, clock.askLatest * 1000);
 });
-if (location.hash.includes('dev')) window.__askWeather = askWeatherAgain; // to try the feel without walking a door
+// The night may end only once nothing is open or still to come (interaction-guide §8: never mid-conversation). The dusk
+// question is the exception: the world asked, nothing was opened, so it doesn't stop the clock, and if it's still
+// untouched when the night runs out it goes with the day (today's weather kept; dayDone below).
+setQuiet(() => duskOpen);
+const duskFresh = () => duskOpen && performance.now() - duskSince < clock.duskStay * 1000; // just opened: let it be seen
+setBusy(() => (storyOpen() && !duskOpen) || talking() || isChangingWeather() || (duskPending && !duskOpen) || duskFresh());
+if (location.hash.includes('dev')) window.__askWeather = askAtDusk; // to try the feel without waiting for dusk
+
+// ─── THE NIGHT: THE PILLOW IS A BED (interaction-guide §8; designer, 2026-12-10) ──────────────────────────────────
+// From dusk on, tapping the pillow ends the day early: the creature curls up and falls asleep (js/day.js sleepNow,
+// js/creature.js), then the ending. Until `bed_made` and the night poses are drawn, the pillow itself stands in for the
+// bed and the creature borrows existing poses (js/creature.js NIGHT_POSES); only the pictures change later.
+function goToBed() {
+  say('The creature curls up and falls asleep.');
+  sleepNow();
+}
 
 // ─── THE DOORS' PATHS (2026-12-09; decision-log §2, "explore until you can go") ───────────────────────────────────
 // A door (for now the mailbox) asks its way down the designer's tree (content/paths/<door>.txt, js/paths.js): one
@@ -246,7 +259,7 @@ if (location.hash.includes('dev')) window.__askWeather = askWeatherAgain; // to 
 // Tapping the door pushes the camera in on it. The first question offers "Surprise me" (an answer picked for you); from the
 // second step on, "I've got it from here" lands where you are. Closing (✕, a tap outside, Esc) = Not today: nothing changes.
 // Landing: the suggestion hangs on the line (it dries by itself: nothing to report back), the door shows it's done
-// (the mailbox: the last letters fade, the door closes, the flag comes down), and the day moves on one step.
+// (the mailbox: the last letters fade, the door closes, the flag comes down). The door can be walked again: no limit.
 let pathRun = null; // { obj, tree, trail: [answer labels] }
 
 const DOOR_STEPS = false; // the birdhouse's birds and the pillow's cushions, one per answer (off, 2026-12-10)
@@ -258,7 +271,7 @@ async function pathView(obj) {
   lookAt(obj.id);
   pathRun = { obj, tree, trail: [] };
   focusOn(obj.id);
-  if (obj.kind === 'mailbox') openMailbox(Math.min(4, depth(tree.first) + 1));
+  if (obj.kind === 'mailbox') { openMailbox(Math.min(4, depth(tree.first) + 1)); flagDown(false); } // letters wait again: the flag rises
   askStep(tree.first, true);
   return true;
 }
@@ -301,7 +314,7 @@ function leavePath() {
 }
 
 // A door's path (or, until its path file exists, its old question) has been walked: the corner offers
-// *Jump to night* from now on (js/corner.js; interaction-guide §7, designer 2026-12-10).
+// *Skip to end* from now on (js/corner.js; interaction-guide §7, designer 2026-12-10).
 const doorWalked = () => { if (!getState().doorWalked) setState({ doorWalked: true }); };
 
 function landPath(l) {
@@ -318,15 +331,11 @@ function landPath(l) {
   const says = l?.says ?? run.tree.says ?? line(READY_LINES);
   const rec = newPromise({ taskId: null, smaller: false, text, weather: w, object: run.obj.id, prop: run.obj.prop ?? 'envelope' });
   if (rec) addPromise(rec, { wait: true }); // it waits above the screen for the words, then hangs on the line
-  // this door is done for today; the pillow's is rest: the creature curls up in the nest under its blanket
-  // (js/creature.js), and tapping the pillow again asks Keep resting / Get up
+  // Doors stay open all day, with no limit (interaction-guide §8, designer 2026-12-10): the door sparkles again once the
+  // words have gone. The pillow's is rest: the creature curls up in the nest under its blanket (js/creature.js), and
+  // tapping the pillow again asks Keep resting / Get up. Landing no longer moves the day on: the clock does.
   if (run.obj.kind === 'pillow') setObj(run.obj.id, { status: 'resting', blanket: true, restText: text, promise: rec?.id ?? null });
-  else setObj(run.obj.id, { status: 'done', promise: rec?.id ?? null });
-  // the day moves on as the words set off for the line, not while they're still being read (2026-12-10, feedback 2:
-  // the time sign and the light changed under them). Not later than that either: the corner's Skip is back by then,
-  // and a step not yet asked for could be skipped and then come on top of it.
-  let moved = false;
-  const moveDay = () => { if (!moved) { moved = true; advanceDay('path'); } };
+  else setObj(run.obj.id, { status: null, promise: rec?.id ?? null });
   pendingReaction = run.obj.prop ?? 'envelope';
   if (run.obj.kind === 'mailbox') emptyMailbox();
   if (run.obj.kind === 'birdhouse') residentFliesOff(); // someone was reached: the bird that lives there flies off
@@ -338,9 +347,9 @@ function landPath(l) {
     line: says,
     exit: close(),
     seconds: 3,
-    ...(rec ? { flyTo: () => promiseRect(rec.id), onStart: () => { releasePromise(rec.id); moveDay(); } } : {}),
+    ...(rec ? { flyTo: () => promiseRect(rec.id), onStart: () => releasePromise(rec.id) } : {}),
     onArrive: () => { if (rec) catchWords(rec.id); taskReactionNow(rec?.id ?? null); },
-    onClose: () => { unfocus(); if (reducedMotion() || !rec) taskReactionNow(rec?.id ?? null); moveDay(); },
+    onClose: () => { unfocus(); if (reducedMotion() || !rec) taskReactionNow(rec?.id ?? null); },
   });
 }
 
@@ -377,13 +386,11 @@ export function openObject(id) {
     return finish(obj);
   }
   if (obj.tap === 'stack') return stoneTap(id); // Foggy's stones (2026-12-08)
+  if (obj.kind === 'pillow' && getState().night) return goToBed(); // at night the pillow is the bed
   if (s.status === 'resting') return restingView(obj);
   // a door: its path (content/paths/<door>.txt). The old one-question-and-a-task flow is gone (2026-12-10): anything
   // else that still says tap 'card' has nothing to ask
-  if (obj.path) {
-    if (promises().length >= 3) return plenty();
-    pathView(obj);
-  }
+  if (obj.path) pathView(obj); // no limit: a full clothesline just takes no new prop (js/promises.js MAX_PROMISES)
 }
 
 // Foggy's stones (2026-12-08): a loose stone goes on top of the stack; a stone on the stack knocks the whole stack
@@ -460,30 +467,21 @@ function addToPile() {
 }
 
 let showing = false; // the objects are out (once the camera has arrived)
-// Night (designer, 2026-12-09): once the night sign drops, the day is over and nothing can be done any more. Every
-// sparkle goes out and every object, prop and spot stops answering; the world then fades into the ending (js/day.js).
-const isNight = (s = getState()) => (s.time ?? 0) >= TIMES.length - 1;
-function nightfall() {
-  closeCard({ refocus: false });
-  closeTalk();
-  hideHint();
-  focusSparkle(null);
-  hideHotspots(); // the sparkles go with their buttons
-  showing = false;
-  document.body.classList.add('day-over'); // css/promises.css: the props on the line stop taking taps
-}
-// The third thing of the day is done (designer, 2026-12-09): the day is complete, so from that moment nothing can be
-// tapped any more: the sparkles go out and objects, props and spots stop answering, as at night. The words that are
-// showing (the rest line, the reply) stay until they fade; the creature's reaction and the bird play on. Night then
-// falls (nightfall above).
+// The day is closing (js/day.js: the bed at night, *Skip to end*, or the night ran out once nothing was open;
+// interaction-guide §8): every sparkle goes out and every object, prop and spot stops answering; the world then fades
+// into the ending. Words still showing (a line fading by itself) close.
 function dayDone() {
   if (!home) return;
+  clearTimeout(askTimer);
+  if (duskOpen) recordSky(getState().weather); // left untouched: today's weather is kept
+  duskPending = duskOpen = false;
+  closeCard({ refocus: false });
   closeTalk();
   hideHint();
   focusSparkle(null);
   hideHotspots();
   showing = false;
-  document.body.classList.add('day-over');
+  document.body.classList.add('day-over'); // css/promises.css: the props on the line stop taking taps
 }
 window.addEventListener('looma:day-done', dayDone);
 
@@ -524,13 +522,15 @@ function drawObjects() {
   // a promised object has no effect at all and isn't a button (out of the keyboard order too) until its task is done
   const items = list.filter((o) => objState(o.id).status !== 'promised').map((o) => {
     const s = objState(o.id);
-    const state = s.status ?? 'idle';
+    const bed = o.kind === 'pillow' && getState().night; // at night the pillow is the bed: tap to sleep (interaction-guide §8)
+    const state = bed ? 'idle' : s.status ?? 'idle';
     const note = { resting: ', resting' }[state] ?? '';
     return {
       id: o.id,
-      label: o.tap === 'stack' && isStacked(o.id) ? 'The stone stack' : `${o.label}${note}`,
+      label: bed ? 'The bed: sleep, and end the day' : o.tap === 'stack' && isStacked(o.id) ? 'The stone stack' : `${o.label}${note}`,
       state,
       ...(SPARK[o.kind] ?? SPARK.mailbox),
+      ...(bed ? { anchor: [0.24, 0.6] } : {}), // the bed's sparkle on its pillow end
       delay: 0,
       keepBright: o.kind === 'pillow',
       flick: isToss(o) || (o.tap === 'stack' && !isStacked(o.id)), // twigs, fallen leaves, loose stones: tap, or swipe up
@@ -692,7 +692,6 @@ export const homeStep = {
       after.hidden = false;
       showDaySkip(back, reducedMotion());
       if (!(getState().skies ?? []).length) recordSky(getState().weather); // the day's first sky (the night star starts here)
-      if (isNight()) return nightfall(); // back in the world after night fell: nothing to tap
       showing = true;
       showHotspots([], openObject);
       drawObjects();
@@ -727,8 +726,7 @@ export const homeStep = {
         home = null;
         return;
       }
-      if (s.time !== prev.time && isNight(s)) { nightfall(); return; }
-      if (s.objects !== prev.objects || s.hinted !== prev.hinted || s.weather !== prev.weather) {
+      if (s.objects !== prev.objects || s.hinted !== prev.hinted || s.weather !== prev.weather || s.night !== prev.night) {
         // Keep keyboard focus on the same object after the row redraws.
         const focused = document.activeElement?.closest?.('[data-obj]')?.dataset.obj;
         drawObjects();

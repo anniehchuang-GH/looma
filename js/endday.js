@@ -208,8 +208,23 @@ function buildToday({ W, H, n, scale }) {
   return { item, hint, top, bottom, bodyTop: bottom - h * BODY, h };
 }
 
+// A sway from the top of its string, `a` degrees at first, dying away. Starts from wherever it is, so a tap while it's
+// still swaying gives it a fresh push instead of a jump.
+function swayToday(item, a = 4) {
+  const gsap = window.gsap;
+  gsap.killTweensOf(item, 'rotation');
+  gsap.timeline()
+    .to(item, { rotation: a, duration: 0.45, ease: 'sine.out' })
+    .to(item, { rotation: -a * 0.7, duration: 0.85, ease: 'sine.inOut' })
+    .to(item, { rotation: a * 0.35, duration: 0.85, ease: 'sine.inOut' })
+    .to(item, { rotation: -a * 0.12, duration: 0.8, ease: 'sine.inOut' })
+    .to(item, { rotation: 0, duration: 0.8, ease: 'sine.inOut' });
+}
+
 // Pull it down (it follows the finger with growing resistance and springs back), tap it or press Enter.
 // Less than PULL: it springs back and nothing happens.
+// Once pulled it stays touchable (designer, 2026-12-11: so it feels alive): a tap, or another pull, only makes it sway.
+// Nothing else happens again: no brightening, no second fortune. Reduce motion: no sway, so nothing.
 function wireToday({ item, hint }, scale) {
   const gsap = window.gsap;
   const btn = item.querySelector('.today-star'), pull = item.querySelector('.today-pull');
@@ -217,13 +232,13 @@ function wireToday({ item, hint }, scale) {
   let start = null, moved = false, swallow = false, done = false;
   const springBack = () => gsap.to(pull, { y: 0, duration: 0.7, ease: 'elastic.out(1, 0.45)' });
   const go = () => {
-    if (done) return;
+    if (done) { if (!reducedMotion()) swayToday(item, 3); return; } // pulled already: it only sways
     done = true;
-    btn.setAttribute('aria-disabled', 'true');
+    btn.setAttribute('aria-label', "Today's star."); // still a button: touching it makes it sway
     pulled({ item, hint, btn });
   };
   btn.addEventListener('pointerdown', (e) => {
-    if (done || e.button > 0 || btn.disabled) return;
+    if (e.button > 0 || btn.disabled) return;
     start = { x: e.clientX, y: e.clientY, pid: e.pointerId };
     moved = false;
     swallow = false;
@@ -235,7 +250,7 @@ function wireToday({ item, hint }, scale) {
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     if (!moved && Math.hypot(dx, dy) > 8) {
       moved = true;
-      if (!reducedMotion()) gsap.to(hint, { autoAlpha: 0, duration: 0.2, overwrite: true }); // the star comes down over it
+      if (!reducedMotion() && !done) gsap.to(hint, { autoAlpha: 0, duration: 0.2, overwrite: true }); // the star comes down over it
     }
     if (!moved || reducedMotion()) return;
     gsap.set(pull, { y: m * (1 - Math.exp(-Math.max(0, dy) / m)) }); // gives way less and less: the string holds
@@ -248,6 +263,7 @@ function wireToday({ item, hint }, scale) {
     swallow = true;
     setTimeout(() => { swallow = false; }, 400); // in case no click follows
     springBack();
+    if (done) { if (!cancelled && !reducedMotion()) swayToday(item, 3); return; } // pulled already: only a sway
     if (!cancelled && dy > PULL && dy > Math.abs(dx) * 0.8) go();
     else gsap.to(hint, { autoAlpha: 0.7, duration: 0.5, delay: 0.3, overwrite: true }); // not far enough: back as it was
   };
@@ -269,13 +285,7 @@ function pulled({ item, hint, btn }) {
     gsap.fromTo(fill, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 });
     t = 1.1;
   } else {
-    gsap.killTweensOf(item, 'rotation');
-    gsap.timeline()
-      .to(item, { rotation: 4, duration: 0.45, ease: 'sine.out' })     // (designer, 2026-12-11: bigger; was 2.4 / -1.5 / 0.6)
-      .to(item, { rotation: -2.8, duration: 0.85, ease: 'sine.inOut' })
-      .to(item, { rotation: 1.4, duration: 0.85, ease: 'sine.inOut' })
-      .to(item, { rotation: -0.5, duration: 0.8, ease: 'sine.inOut' })
-      .to(item, { rotation: 0, duration: 0.8, ease: 'sine.inOut' });
+    swayToday(item, 4); // (designer, 2026-12-11: bigger; was 2.4 / -1.5 / 0.6)
     gsap.fromTo(img, { filter: 'drop-shadow(0px 6px 10px rgba(0,0,0,0.25)) brightness(1)' },
       { filter: 'drop-shadow(0px 6px 10px rgba(0,0,0,0.25)) brightness(1.5)', duration: 0.35, yoyo: true, repeat: 1, ease: 'sine.inOut', delay: 0.15 });
     gsap.fromTo(fill, { autoAlpha: 0 }, { autoAlpha: 1, duration: 2, ease: 'sine.inOut', delay: 0.7 });

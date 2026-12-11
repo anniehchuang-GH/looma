@@ -80,13 +80,22 @@ const papers = () => document.querySelectorAll('#stage .paper[data-creature]');
 // the big tree's lawn or climbs into it: both stay by the hollow like the other days. Kept for Go outside (the meadow).
 const ROAMING = false;
 
+// Night (interaction-guide §8, designer 2026-12-10): from dusk it sits beside the bed writing in a small diary; tapping
+// the bed at night, it falls asleep in it. Asleep is a picture of the bed with the creature in it (creature_bed_sleep,
+// 2026-12-11: config/scenes.js, css/stage.css), so this cutout steps out then. The diary pose isn't drawn yet
+// (creature_night_diary, creature-guide §10): cup stands in until it is (sitting on the stump in front, off the bed, which
+// now fills the rug where its other spots are), then only this name changes, and the diary pose gets its own spot.
+const NIGHT_POSES = { diary: 'cup', sleep: 'rest' }; // sleep: unseen (the cutout is hidden while asleep)
+
 // resting on the pillow in this weather (the pillow's path, 2026-12-10): it stays curled up in the nest
 const restingHere = () => { const { weather: w, objects } = getState(); return objects[`${w}:pillow`]?.status === 'resting'; };
 
 function pose() {
-  const { weather: w, objects } = getState();
+  const { weather: w, objects, night, asleep } = getState();
+  if (asleep) return NIGHT_POSES.sleep; // the bed at night: nothing wakes it now, the day is ending
   if (startled) return startledPic;
   if (reaction) return reaction.pose;
+  if (night) return NIGHT_POSES.diary; // night: beside the bed with its diary (after dusk even a day's rest gets up for it)
   if (objects[`${w}:pillow`]?.status === 'resting') return objects[`${w}:pillow`].blanket ? TALK_POSES.leaf(w) : 'rest'; // the pillow's path (2026-12-10): in the nest, under its blanket
   if (drinking === w) return 'cup';
   if (w === 'sunny' && ROAMING) return walk.pose;
@@ -769,7 +778,7 @@ subscribe((s, prev) => {
   const nowRest = s.objects?.[`${s.weather}:pillow`]?.status === 'resting';
   const wasRest = prev.weather === s.weather && prev.objects?.[`${s.weather}:pillow`]?.status === 'resting';
   if (nowRest && !wasRest && reaction) { seq++; clearTimeout(reaction.timer); reaction = null; walk.hold = startled; }
-  if (s.weather !== prev.weather || s.objects !== prev.objects || s.step !== prev.step) apply();
+  if (s.weather !== prev.weather || s.objects !== prev.objects || s.step !== prev.step || s.night !== prev.night || s.asleep !== prev.asleep) apply();
 });
 
 // scenes are built (and rebuilt) as the camera travels: a new creature cutout gets the current pose at once

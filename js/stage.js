@@ -444,6 +444,13 @@ function makePaper(l, opts) {
   }
   if (l.weather) p.dataset.weather = l.weather; // only shown in that weather (see css/stage.css)
   if (l.creature) p.dataset.creature = ''; // the creature: js/creature.js swaps its pose picture
+  if (l.night) p.dataset.night = l.night; // the night bed pair (config/scenes.js): shown by css/stage.css at night
+  if (l.night === 'sleep') { // the amber tail tip's glow (creature-guide §8), in front of the picture
+    const g = document.createElement('i');
+    g.className = 'bed-glow';
+    g.setAttribute('aria-hidden', 'true');
+    p.appendChild(g);
+  }
   Object.assign(p.style, {
     left: `${l.x - l.w / 2}px`,
     bottom: `${l.y}px`,
