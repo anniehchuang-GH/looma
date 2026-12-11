@@ -1,0 +1,393 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# THE BIRDHOUSE PATH (reaching out) · DRAFT for review, 2026-12-10
+# Chapters: Changing jobs (main) + Moving out (lines marked "if: moving").
+# Rules: voice-guide §10. Marks: see the header of mailbox.txt (define / use: / if: / step: / ? under →).
+# The user picks who and how much; the landing never picks the channel (text, call, card) unless asked.
+# ─────────────────────────────────────────────────────────────────────────────
+
+opens: A bird peeks out.
+says: Something's on its way.
+
+? Who's on your mind?
+
+- Someone I owe a reply
+  ? What's in the way?
+  - Not sure what to say
+    ? What makes it hard to answer?
+    - They asked something I can't answer yet
+      → A reply doesn't have to be an answer. Letting them know you saw it and you're still thinking is a reply in itself, and it stops the silence from saying something you don't mean.
+        fortune: Not every question needs its answer today. A short "still thinking" may be the kindest message you send this week.
+        step: If you like: "Still thinking about this. Didn't want you to wait in silence."
+    - What I'd say isn't easy news
+      → Hard news is easier in two parts: first that something's happened, then the details when you're ready. The first part can be one line.
+        fortune: Heavy things travel better in small pieces. Today leans kindly toward saying the first part only.
+    - It's been so long, I don't know how to sound like myself
+      → You don't have to catch them up on everything. Start from right now: one small thing from today sounds more like you than any summary could.
+        fortune: The present is the easiest place to start a story. Something as small as what you had for lunch could bring the whole friendship back.
+    - It got tense between us last time
+      care: That makes it harder. A reply carries the last conversation with it.
+      ? Where are you with it now?
+      - I'm still upset
+        → Then you don't owe a reply yet. Waiting until you can write without the old feeling in it is kinder to both of you.
+          fortune: Some waters need to settle before you can see the bottom. Today leans kindly toward letting things be still.
+      - They seem ready, but I'm not
+        → You can move at your own pace, even if they've moved on. Not being ready yet isn't the same as closing the door.
+          fortune: Every bridge has two ends, and both get to choose when to cross. Don't be surprised if your own time arrives quietly.
+          step: If you'd like them to know, "Got your message. I need a little time." keeps it honest without forcing anything.
+      - I'd like to fix it, but don't know how
+        ? What would you want them to know first?
+        - That I'm sorry for my part
+          → Start there, and only there. An apology for your part, without a "but," often opens everything else.
+            fortune: The smallest key can open the heaviest door. Something as simple as owning one moment may change the whole story.
+        - That I miss how things were
+          → Saying that first softens everything after it. It tells them what you're both hoping for.
+            fortune: What we miss points to what we want back. There's a little luck in saying the warm part first.
+        - That I'm still hurt, but want to talk
+          → Both can live in one message. Naming the hurt and the wish together is honest, and it gives them room to meet you.
+            fortune: Honest and kind can share a sentence. Today leans kindly toward saying both.
+        - Not sure
+          → Then ask to talk instead of solving it in writing. Things that went sideways in words often go better in a voice.
+            fortune: Some knots loosen best with two pairs of hands. A phone call may untangle what a long message can't.
+      - Not sure
+        → Mixed feelings after a hard conversation are normal. You can let it sit until one feeling gets clearer, and it will.
+          fortune: Muddy water clears when left alone. Something as small as a good night's sleep could show you what you feel.
+    - Not sure
+      → Sometimes a reply is hard because the person matters. That says something good about the friendship, not something wrong with you.
+        fortune: The hardest messages are often to the people who matter most. Don't be surprised if it gets easier once you've opened the thread, just to look.
+  - It's been too long
+    → The longer it's been, the bigger a reply feels from your side. From theirs, it's mostly just nice to hear from you.
+      fortune: Silence is longer from one side than the other. Luck tends to find people who send the first message.
+      step: Open the thread and send one line. "Sorry I went quiet" can be the whole of it.
+  - I don't have the energy
+    ? What makes replying feel like a lot?
+    - It needs a long answer
+      → Then it doesn't have to be the long answer yet. A short note that you saw it and will write properly later counts as a reply, and it stops the waiting on their side.
+        fortune: Short notes carry long feelings. Today leans kindly toward "more soon."
+        step: If you like: "Saw this! Want to give it a proper answer. Soon."
+    - Talking with them takes a lot out of me
+      → Some people take more energy than others, even the good ones. You're allowed to reply on your own timing, and to keep it short when you do.
+        fortune: Even warm fires need tending at your own pace. There's a little luck in choosing your moment.
+    - I'm low on energy for everyone right now
+      → When there's little to give, small still counts. A reaction on their message says "I saw you" without asking anything of you.
+        fortune: The smallest signal can light a long way. Something as small as a heart on a message could keep a friendship warm.
+    - Not sure
+      → That's okay. Some replies just need a fuller day. Knowing it's there and that you care is already part of answering.
+        fortune: Some words wait for the right day, and they're better for it. Don't be surprised if it feels easy tomorrow.
+  - Something else
+    use: ANGLE
+
+- A friend
+  ? What's on your mind about them?
+  - I'd like to reach out
+    use: REACH_FEEL
+  - I miss them, but I'm not up for reaching out
+    care: That's okay. Missing someone doesn't have to turn into a message.
+    use: MISS
+  - Things feel different between us
+    use: DIFFERENT
+  - Not sure
+    → That's okay. Thinking of a friend is already a kind of closeness. It'll be clearer on another day.
+      fortune: Some friendships hum along quietly. Today leans kindly toward a song that reminds you of them.
+
+- Family
+  ? What feels right with family today?
+  - Just saying hello
+    use: HOW_MUCH
+  - Hearing from them, not telling them anything
+    care: That's a nice kind of closeness. You get to just listen.
+    ? What would be nice to hear?
+    - How they're doing
+      → Ask about something small in their day: what they ate, what they're watching. Small questions are easy to answer, so people tend to talk longer.
+        fortune: Small questions open big doors. Today leans kindly toward listening more than talking.
+    - Something from home
+      → Ask what's changed around home lately: the street, the neighbors, the garden. Home news is the kind people love to tell.
+        fortune: Home travels in stories. A small piece of news from far away may feel like a visit.
+    - Just a familiar voice
+      → Ask them for a voice note about anything at all. You can play it while you do something else, like having them in the room.
+        fortune: A familiar voice can fill a room better than any music. Something as small as a voice note could make tonight feel less far away.
+    - Not sure
+      → That's okay. Wanting to hear from them is already a kind of closeness. A simple "How's everyone?" leaves the door wide open.
+        fortune: Some doors only need to be left open. Don't be surprised if someone walks through it on their own.
+  - Telling them how I'm doing
+    ? How are you doing, honestly?
+    - Okay, mostly
+      → Then that's worth telling them. Good news is easy to forget to share.
+        fortune: Good news grows when it's shared. Today leans kindly toward telling someone what went right.
+        step: Send them one line about the best part of your week.
+    - Not great
+      → You don't have to make it sound better than it is. "It's a hard stretch" is an honest update.
+        fortune: Honesty is a quiet kind of closeness. If you tell the truth gently, keep an eye out for how gently it comes back.
+        step: If you like, ask them for a call. You don't have to explain it in a message.
+    - Rather not say
+      use: NOTHING
+  - Sharing news I haven't told them
+    ? What's making it hard to share?
+    - I don't want them to worry
+      → You can share the news and the plan in the same breath. Even a small plan makes it easier to hear.
+        fortune: A plan is a lantern others can see too. There's a little luck in deciding even one small next step.
+        step: Send one line: "Some news, and I'm okay. Can we talk this week?"
+    - I haven't figured it out myself
+      → You don't have to have it figured out to tell them. "I'm still working it out" is a whole update.
+        fortune: Unfinished is a perfectly good way to be. Saying "I'm still working it out" might be the start of real support.
+    - I'm not ready
+      → Then it can wait until you are. It's your news.
+        fortune: Some things are yours to keep until they're ready to fly. Don't be surprised if the right time to share arrives on its own.
+    - Something else
+      use: ANGLE
+  - Something else
+    use: ANGLE
+
+- Someone else
+  ? Who is it?
+  - Someone who could help with the job search
+    ? Who comes to mind?
+    - Someone I used to work with
+      use: ASK
+    - Someone at a company I like
+      use: ASK
+    - Someone who's been through this
+      use: ASK
+    - No one yet
+      → Look through who you used to work with, just to see who's where now. Only looking.
+        fortune: Old paths sometimes lead somewhere new. The stars favor looking up old friends.
+    - Something else
+      use: ANGLE
+  - Someone I'm saying goodbye to
+    if: moving
+    ? How would you like to say it?
+    - Seeing them once more
+      → Ask them for a coffee before you go, and let them pick the day.
+        fortune: Endings can be sweet when there's time for them. Try one last coffee somewhere familiar; it has a way of becoming a favorite memory.
+    - A message or a note
+      → Start with one thing you'll remember about them. The rest can follow.
+        fortune: A memory named is a gift given. Telling someone what you'll remember may give them something to keep.
+    - I'm not ready to say it yet
+      → That's okay. Goodbyes don't have to happen all at once.
+        fortune: Some goodbyes unfold like slow sunsets. Luck tends to find people who say goodbye slowly.
+    - Not sure
+      → It doesn't have to be a big goodbye. "I'll miss this" can be enough.
+        fortune: Small words can hold big feelings. Something as small as "I'll miss this" could mean more than a speech.
+  - Nobody in particular, I'd just like some company
+    use: ANYONE
+  - Not sure
+    use: ANGLE
+
+# ─── shared blocks ───────────────────────────────────────────────────────────
+
+define HOW_MUCH
+  ? How much do you feel like saying today?
+  - A real catch-up
+    → Offer two times instead of asking when they're free. A specific question is easier to say yes to, and easy to move if it doesn't work.
+      fortune: Kindness is often just making things easy. There's a little luck in a plan with a time on it.
+  - Just a little hello
+    → Send something that made you think of them. It gives the hello a reason, so you don't have to find the words.
+      fortune: A small reason is all a hello needs. A small thing that made you think of someone might be the start of a good conversation.
+  - Honestly, nothing right now
+    care: That's okay. Missing someone doesn't have to turn into a message.
+    use: MISS
+
+define ASK
+  ? How does asking feel?
+  - Fine
+    → Send one line: "I'm looking for what's next. Could I ask you a few questions sometime?"
+      fortune: Most people remember someone who helped them. Don't be surprised if someone is glad you asked.
+  - A bit awkward
+    → Most people like being asked for advice. It tells them their path was worth something.
+      fortune: Every journey is honored by a good question. The stars favor asking for help.
+      step: Send one line: "I'm looking for what's next. Could I ask you a few questions sometime?"
+  - Like asking for a favor
+    → It's a small one, and the kind most people are glad to do. You'd probably do the same for them.
+      fortune: Small favors keep the world close. Try asking for a small favor; it has a way of bringing people closer.
+      step: Send one line: "I'm looking for what's next. Could I ask you a few questions sometime?"
+  - Not today
+    use: NOTHING
+
+define ANGLE
+  ? Is it someone to reach out to, or someone you're waiting on?
+  - Someone to reach out to
+    use: HOW_MUCH
+  - Someone I'm waiting on
+    → You've done the part that's yours. Their reply is on their clock, not yours.
+      fortune: Seeds don't need watching to grow. Leaving a phone face down for an hour may bring a nicer surprise than checking it.
+  - Not sure
+    → That's okay. The bird will be here when you know.
+      fortune: Knowing comes in its own season. Luck tends to find people who wait without worrying.
+
+define NOTHING
+  → That's okay. They'll still be there when you're ready.
+    fortune: Good things know how to wait. Something as small as a good night's sleep could tell you what you're ready for.
+
+define MISS
+  ? What do you miss most about them?
+  - How easy it was to be around them
+    care: Easy company is rare. No wonder you miss it.
+  - Laughing together
+    care: Laughing with someone is a kind of closeness that's hard to replace.
+  - Being understood without explaining
+    care: That's one of the best feelings there is. It makes sense you miss it.
+  - Doing things together
+    care: Shared days leave a shape behind when they stop.
+  - Not sure
+    care: Sometimes you just miss someone. That's enough.
+  ? What makes reaching out feel like too much right now?
+  - I don't have the energy
+    → Missing them and not having the energy can both be true. Missing someone usually means the door is still open, on both sides.
+      fortune: A door left open on one side is often open on the other. Something as small as an old photo might bring a friend back to mind.
+      step: If you like, save one thing you'd want to show them. It'll be there when you have more in you.
+  - I don't know what I'd say
+    → You already have it: what you miss about them is the message. "I miss laughing with you" is a whole one, whenever it feels right.
+      fortune: The things we miss are the truest words we have. Don't be surprised if remembering them makes you smile.
+  - Things feel different between us now
+    use: DIFFERENT
+  - Rather not say
+    → That's okay. Missing someone is a kind of care, even when it stays quiet. It'll still be there on another day.
+      fortune: Some things are truest when they're kept close. A song you both loved may bring them near for a few minutes.
+  - Something else
+    → That's okay. Thinking of them with care counts for something, even before any message. The door stays open.
+      fortune: Thoughts sent with care don't need a stamp. Something as small as remembering them kindly could be the beginning of a letter.
+
+define DIFFERENT
+  ? What feels different?
+  - We live far apart now
+    → Distance changes the rhythm more than the bond. Friendships across miles usually need a new way of keeping in touch, not more effort.
+      fortune: Some friendships are like rivers that change course but still reach the same sea. A song sent across the miles may say more than a long call.
+  - We've grown in different directions
+    → People grow at different speeds and in different directions. That doesn't erase what you had. Some friendships find their way back, some become a good memory, and both shaped who you are now.
+      fortune: Two trees can grow apart and still share the same roots. Today leans kindly toward remembering who you were together.
+  - Something happened between us
+    → That's heavy to carry. You don't have to decide what it means today. Time often shows what's worth mending, and what's worth letting rest.
+      fortune: Some cracks let the light in slowly. Something as small as a quiet walk could help you see it more clearly.
+  - Not sure
+    → Sometimes things just feel different without a clear reason. Noticing it at all is a kind of care for the friendship.
+      fortune: Changes in the air come before changes in the weather. There's a little luck in paying attention to what you feel.
+
+define REACH_FEEL
+  ? How does reaching out feel today?
+  - Easy enough
+    use: REACH_EASY
+  - A bit awkward. It's been a while.
+    care: The gap always looks bigger from your side.
+    ? Would an easy way back in help?
+    - Yes
+      → Start with something that reminded you of them: a song, a photo, a place. It gives the message a reason, so you don't have to explain the gap.
+        fortune: Small reminders build long bridges. There's a little luck in a song that reminds you of someone.
+    - Not today
+      → That's okay. Gaps close faster than they feel, and they'll still be glad to hear from you.
+        fortune: Gaps close faster than they seem to. A short message might be the start of a long-overdue laugh.
+  - Worried they won't reply
+    care: That worry is really common. A slow reply is almost always about their week, not about you.
+    ? Want a way to reach out with nothing to wait for?
+    - Yes
+      → Send something that doesn't ask for anything: "Saw this and thought of you. No need to reply." Then any reply is a bonus, not a verdict.
+        fortune: Gifts with no strings travel farthest. Don't be surprised if a small hello brings a warm reply.
+    - Not today
+      → That's okay. The people who care about you will still be there on a braver day.
+        fortune: Braver days are on the way, and the people who care will still be here. The stars favor small courage tonight.
+  - I'd rather they reached out to me
+    care: That's fair. Being thought of without asking feels good.
+    → A small update in a group chat gives people an easy opening. Whoever's been meaning to check in will take it.
+      fortune: Open windows let in the best surprises. Try a small update; it has a way of drawing people closer.
+  - Not sure
+    → That's okay. Thinking of them is already a kind of closeness, and it'll be easier on another day.
+      fortune: Closeness doesn't always need words. A kind thought may travel farther than you'd guess.
+
+define REACH_EASY
+  ? What would be nice with them?
+  - A real catch-up
+    → Offer two times instead of asking when they're free. A specific question is easier to say yes to, and easy to move if it doesn't work.
+      fortune: Kindness is often just making things easy. Luck tends to find people who make saying yes easy.
+  - Something fun, or just hanging out
+    → Suggest one small plan with a time: "Coffee Saturday morning?" Small plans happen. Big ones get postponed.
+      fortune: Small plans often become big memories. Something as small as a coffee on Saturday could become a favorite memory.
+  - Just a little hello
+    → Send something that made you smile today. Sharing a small thing is how a lot of good conversations start.
+      fortune: Small things shared grow in the telling. Today leans kindly toward sharing something small.
+  - Not sure
+    → Then a hello is plenty. It keeps the door open, and that's what makes the next conversation easy.
+      fortune: A door kept open lets the light through. If you say hello, keep an eye out for how easily the next one comes.
+
+define ANYONE
+  ? What kind of contact sounds nice?
+  - A real conversation
+    ? Who's easiest to talk to without explaining much?
+    - Someone I talk to often
+      → Then skip the opener. Start mid-thought, like you would in person: "Okay, today was weird." Good conversations often start that way.
+        fortune: The best conversations rarely start at the beginning. A message that starts with "so…" may start the best conversation of your week.
+    - An old friend who knows me
+      → Old friends don't need the backstory. "Thinking of you. How are you, really?" is enough to pick up where you left off.
+        fortune: Old friends are like stars: still there, even when you haven't looked up in a while. Luck tends to find people who send the first hello.
+    - Not sure who
+      → Look for the last person who made you laugh in your messages. That's usually the right one to start with.
+        fortune: Laughter is a compass. Something as small as a laugh could point you to the right person.
+  - Something light, no big talk
+    → Send one thing that made you laugh to someone who'd get it. Laughing at the same thing is a conversation without the work.
+      fortune: Laughter is the shortest distance between two people. Today leans kindly toward sending something silly.
+  - Being around people, without talking
+    care: Being near people without talking still counts as company.
+    use: PLACE
+  - Not sure
+    → That's okay. Even wanting company is a sign you're still reaching toward people, and that matters.
+      fortune: Open hearts find their people. If you keep your heart open, keep an eye out for who walks in.
+
+define PLACE
+  ? How far are you up for?
+  - Somewhere I can walk to
+    care: Walking distance keeps it easy.
+  - A short ride
+    care: A short ride makes it feel like going somewhere.
+  - Not sure
+    care: Close is usually best. Less to decide.
+  ? What would you like to do there?
+  - Sit a while
+    ? What kind of place feels good to sit in?
+    - Busy, with people around
+      → Search your map for "café" and pick one you can get to easily. A little background noise is company that asks nothing back.
+        fortune: Some company asks nothing and gives a lot. There's a little luck in the hum of a busy café.
+    - Quiet
+      → Search your map for "library." Most are free to sit in all day, and the quiet is shared, so it never feels lonely.
+        fortune: Shared silence can be the warmest kind. Sitting among quiet strangers might be the start of feeling less alone.
+    - Somewhere with something to look at
+      → Search for a spot with a view near you: a window seat, a bench by water, a plaza. Something to watch gives your mind a rest.
+        fortune: A view can rest a tired mind. Don't be surprised if a view hands you an idea.
+    - Not sure
+      → A café is the easiest place to start. Pick the one closest to you; if it doesn't feel right, the next one is the plan.
+        fortune: The nearest door is often the right one. The stars favor going no farther than you have to.
+  - Wander around
+    ? What would you like to wander through?
+    - Somewhere green
+      → Search your map for "park" or "garden" and pick the one with the most green on the map. Bigger usually means quieter paths.
+        fortune: Green places keep quiet secrets. Try the greenest spot on the map; it has a way of slowing time.
+    - Streets and shops
+      → Pick a street you've never walked down end to end, and walk it. Even a familiar town has blocks you've never really seen.
+        fortune: Even familiar places hide corners you've never seen. Turning down an unfamiliar street may show you a corner you'll want to return to.
+    - Somewhere indoors
+      → Search for a museum, a covered market, or a big bookstore nearby. Indoors means no plan needed for the weather or for how long you stay.
+        fortune: Some days are for wandering without a reason. Luck tends to find people who wander, indoors and out.
+    - Not sure
+      → Then start at your door and follow whatever looks interesting. Wandering works best without a destination.
+        fortune: The best finds come to those not looking. Something as small as following what looks interesting could lead somewhere lovely.
+  - Browse something
+    ? What do you like looking at?
+    - Books
+      → Search for a bookshop or a library near you. Read the first page of three books you'd never pick. One might surprise you.
+        fortune: A book you'd never pick might pick you. Today leans kindly toward the shelf you usually skip.
+    - Plants or flowers
+      → Search for a plant shop or a garden center. Being around living things is calming, and nobody expects you to buy anything.
+        fortune: Things that grow slowly grow well. If you spend time around growing things, keep an eye out for something growing in you.
+    - Old things
+      → Search for a thrift shop or an antique store. Every shelf is a small story, and there's always something odd to find.
+        fortune: Old things find second lives. There's a little luck on every crowded thrift-shop shelf.
+    - Not sure
+      → A bookshop is a good first try: warm, quiet, and full of small things to pick up and put back.
+        fortune: Small joys are the easiest to pick up. Picking things up and putting them back might be the start of a gentle afternoon.
+  - Not sure
+    ? Inside or outside?
+    - Inside
+      → A café is the easiest place to start. Pick the one closest to you; if it doesn't feel right, the next one is the plan.
+        fortune: Close and easy is a fine way to begin. Don't be surprised if the closest place turns out to be the right one.
+    - Outside
+      → Start at your door and follow whatever looks interesting. Wandering works best without a destination.
+        fortune: Every walk worth taking starts at a door. The stars favor going out without a plan.
+    - Not sure
+      → Then step out the door and decide there. Being outside for a minute usually tells you which you want.
+        fortune: Stepping out is a way of listening. Try standing outside for one minute; it has a way of telling you what you want.

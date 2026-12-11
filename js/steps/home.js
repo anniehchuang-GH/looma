@@ -21,8 +21,7 @@
 
 import { objectsFor, READY_LINES, PLENTY_LINES } from '../../config/objects.js';
 import { line } from '../lines.js'; // a copy field can be a list of wordings (2026-12-07)
-import { tasks } from '../../config/tasks.js';
-import { answerTasks, optionsFor, newVisit } from '../options.js'; // chapters + rotating answers (2026-12-08)
+import { newVisit } from '../options.js'; // chapters + rotating answers (2026-12-08)
 import { getState, setState, subscribe, go } from '../state.js';
 import { reducedMotion } from '../motion.js';
 import { spotTapped, closeTalk, talking, startTalkVisit } from './talk.js';
@@ -32,12 +31,12 @@ import { changeWeatherHere, isChangingWeather, focusOn, unfocus, onFocusMove, op
 import { loadPath, depth, landText } from '../paths.js';
 import { weathers } from '../../config/weathers.js';
 import { asks } from '../../config/asks.js';
-import { tossToFire, tossToBasket, tossToPile, setGone, setBasketFill, openWindow, setFireScale, retapFlower, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
-import { lightOnCreature, clearLight } from '../lightshaft.js';
+import { tossToFire, tossToPile, setGone, setBasketFill, setFireScale, stackStone, toppleStones, isStacked, stackSize } from '../stage.js';
+import { clearLight } from '../lightshaft.js';
 import { openStory, lingerStory, closeStory, storyOpen, useBottom } from '../choice.js';
 import { makeDaySkip, showDaySkip } from '../corner.js';
 import { advanceDay, TIMES } from '../day.js';
-import { newPromise, addPromise, releasePromise, updatePromise, promiseRect, catchWords, onPromiseTap, promises, carryAway, letGoAway } from '../promises.js';
+import { newPromise, addPromise, releasePromise, promiseRect, catchWords, onPromiseTap, promises } from '../promises.js';
 import { startle, warmUp, tappedObject, react, afterTask, lookAt, lookDone } from '../creature.js';
 onFocusMove(followSpot); // the spotlight rides along when the camera pushes in on a door
 
@@ -66,25 +65,6 @@ const setObj = (id, patch) => {
   setState({ objects, hinted: true });
 };
 const isResting = () => objState('pillow').status === 'resting';
-
-// Task ids already given today: finished ones, the ones hanging as props (any weather), and any picked by
-// another object here (so two flowers don't offer the same visit).
-function takenTasks(exceptId) {
-  const w = getState().weather;
-  const taken = new Set([...getState().done, ...(getState().letGo ?? [])]); // let go counts too: you said no today
-  for (const b of promises()) taken.add(b.taskId);
-  for (const [k, v] of Object.entries(getState().objects)) {
-    if (k.startsWith(`${w}:`) && k !== `${w}:${exceptId}` && v.taskId) taken.add(v.taskId);
-  }
-  return taken;
-}
-
-// First task in an answer that's allowed (tag) and free.
-function taskFor(obj, answer) {
-  const taken = takenTasks(obj.id);
-  const { tags } = getState();
-  return answerTasks(answer).find((t) => !taken.has(t) && (!tasks[t].needsTag || tags.includes(tasks[t].needsTag)));
-}
 
 const say = (text) => {
   const live = document.getElementById('announce');
@@ -128,37 +108,6 @@ function story(o) {
 
 const close = () => ({ label: 'Close', onExit: () => closeCard() }); // the ✕ / tap outside / Escape
 
-// 1. Ask the object's one question.
-function askView(obj) {
-  lookAt(obj.id); // it keeps looking at the object while you think (js/creature.js)
-  // a door asking its old question (no path file yet): the same camera as a path, so the words keep their set places
-  // under it (designer's sketch, 2026-12-10)
-  if (obj.path) focusOn(obj.id);
-  story({
-    care: line(obj.care),
-    text: line(obj.question),
-    // at most three answers, taking turns from visit to visit, plus the way out (js/options.js, 2026-12-08)
-    choices: optionsFor(getState().weather, obj, (a) => !!taskFor(obj, a)).map((a) => {
-      const free = a.rest || a.none || taskFor(obj, a);
-      return { id: a.id, label: a.label, disabled: !free, note: free ? '' : 'picked already' };
-    }),
-    onChoose: (c) => {
-      const a = obj.answers.find((x) => x.id === c.id);
-      if (a.rest) return rest(obj);
-      if (a.none) return nothing(obj);
-      const t = taskFor(obj, a);
-      pendingReaction = tasks[t]?.prop ?? null; // it reacts once the words have reached the prop (offerView)
-      offerView(obj, a, t);
-    },
-    exit: close(),
-  });
-}
-
-// 2. The task for that answer. Sending the answer up WAS the decision (2026-12-06 evening): the task is the world's
-//    reply, with a closing line. Since 2026-12-07 the promise hangs as the task's prop (envelope, box, phone…): the task
-//    stays about two seconds to be read, then as its words fly off the prop comes down on its string to receive them
-//    (designer, 2026-12-07 evening). Closing the words sooner (a tap, ✕, Esc) starts it sooner. The object is promised now (no sparkle, can't be tapped); a flower or mushroom goes into the basket
-//    at this moment (the flight that used to wait for "done").
 // The creature's reaction to a chosen task (2026-12-08, designer): not at once, but like a small talk answer, once
 // the task's words have been caught by its prop, after a beat: "oh, that's a good idea, I'll do that too". It gets ready
 // the way the task needs (js/creature.js reactToTask). Once per choice ("Make it smaller" doesn't react again).
@@ -171,50 +120,6 @@ function taskReactionNow(promiseId) {
   const r = promiseId != null ? promiseRect(promiseId) : null; // the prop that just came down: it looks up at it
   setTimeout(() => afterTask(prop, r ? r.left + r.width / 2 : null), (reducedMotion() ? 0 : TASK_BEAT) * 1000);
 }
-function offerView(obj, answer, taskId, smaller = false) {
-  const t = tasks[taskId];
-  const title = smaller ? t.smaller : t.title;
-  const w = getState().weather;
-  let promiseId = objState(obj.id).promise;
-  if (!smaller || !promiseId) {
-    const rec = newPromise({ taskId, smaller, text: title, weather: w, object: obj.id, prop: t.prop });
-    if (!rec) return plenty(); // all three spots taken (shouldn't happen: objects say so before asking)
-    promiseId = rec.id;
-    addPromise(rec, { wait: true }); // waits above the screen for the words
-    // a flower / mushroom flies into the basket now (before the state changes, so the scene doesn't hide it mid-flight);
-    // it shows inside the basket once it lands
-    if (obj.pick) {
-      const k = key(obj.id);
-      tossToBasket(obj.id, { fill: obj.fill, onLand: (r) => {
-        sparksAt(r);
-        setObj(obj.id, { picked: true });
-        // the basket keeps it even after this flower's spot lights up again with another flower (state.basket)
-        if (!(getState().basket ?? []).includes(k)) setState({ basket: [...(getState().basket ?? []), k] });
-      } });
-    }
-    setObj(obj.id, { status: 'promised', answer: answer.id, taskId, smaller, promise: promiseId });
-    if (obj.path) doorWalked();
-  } else {
-    // "Make it smaller" after it was sent: the same prop, the smaller task
-    updatePromise(promiseId, { smaller: true, text: title });
-    setObj(obj.id, { smaller: true });
-  }
-  const ready = line(READY_LINES);
-  say(`For today: ${title}. ${ready}`);
-  // No Make it smaller here (designer, 2026-12-08): it's offered when you open the prop, next to Done and Let it go.
-  linger({
-    kicker: 'For today',
-    text: title,
-    line: ready,
-    exit: close(),
-    seconds: 2,
-    flyTo: () => promiseRect(promiseId),
-    onStart: () => releasePromise(promiseId),
-    onArrive: () => { catchWords(promiseId); taskReactionNow(promiseId); },
-    onClose: () => { if (reducedMotion()) taskReactionNow(promiseId); }, // Reduce motion: the words don't fly, so no arrival
-  });
-}
-
 // All three props are hanging: one line, no question (batch 3 also fades the other sparkles).
 function plenty() {
   const text = line(PLENTY_LINES);
@@ -222,148 +127,17 @@ function plenty() {
   linger({ text, exit: close() });
 }
 
-// 3. Tapping a pinned prop: what you promised, the same frameless words, and two answers, sent up like every decision
-//    (swipe up, hold, or tap): "Done" first, then "Let it go" (2026-12-08: both end the thing, so they sit together;
-//    Let it go is there from the start, not from the next day: it's how you put down one you don't want). Under them,
-//    set apart: Make it smaller. Close it (✕, a tap outside, Esc) to leave it on the line.
+// Tapping a pinned prop (or pulling it down): what you made clear, read again. Nothing to report back (decision-log
+// §2, 2026-12-09: what you made clear dries on the line): no Done, no Let it go (both removed 2026-12-10, archive §21).
+// The words fade by themselves; a tap anywhere lets them go sooner. The prop stays on the line.
 function openPromise(id) {
   if (storyOpen()) return;
   const b = promises().find((x) => x.id === id);
   if (!b) return;
   openerId = null;
   react('look');
-  const t = tasks[b.taskId];
-  // Make it smaller here too, the same look (under Done, set apart)
-  const feature = t?.smaller && !b.smaller ? { label: 'Make it smaller', onClick: () => {
-    updatePromise(id, { smaller: true, text: t.smaller });
-    for (const [k, v] of Object.entries(getState().objects)) if (v?.promise === id) setState({ objects: { ...getState().objects, [k]: { ...v, smaller: true } } });
-    closeStory().then(() => { afterClose(false); openPromise(id); });
-  } } : null;
-  document.body.classList.add('obj-open');
   focusSparkle(null);
-  story({
-    kicker: 'For today',
-    text: b.text,
-    choices: [{ id: 'done', label: 'Done' }, { id: 'letgo', label: 'Let it go' }],
-    onChoose: (c) => { closeStory().then(() => afterClose(false)); if (c.id === 'letgo') letGo(b); else finishPromise(b); },
-    feature,
-    // no ✕ here (designer, 2026-12-09): only the question you get by tapping an object has one. A tap outside or Esc
-    // still leaves it on the line.
-    exit: { label: 'Close', button: false, onExit: () => { closeStory().then(() => afterClose(false)); } },
-  });
-}
-
-// 3b. Let it go (props-guide §2; designer, 2026-12-08): the clothespin springs open and the wind takes the prop off
-//    sideways (js/promises.js letGoAway). No bird, no light, no line of words (only the screen reader hears it). The
-//    creature only watches it go (a look, not Content: that's for done and rest). Its spot frees up and the object
-//    lights up again quietly, as after done; the task isn't offered again today. A flower already in the basket stays:
-//    you did decide, once; letting go doesn't erase that.
-function letGo(b) {
-  const here = getState().weather;
-  const k = Object.entries(getState().objects).find(([, v]) => v?.promise === b.id)?.[0] ?? `${b.weather}:${b.object}`;
-  say(`Let go: ${b.text}.`);
-  setState({ letGo: [...(getState().letGo ?? []), b.taskId] });
-  advanceDay('letgo'); // putting something down moves the day on too (2026-12-09)
-  react('look');
-  const back = () => setTimeout(() => releaseObject(k), SUNNY_WAIT * 1000);
-  const gone = letGoAway(b.id, { weather: here, onGone: back });
-  if (!gone) { // not on the line (shouldn't happen): let it go all the same
-    setState({ promises: promises().filter((p) => p.id !== b.id) });
-    releaseObject(k);
-  }
-}
-
-// The object after a let go: as after done (relight), except a window: nothing was repaired, so the hole is back as
-// it was, sparkling again (done would have opened it).
-function releaseObject(k) {
-  const v = getState().objects[k];
-  if (!v) return;
-  const [w, id] = k.split(':');
-  const obj = objectsFor(w).find((o) => o.id === id);
-  if (obj?.open) {
-    const objects = { ...getState().objects };
-    delete objects[k];
-    setState({ objects });
-    return;
-  }
-  setState({ objects: { ...getState().objects, [k]: { ...v, status: 'done' } } });
-  relight(k);
-}
-
-// 4. Done. The bird comes for the prop; once it's out of sight the light falls where the creature is (Sunny: no light,
-//    the bird flew into the sun) and the creature leans back, content. The object lights up again only after the light
-//    has faded, quietly: otherwise it reads as "done one, here's your reward: another" (props-guide §2).
-// The beam of light (js/lightshaft.js) is off for now (designer, 2026-12-08: the effect isn't right yet). Turn it back
-// on here; with it off, every weather waits like Sunny before the object lights up again.
-const LIGHT_ON = false;
-const LIGHT_TIME = 8.4;   // s: the light's whole life (js/lightshaft.js: in 1.4 + stay 5.2 + out 1.8)
-const SUNNY_WAIT = 2.5;   // s after the bird has gone, on Sunny (no light)
-function finishPromise(b) {
-  const here = getState().weather;
-  const k = Object.entries(getState().objects).find(([, v]) => v?.promise === b.id)?.[0] ?? `${b.weather}:${b.object}`;
-  say(`Done: ${b.text}.`);
-  setState({ done: [...getState().done, b.taskId] });
-  advanceDay('done');
-  const carried = carryAway(b.id, {
-    weather: here,
-    onGone: () => {
-      react('content'); // done: Content, then (fire days) warm by the fire (js/creature.js)
-      warmUp();
-      const lit = LIGHT_ON && getState().step === 'home' && here !== 'sunny';
-      if (lit) lightOnCreature();
-      markDone(k);
-      setTimeout(() => relight(k), (lit ? LIGHT_TIME : SUNNY_WAIT) * 1000);
-    },
-  });
-  if (!carried) { // not on the line (shouldn't happen): finish it all the same
-    setState({ promises: promises().filter((p) => p.id !== b.id) });
-    markDone(k);
-    relight(k);
-  }
-}
-
-// The object's own trace of the finished task: a window opens (Cloudy; permanent); everything else just counts as done.
-function markDone(k) {
-  const v = getState().objects[k];
-  if (!v) return;
-  setState({ objects: { ...getState().objects, [k]: { ...v, status: 'done' } } });
-  const [w, id] = k.split(':');
-  const obj = objectsFor(w).find((o) => o.id === id);
-  if (obj?.open && getState().weather === w && getState().step === 'home') openWindow(k, { onLit: (r) => sparksAt(r) });
-}
-
-// Lights up again (props-guide §2): the mailbox and the pillow as they were; a flower hands its spot to another flower
-// already in the same cluster (none left: that cluster stays dark); the mushrooms stay as they are (the biggest one is
-// in the basket, the rest faded); a window stays open (it's permanent). The object asks the same question again, but
-// never gives a task already given today.
-function relight(k) {
-  const [w, id] = k.split(':');
-  const obj = objectsFor(w).find((o) => o.id === id);
-  const v = getState().objects[k];
-  if (!obj || v?.status !== 'done') return;
-  if (obj.open || (obj.pick && obj.kind === 'mushroom')) return;
-  if (obj.pick && obj.kind === 'flower' && !retapFlower(id)) return;
-  const objects = { ...getState().objects };
-  delete objects[k];
-  setState({ objects });
-}
-
-// "Nothing" (Cloudy's mushrooms, 2026-12-07): nothing is picked, a short line, the object stays as it was.
-function nothing(obj) {
-  const text = line(obj.noneLine);
-  say(text);
-  linger({ text, exit: close() });
-}
-
-// Pillow: rest. Other sparkles fade; tapping them still works.
-function rest(obj) {
-  react('content'); // resting is as big as finishing: Content, then it curls up (js/creature.js)
-  const text = line(obj.restLine); // a list of wordings (2026-12-08); the same one stays while it rests
-  setObj(obj.id, { status: 'resting', restText: text });
-  if (obj.path) doorWalked();
-  advanceDay('rest'); // resting counts as one (designer, 2026-12-09)
-  say(text);
-  linger({ text, exit: close() });
+  linger({ kicker: 'For today', text: b.text, seconds: 4 });
 }
 
 function restingView(obj) {
@@ -387,7 +161,7 @@ function doneLine(obj) {
   return obj.done[Math.min(n, obj.done.length - 1)];
 }
 
-// A twig or a fallen leaf: not a task, one tap and it's done. (Tasks are finished from their pinned prop: finishPromise.)
+// A twig or a fallen leaf: not a task, one tap and it's done.
 function finish(obj) {
   setObj(obj.id, { status: 'done' });
   toast(doneLine(obj)); // no story, just the line at the bottom
@@ -591,13 +365,12 @@ export function openObject(id) {
   }
   if (obj.tap === 'stack') return stoneTap(id); // Foggy's stones (2026-12-08)
   if (s.status === 'resting') return restingView(obj);
-  if (obj.path) { // a door: its path (the pillow, until its path file exists, asks its old question)
+  // a door: its path (content/paths/<door>.txt). The old one-question-and-a-task flow is gone (2026-12-10): anything
+  // else that still says tap 'card' has nothing to ask
+  if (obj.path) {
     if (promises().length >= 3) return plenty();
-    pathView(obj).then((ok) => { if (!ok && obj.tap !== 'path') askView(obj); });
-    return;
+    pathView(obj);
   }
-  if (promises().length >= 3 && !isToss(obj)) return plenty();
-  askView(obj);
 }
 
 // Foggy's stones (2026-12-08): a loose stone goes on top of the stack; a stone on the stack knocks the whole stack

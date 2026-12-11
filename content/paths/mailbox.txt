@@ -1,97 +1,963 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# THE MAILBOX PATH (an errand) · chapter: Changing jobs
-# Edit freely. The game reads this file as it is.
+# THE MAILBOX PATH (an errand, or something to find out) · DRAFT for review, 2026-12-10
+# Chapters: Changing jobs (main) + Moving out (lines marked "if: moving").
+# Rules: voice-guide §10. Not read by the game yet: content/paths/mailbox.txt is still the live one.
 #
-# HOW TO WRITE IT
-#   ?  a question                       (one per step; the world asks it)
-#   -  an answer                        (2–3 per question reads best)
-#   →  where the path lands: one thing you can start within two minutes
-#      weather lines under a landing change its size for that weather:
-#        sunny: …   cloudy: …   rainy: …   stormy: …   foggy: …
-#      (a weather with no line uses the landing itself)
-#   says: the world's one line when you land (optional; else the default below)
-#   #  a note to yourself: ignored
-#
-# NESTING (2 spaces per level)
-#   An answer's own next step goes indented under it.
-#   A question written AFTER a group of answers, at the same level as them,
-#   follows every answer above it that has nothing under it.
-#   (So "What's in the way?" can be written once for three answers.)
-#
-# Added by the game, don't write them: "Surprise me" (picks an answer for you),
-# "This is enough" (lands on the step you're at), and closing = Not today.
-#
-# DEPTH RULE (decision-log §2): ask only if it removes a decision they'd otherwise
-# make after putting the phone down; stop when they could start within two minutes.
+# Same marks as the game file (? question · - answer · → landing · says: · weather lines), plus five
+# draft-only marks the review page understands. Before this goes into content/paths/, a small script
+# expands them into the plain game format:
+#   define NAME     a block written once (indented under it), pasted wherever an answer says  use: NAME
+#   if: moving      this answer only shows when that chapter is on (or: if: sunny cloudy … for weathers)
+#   step: …         under a landing: the optional step offered after an insight
+#   fortune: …      under a landing: the night star's fortune for this landing (voice-guide §10, Fortunes)
+#   ? under a →     what "Want to keep going?" asks next (same thread, one level deeper)
+# Added by the game, don't write them: "Surprise me", "This is enough", closing = Not today.
 # ─────────────────────────────────────────────────────────────────────────────
 
 opens: A few letters waiting.
 says: One less letter.
 
-? Which one's been sitting there longest?
+? Which one should we open?
 
 - The job search
-  ? Where is it stuck?
-  - An email I owe someone
-    ? Who's it to?
-    - A recruiter
-    - Someone from an application
-    - A past coworker
-    ? What's in the way?
-    - I don't know what to say
-      → Open it and write just the first line. "Thanks for reaching out —" counts.
-    - I don't want to hear the answer
-      → Open it and read it once. No reply today.
-    - I just haven't
-      → Open it and hit reply. Leave it as a draft.
-  - My résumé
-    ? Which part?
-    - The top
-      → Open your résumé and change one line at the top.
-    - My last job
-      → Open your résumé and change one line about your last job.
-    - The whole thing feels off
-      → Open it and mark the one line that bugs you most.
-  - An application
-    ? Which one?
-    - One I sent
-      → Search your inbox for the confirmation and star it.
-    - One I haven't sent
-      → Open the posting and put its deadline in your calendar.
+  ? Is it something to do, or something to figure out?
+  - Something to do
+    ? Where are you with the search right now?
+    - Just getting started
+      use: JOB_START
+    - Applying
+      use: JOB_APPLYING
+    - I applied, and I'm waiting
+      use: WAITING
+    - Interviewing
+      use: JOB_INTERVIEW
+    - A bit of all of these
+      ? Which one feels right for today? The others will still be here.
+      - Getting started
+        use: JOB_START
+      - Applying
+        use: JOB_APPLYING
+      - Interviewing
+        use: JOB_INTERVIEW
+      - Not sure
+        use: ANGLE
+    - Something else
+      use: ANGLE
+  - Something to figure out
+    use: JOB_FIGURE
+  - Not sure
+    use: ANGLE
 
-- Money stuff
-  ? Which one?
-  - Unemployment
-    ? How far along?
-    - I haven't looked
-      → Find your state's official unemployment page and bookmark it.
-        sunny: Open the official page and get through the first screen of the claim.
-        stormy: Find the page, and write down what it asks you to have ready.
-        foggy: Just type "[your state] unemployment" into search. That's all.
-    - I started, then got stuck
-      → Open it and write down the one question that stopped you.
-    - I'm waiting to hear back
-      → Find your confirmation number and put it in your notes.
-  - Health insurance
-    ? How far along?
-    - I haven't looked
-      → Find the letter or email about your coverage and read the end date.
-    - I started, then got stuck
-      → Write down the one question you'd ask someone who knows.
-    - I'm waiting to hear back
-      → Find the reference number and put it in your notes.
-  - My last paycheck
-    → Find your last pay stub and check it lists your unused days off.
+- The move
+  if: moving
+  ? Is it something to do, or something to figure out?
+  - Something to do
+    ? Which part of the move?
+    - Going through my things
+      use: SORT
+    - Selling or giving things away
+      ? Where are you with it?
+      - Haven't started
+        ? How much do you feel like doing today?
+        - A real chunk
+          → Pick the three things you'd most like gone and take a photo of each.
+            fortune: Empty space is never really empty. Giving one thing away today may make room for something you'll love.
+        - Just a little
+          → Take one photo of one thing you'd sell. Good light is a bonus, not a rule.
+            fortune: The smallest light still shows the way. Luck tends to find people who take the long way round.
+        - Honestly, nothing right now
+          use: NOTHING
+      - Some are listed
+        → Open your listings and answer the newest message, if there is one.
+          fortune: A door is already open somewhere. Something as small as opening a window could let in a pleasant surprise.
+      - What doesn't sell
+        → Look up when the nearest donation drop-off is open.
+          fortune: What leaves your hands keeps traveling. Today leans kindly toward clearing one small corner.
+      - Something else
+        use: ANGLE
+    - The lease or the landlord
+      ? What's left to sort out?
+      - When I hand back the keys
+        → Find the landlord's last message and check whether a date is in it.
+          fortune: Every ending has a doorway in it. If you light a candle tonight, keep an eye out for a fresh idea.
+      - Getting the deposit back
+        → Find your lease and look for the part about moving out.
+          fortune: Old pages sometimes hold new kindness. There's a little luck hiding in the back of an old notebook.
+      - Something else
+        use: ANGLE
+    - Something else
+      use: ANGLE
+  - Something to figure out
+    ? What's still up in the air about the move?
+    - When I'll move
+      ? What's the timing waiting on?
+      - Other people's plans
+        ? Have you talked about the timing with them yet?
+        - Yes, but nothing's set
+          → So the date is in someone else's hands for now. That's not you stalling. And some of the move doesn't depend on the date at all.
+            fortune: The river moves even when the surface looks still. A cup of something warm might be the start of a slower, better evening.
+            ? Which part could you start without a date?
+            - Going through clothes
+              use: SORT
+            - Selling things
+              → Take one photo of one thing you'd sell.
+                fortune: Lighter is a direction, not a destination. Don't be surprised if a short walk leaves you lighter than you expected.
+            - None of it, really
+              use: NOTHING
+        - Not yet
+          → Then the date can't settle until that talk happens. That's the one step that moves everything else.
+            fortune: One open word can loosen a whole winter. The stars favor honest words, spoken softly.
+            step: Send them one line: "Can we talk timing this week?"
+        - Something else
+          use: ANGLE
+      - A job, or an answer
+        use: WAITING
+      - Me deciding
+        ? What would make it easier to decide?
+        - Knowing the costs
+          → Look up one number you need: a flight, a truck, or a month's rent. Just one.
+            fortune: What's named grows smaller. Try saying one worry out loud; it has a way of shrinking.
+        - Knowing where I'm going
+          use: WHERE_TO
+        - Not sure
+          use: ANGLE
+      - Something else
+        use: ANGLE
+    - Where I'll go
+      use: WHERE_TO
+    - What to take with me
+      ? Where are the things going?
+      - One place
+        → Then the question is just: would you miss it there? Ask it of one shelf today.
+          fortune: What you love will find room wherever you land. A favorite object in a new spot may make a room feel like yours again.
+      - More than one place
+        ? How are you sorting them?
+        - By where they're going
+          → Pick one shelf and decide, thing by thing, where each one lands.
+            fortune: Small order invites big calm. Luck tends to find tidy pockets and open hands.
+        - By what I'll need first
+          → Find three things you'd want in the first week, and set them aside.
+            fortune: The smallest comforts travel the farthest. Something as small as packing a favorite mug could make the next place feel like home sooner.
+        - Haven't decided yet
+          → Deciding how to sort is a real step, not stalling. Pick up one thing and ask where it should end up. That answer might be your rule.
+            fortune: The compass you need may already be in your pocket. Today leans kindly toward following your first instinct.
+      - Not sure
+        use: ANGLE
+    - Something else
+      use: ANGLE
+  - Not sure
+    use: ANGLE
 
 - Life admin
-  ? Which one?
-  - A bill
-    → Open the bill and put its due date in your calendar.
-  - A form
-    → Open the form and fill in just your name and address.
-  - An appointment
+  ? What kind of thing is it?
+  - Something I need to look into
+    use: ADMIN_RESEARCH
+  - A date or a plan to settle with someone
+    use: ADMIN_SETTLE
+  - A trip or a holiday to plan
+    use: ADMIN_TRIP
+  - Paperwork, bills, forms or appointments
+    ? Which one?
+    - A bill
+      → Open the bill and put its due date in your calendar.
+        fortune: A clear mind is a clear sky. Today leans kindly toward an early night and a short to-do list.
+    - A form
+      ? Where are you with it?
+      - Haven't opened it
+        → Open it and fill in just your name. That's a start.
+          fortune: Beginnings are smaller than they look from far away. There's a little luck in writing your own name carefully.
+      - Stuck on one part
+        → Look for their "contact" or "help" page and paste the question that stopped you. Asking is usually faster than working it out alone.
+          fortune: A question set free often comes home answered. A message sent before lunch may come back with more than you asked for.
+      - Something else
+        use: ANGLE
+    - Insurance or benefits
+      ? Where are you with it?
+      - I haven't looked
+        → Find the letter or email about it and look for one date.
+          fortune: Fog lifts one tree at a time. Don't be surprised if the afternoon clears up more than the morning did.
+          sunny: Open the official page and get through the first screen.
+          foggy: Just search for the name of it. That's all for today.
+      - I started, then got stuck
+        → Look for their "contact" or "help" page and paste the question that stopped you. Asking is usually faster than working it out alone.
+          fortune: A question said aloud is already halfway home. The stars favor asking out loud.
+      - I'm waiting to hear back
+        use: WAITING
+      - Something else
+        use: ANGLE
+    - An appointment
+      ? What's in the way?
+      - I keep forgetting
+        → Look up their number and save it in your phone.
+          fortune: A brave day is mostly made of small preparations. Try setting one helpful thing where you'll see it; it has a way of making brave days easier.
+      - I don't want to make the call
+        → Check if they book online. If not, save the number for a better day.
+          fortune: Patience is a seed, not a stall. A pause taken on purpose might be the start of a better plan.
+      - Something else
+        use: ANGLE
+    - Something else
+      use: ANGLE
+  - Something else
+    use: ANGLE
+
+- Nothing specific, just looking
+  ? Not everything needs to be a thing. Want help finding what's on your mind, or leave it here?
+  - Help me find it
+    use: ANGLE
+  - Leave it here
+    → Okay. The letters will keep.
+      fortune: Tonight belongs to you, not to the things that wait. Luck tends to find people who let the night be quiet.
+
+- Something else
+  use: ANGLE
+
+
+# ─── shared blocks ───────────────────────────────────────────────────────────
+
+define JOB_START
+  ? What would help most today?
+  - My résumé
+    use: RESUME
+  - Finding openings
+    ? Where have you been looking so far?
+    - The big job sites
+      → Save a search for one title, set to the last few days only. A short, fresh list is much easier to face than everything at once, and newer postings get answered more.
+        fortune: The freshest fruit is on the newest branches. Today leans kindly toward small, recent things.
+    - Company pages
+      → Pick three companies you'd be glad to work for and check their careers pages once a week, not every day. A short list you care about beats a long one you don't.
+        fortune: Three good doors are better than a hundred hallways. There's a little luck in knowing which doors are yours.
+    - Through people
+      → Tell two people what you're looking for in one sentence. Most jobs are found through someone who heard, and a clear sentence is easy to pass along.
+        fortune: Words travel farther than you can see. Something as small as one clear sentence may reach the right ear.
+    - I haven't really started
+      ? Do you know what titles you'd search for?
+      - Yes
+        → Then start with one search on one site, and only read the titles. You're getting a feel for what's out there, not applying yet.
+          fortune: Every journey starts with looking at the map. Today leans kindly toward just looking.
+      - Roughly
+        → Search one title you'd be happy with and open the first two postings. Notice which words keep coming up: those are your search words from now on.
+          fortune: Words repeat for a reason. Don't be surprised if the right title finds you while you read.
+      - Not yet
+        use: HEADED
+    - Not sure
+      → That's okay. Finding openings is a skill that builds with time. Most people only figure out where to look after a few weeks of looking.
+        fortune: Paths appear for people who keep walking. The stars favor small searches done often.
+        step: Set one alert on one site and let it come to you for a week.
+  - Knowing what I want
+    use: HEADED
+  - Something else
+    use: ANGLE
+
+define JOB_APPLYING
+  ? What's waiting on you?
+  - An application to finish
+    ? What's left on it?
+    - The cover letter
+      ? What makes it hard to write?
+      - Saying why this job
+        → Start with one thing in the posting that made you stop scrolling. Why you noticed it is usually why you want it, and that's your first line.
+          fortune: What catches your eye is often what's calling you. There's a little luck in trusting your first spark.
+      - Sounding like myself
+        → Write it the way you'd explain it to a friend, then tidy it up. Your own voice sounds more confident than a template ever will.
+          fortune: Your own voice is easier to believe. Something as small as one honest sentence could carry the whole letter.
+      - Not sure it's worth writing
+        → Many places barely read them, and some read them closely. A short, genuine one (three sentences) covers both without costing you an evening.
+          fortune: Small effort, well placed, goes far. Today leans kindly toward short and true.
+      - Not sure
+        → Cover letters feel hard because they ask you to talk about yourself. That's hard for almost everyone, not just you.
+          fortune: Speaking well of yourself is a skill, not a boast. Don't be surprised if it gets easier each time.
+    - Questions I don't know how to answer
+      ? Which kind?
+      - Salary expectations
+        → A range is safer than a number: the market range for the role, which you can find by searching the title plus "salary." Many forms also accept "flexible."
+          fortune: Knowing your worth is a quiet strength. There's a little luck in doing your homework once and using it many times.
+      - A gap, or why I left
+        → Keep it short and forward: one line on what happened, one on what you're looking for. "My role was cut in a restructure" is complete; nobody needs more.
+          fortune: The shortest true story is often the strongest. Today leans kindly toward saying less, plainly.
+      - Something else
+        → Most forms have one or two questions everyone finds odd. Answer simply and move on; no single answer decides it.
+          fortune: No single word decides a story. Something as small as a simple answer could be exactly enough.
+    - Just a lot of fields
+      → Fill the required ones first; many forms save your progress. A half-finished application that's saved is closer than a blank one you're avoiding.
+        fortune: Half-built bridges still reach halfway. There's a little luck in finishing the easy parts first.
+    - Deciding if it's worth it
+      ? What makes you unsure?
+      - It's not quite what I want
+        → "Not quite" can still be worth it if it gets you closer. Ask yourself whether it moves you toward what you want or just sideways.
+          fortune: Some stepping stones look nothing like the shore. Today leans kindly toward roads that lead somewhere.
+      - I'm not sure I'd get it
+        → Most people apply when they meet about half the list. If you can do the core of it, it's worth a try; they'll decide the rest.
+          fortune: The ones who try are the ones who get chosen. Don't be surprised if you're more of a fit than you think.
+          step: Apply to this one, then close the tab. Deciding is their job, not yours.
+      - I'm tired of applying
+        → That's real, and it's not a sign you're doing it wrong. Searching wears everyone down. It's okay to pick only the ones that feel right this week.
+          fortune: Even the strongest rivers rest in pools. The stars favor fewer, better tries.
+          step: Pick just one posting this week that you'd actually be excited about, and let the rest wait.
+      - Not sure
+        → Then let it sit until tomorrow. If you're still thinking about it in the morning, that's usually a yes.
+          fortune: Some answers ripen overnight. Something as small as a good night's sleep could make it clear.
+    - Something else
+      use: ANGLE
+  - My résumé or portfolio
+    use: RESUME
+  - An email I owe someone
     ? What's in the way?
-    - I keep forgetting
-      → Look up their number and save it in your phone.
-    - I don't want to make the call
-      → Check if they book online. If not, save the number for later.
+    - I don't know what to say
+      ? What makes it hard to answer?
+      - I'm not sure what they want from me
+        → Then asking is the reply. "Happy to talk. What would be most useful for you to know?" lets them do the hard part.
+          fortune: A good question is often the best answer. Today leans kindly toward asking instead of guessing.
+      - I'm not sure I want what they're offering
+        → You can reply without deciding. Saying you'd like to hear more keeps the door open while you figure out if it's yours.
+          fortune: Not every door has to be walked through to be worth opening. Something as small as "tell me more" may show you which way to go.
+      - I'm worried I'll sound wrong
+        → Short and plain almost never sounds wrong. Most people read a reply for one thing: whether you're interested. Everything else is extra.
+          fortune: Plain words are rarely the wrong ones. Don't be surprised if the simplest version is the one that lands.
+      - Not sure
+        → Sometimes a reply feels hard because it might change something. That's a sign it matters, not a sign you're not ready.
+          fortune: Things that matter feel heavier in the hand. There's a little luck in opening it just to look.
+    - I don't want to hear the answer
+      ? What are you afraid it says?
+      - A no
+        → A no would close one door, not the search. And reading it now means you stop carrying the not-knowing, which is often heavier than the answer.
+          fortune: Knowing is lighter than wondering. The stars favor brave, small moments.
+          step: Open it, read it once, and close it. That's all for today.
+      - A yes I'm not sure about
+        → A yes doesn't have to be answered today. You can read it, breathe, and decide later; it'll still be a yes tomorrow.
+          fortune: Good news can wait for you to be ready. Don't be surprised if it feels better on the second read.
+          step: Reply with "Thank you! I'll get back to you by Friday." Asking for time to think is normal.
+      - Something I'll have to deal with
+        → Then read it when you have a little room after, not right before something else. Picking the moment is a kind of control.
+          fortune: The right time makes heavy things lighter. Today leans kindly toward choosing your moment.
+      - Not sure
+        → That's okay. Not wanting to look is a normal way of protecting yourself. It'll still be there when you feel steadier.
+          fortune: Some envelopes open best in daylight. Something as small as a cup of tea first could make it easier.
+          step: Star it, so it's easy to find when you feel ready.
+    - I just haven't gotten to it
+      ? What's been in the way?
+      - Everything else came first
+        → Then give it a small slot that nothing else can take, like right after lunch. A reply only needs a few minutes once it has a place to live.
+          fortune: Small things need a home on the calendar. There's a little luck in five minutes set aside.
+      - It doesn't feel urgent
+        → It might not be. But a short reply now keeps a warm door open, and those are rarer than they seem in a search.
+          fortune: Open doors stay open when someone holds them. Today leans kindly toward a quick hello.
+          step: Send two lines now: "Thanks, still interested. I'll follow up soon."
+      - Not sure
+        → That's okay. Sometimes things wait without a reason. It'll be easier once it's off your mind.
+          fortune: Small weights lift easily once you notice them. Don't be surprised how light it feels after.
+    - Something else
+      use: ANGLE
+  - Something else
+    use: ANGLE
+
+define JOB_INTERVIEW
+  ? What's coming up?
+  - Getting ready for one
+    ? Which part feels hardest?
+    - Knowing the company
+      → Read their "about" page and find one thing they're proud of. It makes an easy question when they ask if you have any.
+        fortune: What someone is proud of shows who they are. Today leans kindly toward listening for it.
+    - Telling my own stories
+      ? What makes it hard?
+      - Picking which story
+        → Pick the one you'd tell a friend over dinner. If you remember it well, you'll tell it well, and that matters more than how big it was.
+          fortune: The stories we remember are the ones worth telling. Something as small as a favorite memory could become your best answer.
+      - Making it sound impressive enough
+        → Say what changed because of you, not how hard you worked. One real result ("the team stopped missing deadlines") is more impressive than any adjective.
+          fortune: Plain truth outshines polish. There's a little luck in letting the result speak.
+      - Explaining why I left
+        → Keep it short and forward: one sentence on what happened, one on what you're looking for. "My role was cut in a restructure, and I'm looking for X" is complete.
+          fortune: The past is a sentence, the future is the story. Today leans kindly toward looking ahead.
+      - Not sure
+        → Then practice one out loud, to the room. Hearing yourself say it once makes the second time much easier.
+          fortune: Words spoken once find their way more easily the next time. Don't be surprised how natural it sounds.
+    - Questions to ask them
+      → Read the posting once and star one line you'd like to know more about. A real question about their work shows more interest than a clever one.
+        fortune: Curiosity is its own kind of charm. Something as small as one good question could change the room.
+    - Feeling nervous about it
+      → Nerves mean it matters to you, and interviewers expect them. It often helps to remember they're hoping you're the one; they want this to go well too.
+        fortune: The other side of the table is hoping too. The stars favor steady breaths and kind eyes.
+        step: Say your answer to "Tell me about yourself" out loud once tonight. The second time is always easier.
+    - Something else
+      use: ANGLE
+  - Following up after one
+    ? How do you think it went?
+    - Well, I think
+      → Send a short thank-you that mentions one moment from the conversation. It shows you were really there, and it's what people remember.
+        fortune: Good moments grow when you name them. There's a little luck in remembering the details.
+    - Not sure
+      → Most people leave interviews unsure, even the ones that went well. A short thank-you is still worth sending: one more chance to say what you'd bring.
+        fortune: The ones who wonder often did better than they think. Don't be surprised by good news.
+    - Not great
+      → One hard interview isn't the whole story. A gracious thank-you still leaves a good last impression, and everything you learned goes with you to the next one.
+        fortune: Practice is never wasted. Today leans kindly toward being gentle with yourself.
+    - Not sure if I should
+      → Yes, it's almost always worth it. Two or three lines is plenty, and it rarely hurts.
+        fortune: Kindness is never the wrong move. Something as small as "thank you" could tip the balance.
+  - Waiting to hear back
+    use: WAITING
+  - Something else
+    use: ANGLE
+
+define RESUME
+  ? What feels off about it?
+  - It doesn't say what I want next
+    → Then start with the top line. Write the job you want, not the one you had: it's the first thing anyone reads.
+      fortune: Wanting something out loud makes it easier to find. If you name what you want, keep an eye out for it showing up in small ways.
+  - It sounds like everyone else's
+    ? Which part sounds most generic?
+    - The summary at the top
+      → Swap one general phrase for something that happened: not "strong communicator," but what you explained, and to whom. One real detail beats three adjectives.
+        fortune: The truest stories are the plainest ones. There's a little luck in choosing plain words.
+    - My last job
+      → Pick one bullet and add what changed because of you: a number, a person, a before and after. That's the line people remember.
+        fortune: Ripples outlast the stone. Remembering one thing you helped change might be the start of a better week.
+    - Not sure
+      → Read it out loud. The line you'd skip if someone else read it to you is the one to change first.
+        fortune: Your own voice knows the way home. Don't be surprised if reading something aloud shows you what to keep.
+  - It's out of date
+    → Add your last job first, even roughly. A rough version that's current helps you more than a polished one that isn't.
+      fortune: The present is a fine place to begin. The stars favor beginning exactly where you are.
+  - Not sure
+    → Sometimes a résumé feels off without a clear reason. Seeing it next to a posting you like often shows where.
+      fortune: The answer is sometimes sitting right beside the question. Try looking at two things side by side; it has a way of showing what's missing.
+      step: Open both side by side and look for one word they use that you don't.
+
+define JOB_FIGURE
+  ? What's still up in the air?
+  - What I want next
+    use: HEADED
+  - Whether to take what comes, or hold out
+    ? What matters most in the next one?
+    - The pay
+      care: That's a fair thing to put first.
+    - The people
+      care: That makes sense. The people often decide how a job feels.
+    - What I'd learn
+      care: Then you're thinking about the job after this one too.
+    - Just getting back in
+      care: That's a real reason. Back in is a place to move from.
+    - Not sure
+      care: That's okay. It's often clearer once you think about time.
+    ? How long could you comfortably keep looking?
+    - A good while
+      → Then you can hold out for what matters most to you. That isn't being picky; it's choosing the next few years on purpose.
+        fortune: Patience chooses better than panic. The stars favor waiting for the right fit.
+        step: Search your title and filter for the thing that matters most (the team, remote, the pay). What's left is your real list.
+    - A few months
+      → Then give the search a window: aim for what matters most first, and decide now what you'd accept if the window closes. Deciding early makes it much easier later.
+        fortune: A clear horizon makes the walk calmer. There's a little luck in knowing your own line.
+        step: Put a date in your calendar a few months out: "check in on the search." A kind deadline, not a scary one.
+    - Not long
+      → Then taking something solid sooner is a real strategy, not settling. The next job doesn't have to be the last one, and it can buy you time to find the one you want.
+        fortune: Stepping stones are still progress. Today leans kindly toward steady ground.
+        step: Search your title with "contract" or "immediate start." Shorter roles often move fastest, and they still count.
+    - Not sure
+      → That's worth knowing first, because it changes everything else. Once you know roughly how long you're comfortable, this choice gets much clearer.
+        fortune: Some questions answer others. Don't be surprised if one number clears the whole fog.
+        step: Talk it through with someone you trust. Saying it out loud often makes the answer obvious.
+  - How long I can keep looking
+    ? Is it more about money, or about time?
+    - Money
+      care: That's a lot to carry while you're also searching.
+      use: JOB_MONEY
+    - Time
+      use: JOB_TIME
+    - Both
+      ? Which feels heavier today?
+      - Money
+        use: JOB_MONEY
+      - Time
+        use: JOB_TIME
+      - Honestly, both the same
+        → When money and time press at once, everything feels urgent. But not every decision has to be made at that speed. One thing this week is enough; the rest can wait its turn.
+          fortune: Not every fire needs putting out tonight. Something as small as choosing one thing could quiet the rest.
+          step: Pick the one thing that would make next week lighter, and do just the first part of it today.
+    - Rather not say
+      use: NOTHING
+  - Something else
+    use: ANGLE
+
+define HEADED
+  ? When you think about where you're headed, how does it feel?
+  - Exciting, mostly
+    ? Picture a good ordinary day a year from now. What's in it?
+    - Work I care about
+      use: EXCITED
+    - A place I like
+      use: WHERE_TO
+    - People I like
+      → Then people are part of the plan, not a bonus. That's worth looking for on purpose.
+        fortune: Some roads lead home in more than one way. Don't be surprised if a call with someone you love makes the map clearer.
+        step: The birdhouse is a good place to start.
+    - Not sure yet
+      → That's okay. Exciting without a shape yet is a good place to be.
+        fortune: The shape of good things often arrives after the feeling. The stars favor a slow walk with no plan.
+        step: Save one posting that made you curious today, even one you'd never apply to. It's a clue.
+  - A bit heavy
+    ? What makes it feel that way, if you want to say?
+    - Money
+      care: Money makes every choice feel bigger. That's real, and it isn't a sign you're doing this wrong.
+      use: JOB_MONEY
+    - Wondering if I'm good enough
+      use: DOUBT
+    - Too many choices, or none that fit
+      ? Too many, or none that fit?
+      - Too many
+        → Then choose by what you'd enjoy learning, not by what looks best on paper. Interest lasts longer than strategy, and it shows in interviews.
+          fortune: Curiosity is a compass that rarely lies. Today leans kindly toward the option that makes you lean in.
+          step: Pick the two that excite you most and search each one once. Notice which tab you keep going back to.
+      - None that fit
+        → Then the next step might be a stepping stone, not the destination. A role that's close enough can lead somewhere closer.
+          fortune: Rivers reach the sea by bending. Don't be surprised if a side road turns out to be the way.
+          step: Search for roles one step away from what you want: same field, a different title.
+      - Not sure
+        → That's okay. Not seeing a next step is one of the hardest parts of this. It usually clears once you've rested and looked again.
+          fortune: Some paths only appear in morning light. The stars favor a good night's sleep.
+          step: Save one posting that made you curious today, even one you'd never apply to. It's a clue.
+    - Rather not say
+      use: NOTHING
+  - A mix of both
+    ? Which part would you like to look at today?
+    - The exciting part
+      care: Then let it lead today. The heavy part doesn't need you every day.
+      use: EXCITED
+    - The heavy part
+      ? What makes it feel that way, if you want to say?
+      - Money
+        use: JOB_MONEY
+      - Wondering if I'm good enough
+        use: DOUBT
+      - Rather not say
+        use: NOTHING
+    - Neither, today
+      use: NOTHING
+  - Not sure yet
+    ? What would you like to feel more of in the next chapter?
+    - Like I belong somewhere
+      ? When did you last feel that way?
+      - At a job
+      - With a group of people
+      - In a place
+      - A long time ago
+      - Not sure
+      ? What made it feel that way?
+      - People were kind and smart
+      - I could be myself
+      - Nobody made me feel smaller
+      - I could go at my own pace
+      - Something else
+      → Then that's worth looking for on purpose: people and places that feel like that. You can take it one step at a time.
+        fortune: Kind people tend to find each other. If you go where kind people gather, keep an eye out for someone who feels familiar.
+        sunny: Then that's worth looking for on purpose. Somewhere near you might have a little of it today.
+        cloudy: Then that's worth looking for on purpose. Somewhere near you might have a little of it today.
+        ? Where would you like to look first?
+        - In the next job
+          → When you read a posting, look for how they talk about their team. That's where it shows.
+            fortune: Listen for the warmth between words. There's a little luck in listening for the warm parts of a story.
+        - Outside work
+          ? What would you enjoy doing with other people?
+          - Making something
+            → Search your city plus "sketch group," "craft night," or whatever you make. Small groups that meet every week are easier to join than big events: you see the same faces.
+              fortune: What you make with care leaves a trace in the world. Making something with your hands might be the start of a new friendship.
+          - Moving, like walking or a sport
+            → Search your city plus "walking group" or "run club." Most welcome beginners, and moving side by side makes talking easy.
+              fortune: Side by side is how many good things begin. Don't be surprised if walking beside someone makes talking easy.
+          - Learning something
+            → Look for a short class at a library or community center. A class gives everyone a reason to be there, so no one has to break the ice.
+              fortune: Everyone is new at something. The stars favor being a beginner.
+          - Helping out
+            → Search "volunteer" plus your city, and look for one-time events. You can try a place once before saying yes to anything more.
+              fortune: Kindness given has a way of finding its way back. Holding a door for someone may set something good in motion.
+          - Not sure
+            → Start with something you already like doing alone, then look for people doing it together. That's usually where it clicks.
+              fortune: Somewhere, someone loves what you love. Doing what you love where others can see it may bring your people closer.
+        - In a new city
+          use: WHERE_TO
+        - Not sure
+          → Then let it sit for now. Knowing what you're looking for is already a lot.
+            fortune: Knowing what you seek is half the finding. Luck tends to find people who know what they're looking for.
+    - Like I'm moving forward
+      → Then small, visible steps will matter more than big plans. Something you can see change.
+        fortune: Small lights in a row make a road. Don't be surprised if one small step makes the next one obvious.
+        step: Pick one thing from the mailbox you could finish today.
+    - Like I have some room to breathe
+      → Then rest isn't a detour here. It's part of the plan.
+        fortune: Even rivers rest in pools. Today leans kindly toward resting without guilt.
+        step: The pillow is right there.
+    - Not sure
+      → That's okay. It'll come into focus, and you don't have to force it.
+        fortune: Some answers rise like the moon: slowly, then all at once. If you leave a question under your pillow, keep an eye out for its answer in the morning.
+        step: Save one posting that made you curious today, even one you'd never apply to. It's a clue.
+
+define WHERE_TO
+  ? Where are you with it?
+  - Already know where
+    ? What needs sorting out first?
+    - Somewhere to live
+      → Search rentals there and save three you'd actually live in. Seeing real places turns "moving" into somewhere.
+        fortune: Every home begins as a picture in someone's mind. There's a little luck in picturing the kitchen of your next home.
+    - How to get there
+      → Look up one way to get there and a date it could work. One real option makes the rest easier to plan around.
+        fortune: One real road is worth a hundred imagined ones. Something as small as checking one date could make it all feel possible.
+    - Work there
+      → Search your job title in that city and open the newest posting. It tells you quickly what's out there.
+        fortune: Every city keeps a light on for newcomers. Don't be surprised if a new city starts to feel like a friend.
+    - Not sure
+      → Start with where you'll sleep. Once that's real, everything else has somewhere to land.
+        fortune: Every good thing needs somewhere to rest first. The stars favor a good night's sleep in a place you call yours.
+  - A few places in mind
+    ? What matters most in the next place?
+    - Being near people I love
+      → Check how long the trip to them would be from each place. The distance you'd actually travel is the real number.
+        fortune: Love doesn't measure miles the way maps do. Try a voice note instead of a text; it has a way of shortening distance.
+    - Work
+      → Search your job title in each city and see which has more postings this month. It's a quick read on the market.
+        fortune: There is room in the world for good work. A curious search may show more room for you than you thought.
+    - Cost
+      → Look up rent for the same kind of place in each city, on the same site, so the numbers compare fairly.
+        fortune: Clear eyes make kind choices. Luck tends to find people who compare with clear eyes.
+    - How it feels to live there
+      → Drop into street view in each place and walk one ordinary street. You'll get a feel faster than any list could give you.
+        fortune: The ordinary holds more magic than it lets on. Something as small as a walk down an ordinary street could show you what home feels like.
+    - Not sure
+      → Then start with how it would feel. Picture an ordinary Tuesday in each place: the one you can picture most easily is telling you something.
+        fortune: What you can picture, you can walk toward. Today leans kindly toward daydreaming on purpose.
+  - No idea yet
+    → That's a lot of open space. It can be exciting, not just hard.
+      fortune: Wide skies make room for new stars. If you step outside tonight, keep an eye out for something you didn't expect to see.
+      step: Look up one city you've always been curious about, just to see.
+  - Something else
+    use: ANGLE
+
+define SORT
+  ? How are you sorting them?
+  - Stays or goes
+  - By where they're going
+  - By what I'll need first
+  - Haven't decided yet
+    → Deciding how to sort is a real step, not stalling. Pick up one thing and ask where it should end up. That answer might be your rule.
+      fortune: The rule you seek may be hiding in the first thing you touch. Luck tends to find people who trust their hands.
+  ? How much do you feel like doing today?
+  - A real chunk
+    → Pick one spot and give it an hour, sorted your way.
+      fortune: An hour of your own order is a small kingdom. Today leans kindly toward a tidy table and a cup of tea.
+      foggy: Pick one drawer and go through it, sorted your way.
+  - Just a little
+    → Pick up five things from the nearest pile and put each where it's going.
+      fortune: Lightness arrives one small thing at a time. Don't be surprised if moving a few things moves something in you too.
+  - Honestly, nothing right now
+    use: NOTHING
+
+define WAITING
+  ? How's the waiting going?
+  - Fine, just slow
+    care: Slow is normal. Most answers take longer than they should.
+    ? Want something for while you wait?
+    - Something small to do
+      use: JOB_START
+    - Something to take my mind off it
+      → That's what the pillow is for: rest, something easy, or a little company. It's right there.
+        fortune: Rest while waiting is wisdom, not escape. The stars favor something easy tonight.
+    - I'm good
+      → Then enjoy not having to do anything about it today.
+        fortune: A day with nothing to fix is a gift. Today leans kindly toward enjoying the quiet.
+  - I keep checking
+    → Checking is your mind trying to help. It won't make the answer come faster, but a set time to check (once after lunch, say) can give the rest of the day back.
+      fortune: A watched inbox never fills. Something as small as one set time to look could free the whole afternoon.
+      step: Turn off email notifications for the afternoon, and pick one time to look.
+  - I'm worried about the answer
+    ? What worries you most?
+    - Having to start over
+      → A no would close one door, not the whole search. Everything you put into this one comes with you to the next.
+        fortune: Nothing you learned is lost. Don't be surprised if the next door opens easier.
+        step: Keep one other application moving this week, so no single answer has to carry everything.
+    - What it means for money
+      → That's what makes this waiting heavy. It may help to keep one other thing moving, so this answer isn't carrying everything.
+        fortune: Two paths are steadier than one. There's a little luck in keeping another door ajar.
+        step: Save one more posting you'd apply to next. Having a next one ready makes the waiting lighter.
+    - What it says about me
+      → A no is usually about fit, timing, or things you'll never see. It isn't a verdict on you.
+        fortune: Your worth was never up for review. The stars favor remembering what you're good at.
+        step: Reread the nicest thing a coworker or manager ever told you. It's still true.
+    - Not sure
+      → Waiting makes everything feel bigger. You've done the parts that are yours, and the rest is on their side for now.
+        fortune: You've planted the seed. The rest belongs to the season.
+        step: Do one thing this week that makes you feel capable and has nothing to do with the search: cook something, fix something, finish something.
+  - Not sure
+    → You've done the parts that are yours. The rest is on their side for now, and it won't be on hold forever.
+      fortune: Waiting is lighter when you rest inside it. Today leans kindly toward something unrelated and nice.
+      step: Do one thing this week that makes you feel capable and has nothing to do with the search: cook something, fix something, finish something.
+
+define ANGLE
+  ? What's it waiting on?
+  - On me
+    ? What's in the way?
+    - Not knowing where to start
+      → Open the place it lives: the email, the file, the site. Just look. That's the start.
+        fortune: Looking is a quiet form of beginning. Luck tends to find people who peek before they plunge.
+    - Not wanting to
+      → Not wanting to is a real reason. It can wait for a day that feels different.
+        fortune: Not every door must be opened today. Something as small as a night's sleep could make tomorrow's choice obvious.
+    - Not having the time
+      ? Could one part of it happen in ten minutes?
+      - Yes, one part
+        → Then do just that part today. A started thing is much easier to come back to than a blank one.
+          fortune: Begun is a good word. Today leans kindly toward unfinished things.
+      - Not really
+        → Then give it one short block in your calendar this week. A thing with a time stops following you around.
+          fortune: A thing with a place stops wandering around your mind. If you give a worry its own time slot, keep an eye out for how quiet your head gets.
+      - Not sure
+        → Open it and look for the smallest piece. That's your ten minutes, whenever you have them.
+          fortune: Small is mighty, especially at the start. There's a little luck in ten minutes, spent well.
+    - Something else
+      → That's okay. Sometimes a thing just needs to sit for a while before it makes sense.
+        fortune: Some things clear like tea: leave them still a while. Leaving something alone tonight might be the start of seeing it clearly.
+  - On someone else
+    use: WAITING
+  - On a date or an answer
+    use: WAITING
+  - Not sure
+    → Sometimes it's just a feeling that something's undone. That's okay. It'll come into focus.
+      fortune: An unfinished feeling often points toward something that matters. Don't be surprised if what feels undone turns out to matter most.
+
+define NOTHING
+  → That's okay. It'll keep until you're ready.
+    fortune: What's meant for you is patient. The stars favor patience, especially with yourself.
+
+define EXCITED
+  ? What makes the next one exciting?
+  - Getting better at what I already do
+    → Then look one step up, not sideways. Search your title with "senior" or "lead" and notice how much of what they ask for you already do.
+      fortune: You've been growing quietly. Try rereading something you made a year ago; it has a way of showing how far you've come.
+  - Trying something new
+    → Find one person who has the job you're curious about and read how they got there. Paths are almost never as straight as they look.
+      fortune: Winding paths see more of the view. Taking a different street today may bring you past something worth seeing.
+  - A better team or company
+    → Think of one company whose work you admire and look at who works there now. Knowing the people makes the place feel real.
+      fortune: Good places are made of good people, and they leave their windows lit. Luck tends to find people who look for good people.
+  - Not sure
+    → Then follow curiosity, not a plan. Search one kind of job you'd click on just to see, even a long shot.
+      fortune: Curiosity knows the way before you do. Something as small as clicking on a long shot could change your direction.
+
+define ADMIN_RESEARCH
+  ? Where are you with it?
+  - Haven't started
+    ? What would help most to begin?
+    - Knowing where to look
+      → Start with one source you'd trust: an official site, or someone who's been through it. One good place beats ten open tabs.
+        fortune: The best maps are drawn by people who've walked the road. Asking one of them may save you a whole afternoon.
+    - Knowing what to search for
+      → Search the decision, not the topic: "can my mom stay longer than three months" finds more than "visa rules." Research gets smaller once it's one question.
+        fortune: A clear question is a key cut to fit. Today leans kindly toward the question underneath the question.
+    - Time to sit with it
+      → Give it a short window, not a whole day. Twenty minutes of looking usually shows how big it really is, and it's often smaller than it felt.
+        fortune: Most mountains look smaller from the first step. Twenty quiet minutes may be all it takes to see the shape of it.
+    - Not sure
+      → That's okay. Not knowing where to begin is usually a sign it matters to you. It'll come clearer once you've slept on it.
+        fortune: Some starts need a night of rest first. Don't be surprised if the way in is obvious tomorrow.
+  - Started, but it's a lot
+    ? What makes it feel like a lot?
+    - Every source says something different
+      → Trust the one closest to the decision: the official page, or the person who'd actually say yes or no. The rest is background.
+        fortune: Many voices, one true note. Today leans kindly toward the plainest source in the room.
+    - Too many questions at once
+      → Look for the one answer everything else hangs on. Most research has one question that, once answered, makes the rest fall into place.
+        fortune: Pull the right thread and the knot comes loose. There's a little luck in finding the one question that matters most.
+    - It's heavy, because it's for someone I love
+      → That's what makes it tiring: every page carries how much you care. It's okay to look in shorter stretches, so the caring doesn't run you down.
+        fortune: Love makes every task heavier and every step count more. Something as small as a break with tea could keep you going longer.
+    - Not sure
+      → That's okay. Sometimes it's a lot simply because it's new. It gets lighter each time you come back to it.
+        fortune: New roads feel longer the first time. Don't be surprised if it's shorter tomorrow.
+  - Waiting on information
+    use: WAITING
+  - Not sure
+    use: ANGLE
+
+define ADMIN_SETTLE
+  ? What's it waiting on?
+  - Fitting our schedules together
+    ? Where does it get stuck?
+    - Too many messages back and forth
+      → Offer two options instead of asking "when works?" Choosing is easier than inventing, and it ends the loop.
+        fortune: Two good choices make a kind question. Something as small as offering a Saturday could settle what weeks of "maybe" couldn't.
+    - Our weeks are just full
+      → Look further out than feels natural. A date three weeks away is easier to protect than one squeezed into this week.
+        fortune: The far end of the calendar is roomier than it looks. Today leans kindly toward circling a date that isn't soon.
+    - Not sure
+      → Sometimes the "when" is easier settled in a quick call than in messages. Two minutes of talking can do what a dozen texts can't.
+        fortune: Voices untangle what words knot up. A short call may save you a long week.
+  - Someone hasn't decided yet
+    ? Do you know what's holding it up?
+    - Yes, they have their reasons
+      care: Then it isn't stuck because of you. That's worth remembering.
+      ? What would help you most while it's undecided?
+      - Planning my part anyway
+        ? Which part could you plan without a date?
+        - What I'd need to arrange on my side
+          → Get your side ready now: what you'd need to book, ask for or check, sorted ahead, so a date can drop in whenever it comes.
+            fortune: A ready nest welcomes the bird whenever it lands. There's a little luck in being prepared without being in a hurry.
+        - Setting aside time or money
+          → Set it aside now, without a date. When the plan lands, you'll already be ready, and that's a quietly good feeling.
+            fortune: Saving for something is a way of believing in it. Don't be surprised if the date arrives right when you're ready.
+        - Not sure
+          → Start with whatever would be hardest to arrange at the last minute. That's usually the part worth doing early.
+            fortune: The tallest step is easiest to climb first. Something as small as one early phone call could make the rest feel easy.
+      - Helping them move forward
+        ? What do you think would help them most?
+        - Less pressure
+          → Sometimes the kindest push is a pause. Letting them know there's no rush often helps people decide sooner.
+            fortune: Open hands hold more than closed ones. Today leans kindly toward saying "no rush" and meaning it.
+        - Information or options
+          → Find one thing they've been unsure about and share it, with no ask attached. Decisions move when the unknowns get smaller.
+            fortune: A small lamp can light a whole room. One helpful link may do more than a long talk.
+        - Talking it through
+          → Ask what would make it easier for them to decide, then mostly listen. Hearing their reasons out loud can unstick you both.
+            fortune: Listening is a bridge built from one side. A quiet "what would help?" may open more than you expect.
+        - Not sure
+          → Then ask them what would help. It shows you're on the same side, even before anything is settled.
+            fortune: Being on the same side is half the plan. Something as small as "we'll figure it out" could lighten you both.
+      - Putting my mind somewhere else for now
+        → Waiting on someone else's decision takes up more room than it should. Giving your attention to something else isn't giving up; it makes the wait lighter.
+          fortune: A watched calendar never turns its pages. Today leans kindly toward something that has nothing to do with dates.
+          ? What would you like to put your mind on?
+          - Something just for me
+            → Pick one small thing this week that doesn't depend on anyone else. It'll be yours whichever way the plan goes.
+              fortune: Some joys belong only to you. A small treat with no reason may be just the thing.
+          - Something we can enjoy now
+            → Plan something small together that doesn't need the big decision: a dinner, a walk. Good moments now make the waiting feel shared.
+              fortune: The best part of a journey is often the company. A simple dinner together may feel like the start of something.
+          - Not right now
+            → That's okay. Knowing you can set it down when you want to is already a kind of relief.
+              fortune: Setting something down is not the same as letting it go. The stars favor a light heart tonight.
+      - Not sure
+        → That's okay. Waiting on someone else's reasons is hard in its own way. You don't have to do anything with it today.
+          fortune: Some seasons are for waiting, and waiting is part of growing. Don't be surprised if things move once you stop watching.
+    - It's me who hasn't decided
+      ? What makes it hard to commit?
+      - Something else might change
+        → Then it's fair not to lock it in yet. Saying so out loud helps: a "probably, once I know about X" is easier to wait on than silence.
+          fortune: Honest maybes are kinder than hasty yeses. Today leans kindly toward saying what you're waiting for.
+      - Not sure I want it
+        → That's worth listening to. Finding it hard to decide is sometimes the answer trying to show up.
+          fortune: Hesitation can be a quiet kind of wisdom. Something as small as a slow walk may help you hear what you already know.
+      - Too much else going on
+        → Then let this one wait on purpose. Telling them it'll be easier after things calm down turns a stall into a plan.
+          fortune: Not everything has to bloom this season. There's a little luck in choosing what waits.
+      - Not sure
+        → That's okay. Not deciding yet is a decision too, for now. It can stay open until something tips it.
+          fortune: An open door lets the right moment walk in. Don't be surprised if the answer arrives on an ordinary day.
+    - Not really
+      → Then that's the first thing to find out, and it's a gentle question: "Is anything making it hard to pick a date?" Asked with curiosity instead of hurry, it usually gets a real answer.
+        fortune: Curiosity opens doors that impatience knocks on. A kind question may get you further than a deadline.
+    - Not sure
+      → That's okay. Sometimes plans just drift. Noticing it is enough for today.
+        fortune: Drifting boats still float. Today leans kindly toward letting it be.
+  - We see it differently
+    ? What matters most to you about it?
+    - When it happens
+    - How it happens
+    - That we're both happy with it
+    - Not sure
+      → That's okay. It can help to ask them first what matters most to them. Hearing their side often makes your own clearer.
+        fortune: Listening first is a quiet kind of leading. Something as small as "what matters most to you?" could change the whole plan.
+    → Say that part first, before talking dates. When the other person knows what matters most to you, it's easier to find a plan you both like.
+      fortune: Two people facing the same way can walk any road. A quiet talk over tea may make the plan feel like yours together.
+  - Not sure
+    → That's okay. Some plans stay loose until something nudges them. Knowing it's on your mind is already a start.
+      fortune: Loose plans are seeds waiting for weather. Don't be surprised if the right moment shows up on its own.
+
+define ADMIN_TRIP
+  ? Where are you with it?
+  - Just an idea
+    ? What matters most about it?
+    - Rest
+      → Then choose the place by how quiet it is, not by how much there is to do. A slow trip only works if the place is slow too.
+        fortune: The best trips leave room for doing nothing. Today leans kindly toward picturing a hammock.
+    - Seeing people
+      → Then start from them: ask when they're free before picking anything else. The rest of the trip can grow around that.
+        fortune: The best destinations have familiar faces in them. A message asking "when are you around?" may be the start of a good trip.
+    - Somewhere new
+      → Pick two places you're curious about and look at one photo of each. The one you keep thinking about afterward is usually your answer.
+        fortune: Curiosity is the oldest travel guide. Don't be surprised if one picture decides it for you.
+    - Not sure
+      → That's okay. Wanting to go somewhere is a good feeling to hold onto, even before it has a shape.
+        fortune: Some journeys begin as a feeling long before a ticket. The stars favor daydreaming about it tonight.
+  - Some decided, some not
+    ? What's still open?
+    - When
+      → Pick the dates first and let them shape the rest. A fixed "when" turns a dozen loose ideas into a short list.
+        fortune: Every good plan has a cornerstone. There's a little luck in setting the first stone firmly.
+    - Where
+      → Narrow it to two places and look at how you'd spend one ordinary afternoon in each. The one that sounds more like a rest is usually your answer.
+        fortune: The right place often whispers. Today leans kindly toward the quieter choice.
+    - Who's coming
+      → Ask everyone the same simple question at once: "In or out for these dates?" One clear question saves a lot of waiting.
+        fortune: Good company makes any place a trip. A single group message may gather everyone faster than you'd think.
+    - Not sure
+      → That's okay. Plans with open edges still count as plans. The rest can fill in as you go.
+        fortune: Half a map is still a map. Don't be surprised if the missing parts draw themselves.
+  - Mostly planned, just details
+    → Put every booking and confirmation in one email folder. Details feel lighter when they all live in one place instead of in your head.
+      fortune: A tidy pocket makes for a light step. Something as small as one folder could make the whole trip feel calmer.
+  - Not sure
+    use: ANGLE
+
+define JOB_MONEY
+  ? What weighs on you most about it?
+  - Not knowing how long I can last
+    → Not knowing is often heavier than the number itself. When you're ready, knowing your real runway, even roughly, usually turns fog into a plan.
+      fortune: Fog feels endless until you take a step into it. The stars favor clear eyes and a calm morning.
+      step: Set one job alert for roles that can start soon. Options arriving on their own make the runway feel longer.
+  - Feeling like I should take anything
+    → Pressure says "anything." But "anything" can mean a role you'll be searching your way out of soon. It's okay to look for good enough and paid, at the same time.
+      fortune: Urgent and right can live in the same door. Don't be surprised if a good-enough option is better than it looks.
+      step: Search your title plus "contract" or "part-time." A bridge role can pay the bills while you keep looking for the real one.
+  - Talking about it with people
+    → Money is hard to talk about, especially now. You don't owe anyone the details. "I'm being careful for a bit" is a whole answer.
+      fortune: Some things are yours to keep private. Today leans kindly toward boundaries that feel right.
+      step: Tell one person who'd get it just the headline. Carrying it alone is the heaviest way to carry it.
+  - Not sure
+    → That's okay. Money worry is often just there, in the background. It doesn't mean you're doing anything wrong.
+      fortune: Worries shrink when they're shared with daylight. There's a little luck in a quiet morning.
+      step: Open one posting you'd genuinely like. A glimpse of what's possible helps more than staring at the worry.
+
+define JOB_TIME
+  ? What makes the time feel so long?
+  - Hearing nothing back
+    → Silence is almost never about you: postings get hundreds of replies, and many never answer anyone. What does help: a short, friendly follow-up a week or two after applying. It's normal, and sometimes it's what gets you seen.
+      fortune: Silence is not a no. The stars favor the next door, not the last one.
+      step: Pick one application from about two weeks ago, and send two lines: still interested, happy to share more.
+  - Seeing others land things
+    → Other people's searches look shorter from outside. You're seeing their headline, not their months. Your timeline is still yours.
+      fortune: Every tree blooms in its own season. Today leans kindly toward your own pace.
+      step: Message one of them and ask how they found it. People who just landed love to share what worked.
+  - The days blurring together
+    → When days blur, a small anchor helps: one fixed thing each morning that's yours and has nothing to do with the search. It gives the week a shape again.
+      fortune: Small rituals make long seasons feel shorter. Something as small as a morning walk could change the whole week.
+      step: Choose tomorrow's anchor now: a walk, a café, a song with breakfast. Just one.
+  - Not sure
+    → Searching takes longer than it feels like it should, for almost everyone. It isn't a sign you're doing it wrong.
+      fortune: Long roads are still roads. Don't be surprised how far you've already come.
+      step: Look back at what you've sent so far and find the one you're proudest of. That's the version of you to bring to the next one.
+
+define DOUBT
+  ? What makes you wonder?
+  - Not hearing back
+    → Silence feels personal, but it almost never is. Most applications get no answer for reasons that have nothing to do with you.
+      fortune: Unanswered knocks don't mean the house is empty. Today leans kindly toward knocking somewhere new.
+      step: Ask one friend in your field to look at your résumé for two minutes. Fresh eyes often spot the one thing that changes replies.
+  - How things ended at my last job
+    → How a job ends says a lot about that company's year and very little about what you can do. The work you did there is still yours.
+      fortune: One closed chapter doesn't define the book. The stars favor looking at what you built, not how it ended.
+      step: Open one thing you made at that job that you're proud of. That's what you bring with you.
+  - Seeing others do well
+    → Comparing shows you their best moments and your hardest ones. That isn't a fair picture, and it isn't the whole of you.
+      fortune: Your path is not a race against anyone. Something as small as looking at your own old work could remind you of who you are.
+      step: Mute one feed that makes you feel behind, just for this week.
+  - Not sure
+    → That doubt is loud after a job ends, for a lot of people. It isn't a measure of what you can do.
+      fortune: Quiet confidence grows back like spring grass. Don't be surprised if you feel steadier soon.
+      step: Ask someone who's worked with you: "What's one thing I'm good at?" The answer is usually better than you expect.
+

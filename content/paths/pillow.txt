@@ -1,0 +1,333 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# THE PILLOW PATH (rest) · DRAFT for review, 2026-12-10
+# Rest is not problem solving. It starts from what the user needs, not from what tired them (asking about the
+# trouble only makes them relive it). A few gentle back-and-forths, then a short landing that holds them.
+#   care: …   under an answer: a short line that acknowledges it, shown above the next question (draft-only mark;
+#             the game already has a care line above a question)
+# Rules: voice-guide §10. Marks: see the header of mailbox.txt (define / use: / if: / step: / ? under →).
+# Nothing here is a to-do. "Something easy" is a gift to yourself, never a task to get through.
+# ─────────────────────────────────────────────────────────────────────────────
+
+opens: A soft spot, if you want it.
+says: Something nice, saved for you.
+
+? What would feel good right now?
+
+- Rest
+  ? How are you arriving here right now?
+  - Exhausted
+    care: Then we'll go gently.
+  - A bit flat
+    care: Flat days are tiring in their own way.
+  - Restless, can't switch off
+    care: That's a hard kind of tired. The body's done and the mind isn't.
+  - Okay, just want a pause
+    care: A pause sounds good.
+  - Not sure
+    care: That's okay. You don't have to name it.
+  ? What would help most right now?
+  - Hearing that it's okay to stop
+    use: REST_STOP
+  - Not thinking for a while
+    use: REST_QUIET_MIND
+  - Feeling like today counted
+    care: Then let's make sure it does.
+    use: REST_COUNTED
+  - Some quiet company
+    use: REST_COMPANY
+  - Not sure
+    → That's okay. You don't have to know what would help. Slowing down for a moment is already some of it.
+      fortune: Slowness is its own kind of wisdom. Doing one thing slowly today may show you something you've been rushing past.
+      step: Stay here a while. Nothing needs an answer.
+
+- Unwind
+  ? What helps you unwind?
+  - Something cozy
+    ? What sounds good?
+    - A warm drink
+      → Make it the slow way: kettle on, wait for it, hold the cup with both hands. The waiting is part of the rest.
+        fortune: Warmth held long enough becomes a memory. Luck tends to find people who hold their cup with both hands.
+    - A bath or a long shower
+      → Make it a little warmer than usual, and leave your phone in another room. Warmth tells your body the day is over.
+        fortune: Some days end best in soft light. Something as small as dimming the lights could turn the evening around.
+    - A blanket and nowhere to be
+      → Take it somewhere that isn't where you work or sleep. A different spot makes it feel like a real break.
+        fortune: A new corner can hold an old heart gently. Today leans kindly toward sitting somewhere new.
+    - Something else
+      → Then go find whatever cozy is today. You'll know it when you're there.
+        fortune: Comfort comes quietly to those who stop chasing it. Something as small as a soft sweater could change how the evening feels.
+  - Something to listen to
+    use: LISTEN
+  - Quieting my mind
+    use: REST_QUIET_MIND
+  - Not sure
+    use: IDEAS
+
+- Chill
+  ? What kind of chill?
+  - Something to watch
+    use: WATCH
+  - Getting outside a little
+    ? Just some air, or somewhere to be?
+    - Just some air
+      → Put your shoes on. No plan is part of it: at every corner, turn whichever way looks nicer.
+        fortune: Surprises prefer people who wander. There's a little luck around every corner you don't usually turn.
+    - Somewhere to be
+      use: PLACE
+    - Somewhere I already like
+      → Then go there. Familiar places rest you because there's nothing to figure out.
+        fortune: Old places remember you kindly. Returning to a place you love might be the start of a better week.
+    - Not sure
+      → Then just get your shoes on. Where can come to you once you're out.
+        fortune: The way shows up for feet already moving. Don't be surprised if your feet know where to go.
+  - Making something
+    ? What kind of making?
+    - Cooking
+      → Pick one thing you can make without a recipe, and take out the first ingredient.
+        fortune: Some recipes are really letters from the past. The stars favor cooking something from memory.
+    - Something with my hands
+      → Get out whatever you used last time, and set it on the table.
+        fortune: Unfinished things wait patiently for their makers. Try picking up what you left unfinished; it has a way of welcoming you back.
+    - An idea I've had
+      → Open a blank page and give the idea a title. Just the title, for now.
+        fortune: Every great thing was once just a title. Naming a small idea may wake a bigger one.
+    - Not sure
+      → Wanting to make something is already a good sign. It'll come to you, and it doesn't have to be today.
+        fortune: Something in you is stirring. Luck tends to find people who let things rise slowly.
+  - Not sure
+    use: IDEAS
+
+- Not sure
+  ? Would a few ideas help, or would you rather just be here for a bit?
+  - A few ideas
+    use: IDEAS
+  - Just be here
+    → Curling up on the pillow. Everything else can wait.
+      fortune: Rest is the soil good days grow from. Today leans kindly toward an early night.
+  - Not sure
+    use: OPEN
+
+
+# ─── shared blocks ───────────────────────────────────────────────────────────
+
+define IDEAS
+  ? Which sounds least like work?
+  - Lying down
+    → Curling up on the pillow. Everything else can wait.
+      fortune: Tomorrow's light knows where to find you. If you sleep well tonight, keep an eye out for a softer morning.
+  - Something warm
+    → Make it the slow way: kettle on, wait for it, hold the cup with both hands. The waiting is part of the rest.
+      fortune: Patience is warmer than it looks. There's a little luck in waiting for the water to boil.
+  - Some sound in the room
+    → Instrumental works best for this. No words means nothing to follow.
+      fortune: Some songs say more without words. There's a little luck in a playlist you didn't make yourself.
+  - Not sure
+    use: OPEN
+
+define OPEN
+  → That's okay. Nothing has to sound good yet. The pillow's here whenever.
+    fortune: Even stars take the day off. Don't be surprised if wanting nothing feels like a relief.
+
+define WATCH
+  ? Something new, or something familiar?
+  - Something I've loved before
+    ? Which one comes to mind first?
+    - A comfort show
+      → Put on an episode from the middle. You already know how it goes, and that's the point.
+        fortune: Some stories never tire of being told. The stars favor an old favorite tonight.
+    - A favorite movie
+      → Start from the part you love most. You don't owe it the whole runtime.
+        fortune: Joy doesn't require finishing. Try enjoying only the middle of something; it has a way of being enough.
+    - A few, can't pick
+      → Pick the one you watched most recently. It came back to you for a reason.
+        fortune: What returns to you returns for a reason. Whatever keeps coming back to you may have something to say.
+  - Something new
+    ? What kind of mood?
+    - Something funny
+    - Something cozy
+    - Something that pulls me in
+    - Not sure
+    ? How long would feel right?
+    - Under half an hour
+    - A movie
+    - A series to come back to
+    - Not sure
+    → Open the app you like best and search the mood you picked. Choose the first one whose picture makes you curious. Ten minutes in, you're allowed to switch.
+      fortune: Curiosity is a lantern. Luck tends to find people who follow their curiosity.
+      step: Or text a friend whose taste you trust: "Anything good to watch tonight?"
+  - Not sure
+    use: OPEN
+
+define LISTEN
+  ? What kind of listening?
+  - Songs I know by heart
+    use: ERA
+  - Something new
+    → Open your music app and pick a playlist named for how you feel right now. Let the first song decide if you stay.
+      fortune: Every mood has a song waiting for it. Something as small as one song could change the color of the night.
+  - Something in the background
+    → Search for a playlist with "quiet" or "slow" in the name, and let it run.
+      fortune: Quiet things make room for quieter thoughts. Today leans kindly toward turning the volume down.
+  - A podcast or a story
+    → Open the last podcast you liked and play the newest episode. You can stop anytime.
+      fortune: A familiar voice is a small home. If you let a familiar voice fill the room, keep an eye out for the loneliness slipping away.
+  - Not sure
+    use: ERA
+
+define ERA
+  ? Which time of your life sounds good right now?
+  - School days
+  - A trip I loved
+  - Last year
+  - Not sure
+    use: OPEN
+  → Search for one song from back then, and let it play into whatever comes next.
+    fortune: Old songs keep a key to who you were. There's a little luck in an old song you know by heart.
+
+# ─── rest: start from the need, not the trouble ─────────────────────────────
+
+define REST_COUNTED
+  ? When does a day usually feel like it counted, for you?
+  - When I finish something
+  - When I move forward on something that matters
+  - When I help someone, or someone's glad I was there
+  - When I learn or make something new
+  - Not sure anymore
+    use: MEASURE
+  ? Did today have any of that, even a little?
+  - Maybe, but it doesn't feel like it
+    → Some days count quietly. What moved today might only show later, and it will. You're further along than it feels.
+      fortune: Quiet progress shows itself in its own time. Looking back at last month might be the start of seeing how far you've come.
+  - Not really
+    → Some days are for holding steady, and those keep the way forward open. Tomorrow gets a fresh start.
+      fortune: Steady is a kind of strength the stars understand. Don't be surprised if tomorrow feels a little fresher.
+  - I'm not sure what matters right now
+    use: MEASURE
+  - Not sure
+    → Today doesn't need a grade. You got through it, and that's what makes tomorrow possible.
+      fortune: The stars don't keep score. The stars favor ungraded days.
+
+define MEASURE
+  → Not knowing what matters right now is one of the most tiring places to be. Every day comes up short when the measure is missing. That isn't you failing, and the measure comes back.
+    fortune: The moon is still whole, even on nights it doesn't look it. Try looking at the moon tonight; it has a way of putting things in proportion.
+    step: Another day, "Where I'm headed" in the mailbox can help you look for it.
+
+define REST_STOP
+  ? What keeps telling you to keep going?
+  - Things left undone
+    → They'll still be there, and they'll be easier with some rest in you. It's okay to stop now.
+      fortune: The world keeps turning while you rest, and it will wait for you. Putting things down tonight may make them easier to pick up tomorrow.
+  - Feeling behind
+    → Behind a plan that didn't know how this stretch would go. Stopping isn't falling further behind. It's how you keep going.
+      fortune: Old maps don't know new roads. Luck tends to find people who redraw their maps.
+  - Habit. I just don't stop.
+    → Then let this be the stop. Nothing's asking anything of you for a while.
+      fortune: Stillness is a skill. Something as small as sitting still for one song could teach you how to stop.
+  - Not sure
+    → It's okay to stop. Really. Everything else can wait.
+      fortune: Every pause is a quiet permission. Today leans kindly toward doing absolutely nothing for ten minutes.
+
+define REST_QUIET_MIND
+  ? What usually gets you out of your head?
+  - Something with a story to follow
+    ? A story you know, or a new one?
+    - One I know
+      → A story you already know is the most restful kind: your mind can follow without working. Start at your favorite part, not the beginning.
+        fortune: Some stories hold you better than arms. If you return to a story you love, keep an eye out for the part that comforts you most.
+    - A new one
+      → New stories pull harder, which helps on loud nights. Pick something short, so finishing it feels good instead of keeping you up.
+        fortune: A short adventure is still an adventure. There's a little luck in a short new story.
+    - Not sure
+      → If you can't pick, one you already know is easiest on a tired mind. Start at your favorite part.
+        fortune: Easy is not the same as small. Choosing the easy thing might be the start of a kind night.
+  - Moving a little
+    → Your body can quiet your mind faster than thinking can. Slow works better than hard: stretch whatever feels tight, slowly, until it doesn't.
+      fortune: The body often knows the way before the mind does. Don't be surprised if a slow stretch quiets your thoughts.
+  - Something with my hands
+    → Busy hands give your attention somewhere to rest. Anything repetitive works best: folding, a few dishes, doodling.
+      fortune: Busy hands make a quiet heart. The stars favor folding laundry and humming.
+  - Sleep
+    → Then the day is done enough. Things that feel tangled at night are usually smaller by morning.
+      fortune: Morning makes most things smaller. Try sleeping on it; it has a way of shrinking things.
+  - Not sure
+    → If you want one thing to try: breathe out a little longer than you breathe in, five times. It tells your body it's okay to slow down.
+      fortune: Every breath out is a small letting go. Opening a window may let in more than fresh air.
+
+define REST_COMPANY
+  ? What kind of company sounds nice?
+  - Just being here, together
+    → Then stay a while. Nothing to answer, nothing to do. Just here.
+      fortune: Presence is the softest gift. Luck tends to find people who simply stay.
+  - Something playing in the background
+    → Voices you already know make the best company for this: a podcast you've heard before, a show you could quote. They fill the room without asking you to listen.
+      fortune: Familiar voices make the dark less wide. Something as small as a podcast you've heard before could keep you company tonight.
+  - Someone nearby, no need to talk
+    → Text someone easy: "Just saying hi. No need to reply." Being thought of counts both ways.
+      fortune: Someone may be thinking of you right now. Today leans kindly toward a short hello.
+  - Not sure
+    → Then stay a while. Nothing to answer, nothing to do. Just here.
+      fortune: Quiet company still counts as company. If you let the room stay quiet, keep an eye out for how it fills you up.
+
+
+define PLACE
+  ? How far are you up for?
+  - Somewhere I can walk to
+    care: Walking distance keeps it easy.
+  - A short ride
+    care: A short ride makes it feel like going somewhere.
+  - Not sure
+    care: Close is usually best. Less to decide.
+  ? What would you like to do there?
+  - Sit a while
+    ? What kind of place feels good to sit in?
+    - Busy, with people around
+      → Search your map for "café" and pick one you can get to easily. A little background noise is company that asks nothing back.
+        fortune: Some company asks nothing and gives a lot. There's a little luck in the hum of a busy café.
+    - Quiet
+      → Search your map for "library." Most are free to sit in all day, and the quiet is shared, so it never feels lonely.
+        fortune: Shared silence can be the warmest kind. Sitting among quiet strangers might be the start of feeling less alone.
+    - Somewhere with something to look at
+      → Search for a spot with a view near you: a window seat, a bench by water, a plaza. Something to watch gives your mind a rest.
+        fortune: A view can rest a tired mind. Don't be surprised if a view hands you an idea.
+    - Not sure
+      → A café is the easiest place to start. Pick the one closest to you; if it doesn't feel right, the next one is the plan.
+        fortune: The nearest door is often the right one. The stars favor going no farther than you have to.
+  - Wander around
+    ? What would you like to wander through?
+    - Somewhere green
+      → Search your map for "park" or "garden" and pick the one with the most green on the map. Bigger usually means quieter paths.
+        fortune: Green places keep quiet secrets. Try the greenest spot on the map; it has a way of slowing time.
+    - Streets and shops
+      → Pick a street you've never walked down end to end, and walk it. Even a familiar town has blocks you've never really seen.
+        fortune: Even familiar places hide corners you've never seen. Turning down an unfamiliar street may show you a corner you'll want to return to.
+    - Somewhere indoors
+      → Search for a museum, a covered market, or a big bookstore nearby. Indoors means no plan needed for the weather or for how long you stay.
+        fortune: Some days are for wandering without a reason. Luck tends to find people who wander, indoors and out.
+    - Not sure
+      → Then start at your door and follow whatever looks interesting. Wandering works best without a destination.
+        fortune: The best finds come to those not looking. Something as small as following what looks interesting could lead somewhere lovely.
+  - Browse something
+    ? What do you like looking at?
+    - Books
+      → Search for a bookshop or a library near you. Read the first page of three books you'd never pick. One might surprise you.
+        fortune: A book you'd never pick might pick you. Today leans kindly toward the shelf you usually skip.
+    - Plants or flowers
+      → Search for a plant shop or a garden center. Being around living things is calming, and nobody expects you to buy anything.
+        fortune: Things that grow slowly grow well. If you spend time around growing things, keep an eye out for something growing in you.
+    - Old things
+      → Search for a thrift shop or an antique store. Every shelf is a small story, and there's always something odd to find.
+        fortune: Old things find second lives. There's a little luck on every crowded thrift-shop shelf.
+    - Not sure
+      → A bookshop is a good first try: warm, quiet, and full of small things to pick up and put back.
+        fortune: Small joys are the easiest to pick up. Picking things up and putting them back might be the start of a gentle afternoon.
+  - Not sure
+    ? Inside or outside?
+    - Inside
+      → A café is the easiest place to start. Pick the one closest to you; if it doesn't feel right, the next one is the plan.
+        fortune: Close and easy is a fine way to begin. Don't be surprised if the closest place turns out to be the right one.
+    - Outside
+      → Start at your door and follow whatever looks interesting. Wandering works best without a destination.
+        fortune: Every walk worth taking starts at a door. The stars favor going out without a plan.
+    - Not sure
+      → Then step out the door and decide there. Being outside for a minute usually tells you which you want.
+        fortune: Stepping out is a way of listening. Try standing outside for one minute; it has a way of telling you what you want.
