@@ -85,11 +85,11 @@ const picture = (name, width) => ({ id: 'art', depth: 0.5, x: 1200, y: 0, w: wid
 //   (the clumps in front and on the hills use `patch` below instead: they change a little every day)
 //   sway: true – moves in the wind (only some do; how much depends on the weather: `wind` in config/weathers.js)
 const GRASS = { // width ÷ height of each picture
-  small_1: 0.672, small_2: 0.707, small_3: 0.581, small_4: 0.779, small_5: 0.746, small_6: 0.715,
-  mid_1: 0.784, mid_2: 0.775, mid_3: 0.637, mid_4: 0.779, mid_5: 0.757, mid_6: 0.733,
-  tall_light: 0.591, tall_grey: 0.616, tall_dark: 0.527,
-  tuft_light: 1, tuft_grey: 0.972, tuft_dark: 1.053,
-  wide_light: 1.779, wide_grey: 2.240, wide_dark: 2.010,
+  small_1: 0.974, small_2: 0.971, small_3: 0.882, small_4: 0.879, small_5: 0.968, small_6: 0.878, // (2026-12-10) brushstroke versions from 11_grass_tufts
+  mid_1: 0.991, mid_2: 0.99, mid_3: 0.902, mid_4: 0.902, mid_5: 0.995, mid_6: 0.901,
+  tall_light: 0.897, tall_grey: 0.897, tall_dark: 0.903, // (2026-12-10) brushstroke versions, wider canvases
+  tuft_light: 0.979, tuft_grey: 0.978, tuft_dark: 0.973,
+  wide_light: 1.512, wide_grey: 1.468, wide_dark: 1.513,
 };
 const grass = (id, name, x, y, h, more = {}) =>
   ({ id, depth: 0.5, x, y, w: Math.round(h * GRASS[name]), h, image: `props/grass/${name}`, ...more });
@@ -169,16 +169,19 @@ function tuft(id, [x0, x1], y, [h0, h1], pool, more = {}) {
 // ---------- FLOWERS (2026-12-06) ----------
 // Sunny and Cloudy have flowers (designer). The flower pictures are the designer's cutouts (assets/objects/flowers/).
 const FLOWER = { // width ÷ height of each picture
-  daisy: 0.366, clover: 0.465, bellflower: 0.39, buttercup: 0.343, forgetmenot: 0.459, yarrow: 0.534,
-  sage_sprig: 0.521, grass_stalk: 0.187,
+  daisy: 0.675, clover: 0.465, bellflower: 0.954, buttercup: 0.628, forgetmenot: 0.703, yarrow: 0.534,
+  sage_sprig: 0.521, grass_stalk: 0.549, // (2026-12-10) brushstroke versions: same height, stem base centred, wider
 };
 const FLOWER_WEATHER = 'sunny cloudy';
 const TAP_KIND = {}; // today's tappable flowers: flower1–3 → { name, flip } (filled in by cluster())
 // one flower cutout: y = where its stem meets the ground (the bottom 8% is tucked behind that ground)
-const flower = (id, name, x, ground, h, more = {}) => ({
-  id, prop: true, depth: 0.5, x, y: Math.round(ground - 0.08 * h), w: Math.round(h * FLOWER[name]), h,
-  image: `objects/flowers/${name}`, sway: true, weather: FLOWER_WEATHER, ...more,
-});
+// (designer, 2026-12-10) the brushstroke flowers have bigger heads: every flower is drawn at 80% of the height asked for
+const FLOWER_SCALE = 0.8;
+const flower = (id, name, x, ground, h0, more = {}) => {
+  const h = Math.round(h0 * FLOWER_SCALE);
+  return { id, prop: true, depth: 0.5, x, y: Math.round(ground - 0.08 * h), w: Math.round(h * FLOWER[name]), h,
+    image: `objects/flowers/${name}`, sway: true, weather: FLOWER_WEATHER, ...more };
+};
 // BUSH CLUSTERS ON THE MEADOW (designer, 2026-12-06 night; replaces the single flowers scattered on the front slope).
 // A lone flower on a bare slope looked sparse, so flowers grow in front of a bush, with a little swaying grass:
 //   one cluster = 1 bush (doesn't move) + 1–3 flowers (sway) + 0–2 grass clumps (sway),
@@ -272,21 +275,31 @@ const meadowClusters = () => {
 //   bottom corners on the days without flowers). On Sunny the flowers and more small grass grow at them.
 const BOTTOM4 = PORTRAIT ? -260 : typeof innerWidth === 'undefined' ? 5 : Math.round(5 - Math.max(0, 1.6 - innerWidth / innerHeight) * 300);
 const FRONT4 = PORTRAIT
-  ? { a: [1120, 1140], b: [1610, 1635], bushW: [380, 420], flowerH: [260, 290], grassH: [190, 230], // flowers 350–390 → 260–290 (designer, 2026-12-09: too big on phones)
+  ? { a: [1120, 1140], b: [1610, 1635], bushW: [570, 630], flowerH: [260, 290], grassH: [190, 230], // flowers 350–390 → 260–290 (designer, 2026-12-09: too big on phones)
+      // bushW 380–420 → 570–630 (designer, 2026-12-10): the brushstroke bushes are rounder, so on phones they read too small
     }
   : { a: [760, 830], b: [1660, 1720], bushW: [440, 520], flowerH: [300, 340], grassH: [180, 220] };
+// (designer, 2026-12-10) the bushes stand with their bottoms below the screen's real bottom edge. Measured: a portrait
+// screen's bottom on the bushes' plane sits at about -347 at h/w 1.70 and lower the taller the screen (-463 at h/w 2.16),
+// not at BOTTOM4, so the bigger brushstroke bushes showed their flat bottoms. Flowers keep BOTTOM4 (their heads are tuned
+// to the band you tap in).
+const BUSH_BOTTOM4 = PORTRAIT && typeof innerWidth !== 'undefined'
+  ? Math.min(BOTTOM4, Math.round(-347 - 252 * Math.max(0, innerHeight / innerWidth - 1.70)) - 10)
+  : BOTTOM4;
 // z: in front of all the grass on layer 4, the front-corner clumps too (z 100; designer, 2026-12-09: every grass behind the bushes)
 const ON4 = { depth: 0.5, withPicture: true, prop: true, z: 101 };
 function cluster4(id, cx, bushName, nFlowers, taps, r, bushOn = {}) {
   const S = FRONT4;
   const bw = Math.round(span(r, S.bushW)), bh = Math.round(bw / BUSH[bushName]);
-  const groundY = BOTTOM4 - 30; // below the screen's bottom edge
+  const groundY = BUSH_BOTTOM4 - 30; // below the screen's bottom edge
   const out = [];
   // Sunny's single grasses, behind the bush (they show above its top): 3–4, on both sides (designer, 2026-12-10: more; was 1–2)
   const nGrass = 3 + Math.floor(r() * 2);
   for (let i = 0; i < nGrass; i++) {
     const x = Math.round(cx + (i % 2 ? 1 : -1) * bw * span(r, i < 2 ? [0.26, 0.44] : [0.06, 0.2])), h = Math.round(span(r, S.grassH));
-    out.push(grass(`${id}_g${i}`, pick(r, SMALL), x, Math.round(groundY + bh * 0.25), h, { ...ON4, sway: true, flip: r() < 0.5, weather: 'sunny' }));
+    // (designer, 2026-12-10) rooted at the bush's own bottom, below the screen's edge, and taller by the same amount: the
+    // brushstroke bushes are narrower in their pictures, so a grass rooted a quarter up the bush showed its foot beside it
+    out.push(grass(`${id}_g${i}`, pick(r, SMALL), x, groundY, Math.round(h + bh * 0.25), { ...ON4, z: 100, sway: true, flip: r() < 0.5, weather: 'sunny' })); // z 100: behind every bush, not only its own
   }
   out.push({ id: `${id}_bush`, ...ON4, x: cx, y: groundY, w: bw, h: bh,
     image: `objects/ground/${bushName}`, flip: r() < 0.5, ...bushOn });
@@ -300,7 +313,10 @@ function cluster4(id, cx, bushName, nFlowers, taps, r, bushOn = {}) {
     const flip = r() < 0.5;
     if (tap) TAP_KIND[tap] = { name, flip }; // the basket shows this same flower once it's picked
     // stands just at the screen's bottom edge: its picture's bottom (8% of it below that) never shows
-    out.push(flower(tap ?? `${id}_f${i}`, name, x, Math.round(BOTTOM4 + span(r, [0, 12])), h,
+    // (designer, 2026-12-10) on phones the flowers stand at the screen's real bottom (BUSH_BOTTOM4), so their stems never
+    // end in view; half of that drop is given back in height, so the heads stay near the band you tap in
+    const drop = BOTTOM4 - BUSH_BOTTOM4;
+    out.push(flower(tap ?? `${id}_f${i}`, name, x, Math.round(BUSH_BOTTOM4 + span(r, [0, 12])), Math.round(h + drop / (2 * 0.92 * FLOWER_SCALE)),
       { ...ON4, flip, weather: 'sunny', ...(tap ? { tap } : {}) }));
   }
   return out;
@@ -348,9 +364,10 @@ export const scenes = {
     // They're wider than the picture, so on wide screens they hide where the picture is cut off.
     // Back to front: hills behind the picture → picture → grass in front → clouds on top.
     layers: [
-      { id: 'hills_light', wet: true, depth: 0.4, x: 1200, y: -40, w: 2900, h: 654, image: 'props/hills_light', enter: 'rise', delay: 0 },
+      { id: 'hills_light', wet: true, depth: 0.4, x: 1200, y: -26, w: 2900, h: 637, image: 'props/hills_light', enter: 'rise', delay: 0 }, // (designer, 2026-12-10) brushstroke mountains, a little lower than the old hills' crest (y 614 → 574); was y -40, h 654
       { id: 'grass_dome', wet: true, depth: 0.42, x: 470, y: 230, w: 1000, h: 321, image: 'props/grass_dome', enter: 'rise', delay: 0.1 },
-      { id: 'hills_dark', wet: true, depth: 0.45, x: 1200, y: -60, w: 2900, h: 565, image: 'props/hills_dark', enter: 'rise', delay: 0.15 },
+      // (designer, 2026-12-10) the old dark hill row is gone: the new mountains above are the whole range
+      // { id: 'hills_dark', wet: true, depth: 0.45, x: 1200, y: -60, w: 2900, h: 565, image: 'props/hills_dark', enter: 'rise', delay: 0.15 },
       // a faint mist between the hills behind and the meadow picture, so the back reads as farther away
       // (the back hills themselves are slightly softened and hazed in their pictures)
       { id: 'mist', depth: 0.47, x: 1200, y: 60, w: 3200, h: 520, image: 'props/mist', enter: 'fade', delay: 0.3 },
@@ -521,8 +538,9 @@ export const scenes = {
       // the gusts). Fade in with the picture.
       ...(PORTRAIT ? [
         // (2026-12-08, second pass: hardly seen in the corners) further in and higher, standing on the ground
-        ...tuft('grass_c1', [1040, 1075], -255, [190, 225], ['tuft_dark', 'tall_dark'], { depth: 0.5, withPicture: true, chance: 1 }),
-        ...tuft('grass_c2', [1670, 1705], -255, [175, 210], ['tuft_grey', 'tall_grey'], { depth: 0.5, withPicture: true, chance: 1 }),
+        // (designer, 2026-12-10) rooted below the screen's real bottom (BUSH_BOTTOM4), behind the bushes, the same height above it
+        ...tuft('grass_c1', [1040, 1075], BUSH_BOTTOM4 - 30, [190 + (-225 - BUSH_BOTTOM4), 225 + (-225 - BUSH_BOTTOM4)], ['tuft_dark', 'tall_dark'], { depth: 0.5, withPicture: true, chance: 1 }),
+        ...tuft('grass_c2', [1670, 1705], BUSH_BOTTOM4 - 30, [175 + (-225 - BUSH_BOTTOM4), 210 + (-225 - BUSH_BOTTOM4)], ['tuft_grey', 'tall_grey'], { depth: 0.5, withPicture: true, chance: 1 }),
       ] : [
         ...tuft('grass_c1', [545, 600], -70, [190, 230], ['tuft_dark', 'tall_dark'], { depth: 0.5, withPicture: true, chance: 1 }),
         ...tuft('grass_c2', [1500, 1580], -20, [110, 140], ['tuft_grey', 'tuft_dark'], { depth: 0.5, withPicture: true }),
@@ -540,6 +558,10 @@ export const scenes = {
       // the sky shows through: the hour of the day reads there (js/day.js), and the gap gives depth. BAND_GAP is the mask
       // across the band's width (x −600…3000): thick until x ≈ 520, thin from ≈ 800 to ≈ 1090 (the valley left of the trunk),
       // thick again by ≈ 1450 (the hill behind the tree's right side).
+      // (designer, 2026-12-10) the brushstroke mountains, layer 4's own copy: the meadow's (hills_light, plane 0.4) is shown
+      // ~3.6x enlarged here and its purple filled the whole sky, so it fades out at the swap (replace.hide below) and this
+      // one stands on the floor's plane, its peaks just above the dark slope, the sky open above
+      { id: 'hills4', wet: true, depth: 0.47, x: 1244, y: 87, w: 2900, h: 637, image: 'props/hills_light', enter: 'rise', delay: 0, dur: 0.7 },
       { id: 'band_rain', depth: 0.47, x: 1200, y: 400, w: 3600, h: 420, band: 'rain', alpha: 0.5, /* 0.72 → 0.5 → 0.38 (2026-12-06/07: too thick once in the world) → 0.5 with the gap (2026-12-09) */ mask: BAND_GAP, weather: 'rainy', drift: 60, enter: 'fade', delay: 0.3 },
       { id: 'band_storm', depth: 0.47, x: 1200, y: 400, w: 3600, h: 460, band: 'storm', alpha: 0.85, /* 0.75 → 0.85 with the gap (2026-12-09) */ mask: BAND_GAP, weather: 'stormy', drift: -40, enter: 'fade', delay: 0.3 },
       { id: 'band_fog', depth: 0.47, x: 1200, y: 120, w: 3600, h: 520, band: 'fog', weather: 'foggy', drift: 50, enter: 'fade', delay: 0.3 },
@@ -551,7 +573,8 @@ export const scenes = {
       // grass behind the floor's back slope (rises with it)
       ...patch('grass_b1', 'floor_back', [560, 720], [75, 95], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0, dur: 0.7 }),
       ...patch('grass_b2', 'floor_back', [2080, 2220], [80, 100], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0, dur: 0.7 }),
-      { id: 'floor_back', wet: true, depth: 0.47, x: 1244, y: -230, w: 3000, h: 638, image: 'props/floor_arc_back', enter: 'rise', delay: 0, dur: 0.7 },
+      // (designer, 2026-12-10) the dark slope behind the tree is the designer's painted slope (was props/floor_arc_back, y -230, h 638)
+      { id: 'floor_back', wet: true, depth: 0.47, x: 1244, y: -535, w: 3000, h: 965, image: 'props/floor_back_paint', enter: 'rise', delay: 0, dur: 0.7 },
       // grass behind the floor's front slope, in front of the back one; the tree stands in front of it all,
       // so near the roots the grass is behind the trunk.
       // (2026-12-08, designer: most of it grew behind the trunk, even on a desktop, and a phone saw almost none.)
@@ -568,7 +591,10 @@ export const scenes = {
         ...patch('grass_f6', 'floor_front', [1845, 1900], [180, 215], DARK_MID, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
         ...patch('grass_f7', 'floor_front', [1920, 1980], [150, 185], DARK_SMALL, { depth: 0.47, enter: 'rise', delay: 0.05, dur: 0.7 }),
       ]),
-      { id: 'floor_front', wet: true, depth: 0.47, x: 1244, y: -310, w: 3100, h: 664, image: 'props/floor_arc_front', enter: 'rise', delay: 0.05, dur: 0.7 },
+      // (designer, 2026-12-10) the front slope is now the designer's painted ground (props/floor_paint, brushstroke, wet versions
+      // from the same recolour as the strips): tall enough to run under the tree and down past the bottom of any screen,
+      // its crest just behind the roots (was props/floor_arc_front, x 1244, y -310, w 3100, h 664)
+      { id: 'floor_front', wet: true, depth: 0.47, x: 1244, y: -948, w: 3000, h: 1688, image: 'props/floor_paint', enter: 'rise', delay: 0.05, dur: 0.7 },
       // dur: the floor rises fast (0.7 s) so it's in place before the meadow picture has faded out
       // (≈0.9 s); otherwise the ground behind the tree is empty for a moment and the hills show through
       // (2026-12-05) the bands and the floor all sit on the mist's plane (0.47, listed in stacking order:
@@ -668,8 +694,8 @@ const shadowUnder = (id, [px, py, pw], more = {}) => {
 const TWIG_DAYS = 'rainy'; // Stormy has fallen leaves to gather instead (decision log, "Rainy 靜、Stormy 動"); Foggy, stones to stack (2026-12-08)
 function twigs() {
   const r = seeded(`${DAY}/twigs`);
-  const pool = [['twigs/twig_straight_x2', 7.265], ['twigs/twig_fork_x2', 2.703], ['twigs/twig_leaf_top_x2', 3.043],
-    ['twigs/twig_curved_x2', 4.086], ['twigs/twig_knot_x2', 3.728], ['twigs/twig_leaf_under_x2', 2.762]];
+  const pool = [['twigs/twig_straight_x2', 5.197], ['twigs/twig_fork_x2', 2.703], ['twigs/twig_leaf_top_x2', 2.644],
+    ['twigs/twig_curved_x2', 3.698], ['twigs/twig_knot_x2', 3.728], ['twigs/twig_leaf_under_x2', 2.433]]; // (2026-12-10) brushstroke versions
   return groundSpots(r).map((t, i) => {
     const [image, ratio] = pool[Math.floor(r() * pool.length)];
     pool.splice(pool.findIndex((p) => p[0] === image), 1);
@@ -952,9 +978,9 @@ const CREATURE4 = { ...creature('creature_fire', 0, 0, 0, { weather: 'sunny clou
 // The flowers are 2× (designer, 2026-12-07; 3× was too big), and each is the same kind as the flower that was picked:
 // the pictures listed here are placeholders, swapped for today's kinds once the meadow's clusters exist (below).
 export const BASKET_FILL = [
-  { id: 'bf_flower1', fill: 'sunny:flower1', image: 'flowers/daisy', ratio: 0.366, at: [72.6, 75.6, 3.0], rotate: -16 },
-  { id: 'bf_flower2', fill: 'sunny:flower2', image: 'flowers/buttercup', ratio: 0.343, at: [74.0, 75.2, 3.0], rotate: 3 },
-  { id: 'bf_flower3', fill: 'sunny:flower3', image: 'flowers/bellflower', ratio: 0.39, at: [75.7, 75.6, 3.0], rotate: 17 },
+  { id: 'bf_flower1', fill: 'sunny:flower1', image: 'flowers/daisy', ratio: 0.675, at: [72.6, 75.6, 3.0], rotate: -16 },
+  { id: 'bf_flower2', fill: 'sunny:flower2', image: 'flowers/buttercup', ratio: 0.628, at: [74.0, 75.2, 3.0], rotate: 3 },
+  { id: 'bf_flower3', fill: 'sunny:flower3', image: 'flowers/bellflower', ratio: 0.954, at: [75.7, 75.6, 3.0], rotate: 17 },
   { id: 'bf_mush1', fill: 'cloudy:mush1', image: 'ground/mushroom_cream', ratio: 0.455, at: [73.0, 74.4, 1.3], rotate: -12 },
   { id: 'bf_mush2', fill: 'cloudy:mush2', image: 'ground/mushroom_pair', ratio: 0.526, at: [74.9, 74.4, 1.4], rotate: 8 },
   { id: 'bf_mush3', fill: 'cloudy:mush3', image: 'ground/mushroom_terracotta', ratio: 0.837, at: [74.1, 74.6, 1.9], rotate: -4 },
@@ -971,7 +997,7 @@ const BIRDHOUSE_BIRD = obj('birdhouse_bird', 'birds/flight/bird_chickadee_1', 1,
 // back to front. `tap` = the object id in config/objects.js: a button over it in the scene (js/hotspots.js)
 const BY_TREE = [
   ...treeWindows(), // on the trunk, behind everything else
-  obj('rug', 'furniture/rug_green_x2', 2.398, [61, 85, 14.5]),
+  obj('rug', 'furniture/rug_green_x2', 2.398, [62, 84, 14.5]),
   obj('pillow', 'rainy/pillow_square_pink_x2', 1.035, [58, 77, 6.8], { tap: 'pillow' }), // (designer, 2026-12-09) 64.5 → 59.6: the three doors spread evenly, the pillow clear of the birdhouse // 67 → 64.5 (2026-12-06): too close to the basket, easy to tap the wrong one
   // LEAF BED (designer's mockup, 2026-12-08, second pass). Stormy's fallen leaves go straight onto the rug in the
   // hollow and become a bed: every two leaves make one small bed of leaves, two of them side by side at most. A leaf
@@ -1021,13 +1047,14 @@ const BY_TREE = [
   // no campfire on Sunny / Cloudy days (designer, 2026-12-06)
   // tap: 'fire' (2026-12-06): tapping the campfire opens the small talk. No sparkle, no extra effect: the
   // flames already move, which is enough to invite a tap (designer). See js/steps/talk.js.
-  obj('fire_base', 'campfire_old/base_stones_x2', 1.715, [52.0, 94.5, 13.8], { weather: FIRE, tap: 'fire', contactImage: 'objects/campfire_old/base_stones_x2_contact' }),
+  obj('fire_base', 'campfire/base_stones_x2', 1.544, [53, 98, 13.8], { weather: FIRE, tap: 'fire', contactImage: 'objects/campfire/base_stones_x2_contact' }), // (2026-12-10) brushstroke base; was campfire_old, 1.715
   // (2026-12-09, designer) on the days with no fire the ring of stones and wood stays, only the flames go. Not a button
   // there (the fire's small talk is for fire days).
-  obj('fire_base_cold', 'campfire_old/base_stones_x2', 1.715, [52.0, 94.5, 13.8], { weather: 'sunny cloudy', contactImage: 'objects/campfire_old/base_stones_x2_contact' }),
+  obj('fire_base_cold', 'campfire/base_stones_x2', 1.544, [53, 98, 13.8], { weather: 'sunny cloudy', contactImage: 'objects/campfire/base_stones_x2_contact' }),
   // stop-motion: the three flame pictures take turns (heights relative to flame_1; same width, bottoms lined up)
-  obj('fire_flame', 'campfire_old/flame_1', 0.829, [52, 86.8, 5.3],
-    { weather: FIRE, tap: 'fire', frames: [['objects/campfire_old/flame_2', 191 / 164], ['objects/campfire_old/flame_3', 175 / 164]] }),
+  // (2026-12-10) brushstroke flames: one canvas for all three (281 × 351), bottoms and bottom widths matched, so every frame is 1
+  obj('fire_flame', 'campfire/flame_1', 0.801, [53, 88, 5.3],
+    { weather: FIRE, tap: 'fire', frames: [['objects/campfire/flame_2', 1], ['objects/campfire/flame_3', 1]] }),
   CREATURE4, // in front of the fire (on the stump it sits nearer than the fire), behind the twigs
   ...twigs(),
   ...groundLeaves(),
@@ -1168,6 +1195,7 @@ scenes.outside.layers = scenes.meadow.layers;
 //    3.6× and its tips poked up at the bottom of the screen (a pale green blade at the bottom right on desktop). It
 //    fades out with the meadow picture now.
 scenes.outside.replace.hide.push(...scenes.meadow.layers.filter((l) => /^grass_[aw]\d/.test(l.id)).map((l) => l.id));
+scenes.outside.replace.hide.push('hills_light'); // (2026-12-10) layer 4 has its own mountains (hills4)
 // 2. Layer 4's own grass and roots that fall wholly outside what this screen shape shows aren't made at all
 //    (decided when the page loads, like the twigs). What each shape sees, in layer 4's units (measured 2026-12-09):
 //    portrait x 996–1774; 16:10 and wider about 412–2012 (up to 323–2101); 4:3 about 603–1937.

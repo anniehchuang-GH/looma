@@ -111,6 +111,7 @@ const TUG_SPREAD = 0.2;
 const ROPE = 8;          // rope thickness
 const PIN_H = 31;        // clothespin height
 const PIN_ABOVE = 0.58;  // share of the clothespin above the line
+const SIGN_CLEAR = 8;    // phones: between the time sign's lower edge and the top of a clothespin under it (computeLow)
 const GAP = 2;           // between the rope's lower edge and the top of the prop
 const PROP_SIZE = 0.7;   // props are 70% of the size they had on strings (designer, 2026-12-10: was 85%)
 const TILT = 0.6;        // the side props lean with 60% of the line's slope
@@ -138,6 +139,17 @@ function computeLow() {
   if (!tall() && WIDE_FIXED[layer] != null) return H * WIDE_FIXED[layer];
   let y = pic ? pic.r.top + HOLLOW[layer].v * pic.r.height - (tall() ? ABOVE_HOLLOW : ABOVE_HOLLOW_WIDE)[layer] * grow()
     : (tall() ? H * (LINE.tall[layer] + SAG) : H * LINE.wide[layer]);
+  // (designer, 2026-12-10) Phones: never up against the time sign. On shorter phones the hollow sits high enough that
+  // the rule above hung the line (and the clothespins on it) across the sign; where the line passes under the sign,
+  // the top of the clothespins stays SIGN_CLEAR px (grown with the props) below the sign's lower edge.
+  if (tall()) {
+    const t = document.querySelector('.time-tag'), r = t && t.getBoundingClientRect();
+    if (r && r.height > 0 && getComputedStyle(t).visibility !== 'hidden') {
+      const W = innerWidth, u = Math.min(Math.max(r.left, 0), Math.max(W - r.right, 0)) / W; // the sign's end nearest a side edge
+      const need = r.bottom + (PIN_H * PIN_ABOVE + SIGN_CLEAR) * grow() + H * SAG * (1 - 4 * u * (1 - u));
+      y = Math.max(y, need);
+    }
+  }
   // never off the top, never down among the objects
   y = tall() ? Math.min(Math.max(y, H * (0.12 + SAG)), H * 0.6) : Math.min(Math.max(y, H * 0.15), H * 0.6);
   return y;

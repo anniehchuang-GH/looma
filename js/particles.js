@@ -426,9 +426,11 @@ const SUN_PATH = {
     choose: { wide: [0.1, 0.66], tall: [0.12, 0.5], k: 0.75, warm: 0.8 }, // dawn: just up over the horizon on the left (was top right)
     hours: [
       // placed in the open sky around the tree (under the branch, inside its curve, right of the trunk), so it's seen
-      { wide: [0.26, 0.4], tall: [0.2, 0.42], k: 0.9, warm: 0.35 },  // morning: low on the left
-      { wide: [0.5, 0.2], tall: [0.5, 0.27], k: 1, warm: 0 },         // afternoon: high in the middle
-      { wide: [0.92, 0.44], tall: [0.9, 0.2], k: 0.75, warm: 1 },     // dusk: low on the right, golden
+      // (designer, 2026-12-10) the brushstroke mountains stand higher on screen: each hour's sun sits above them, so it
+      // comes up from behind the range, never in front of it (was morning 0.4 / 0.42, afternoon 0.2 / 0.27, dusk 0.44 / 0.2)
+      { wide: [0.26, 0.26], tall: [0.2, 0.2], k: 0.9, warm: 0.35 },  // morning: low on the left
+      { wide: [0.5, 0.16], tall: [0.5, 0.14], k: 1, warm: 0 },        // afternoon: high in the middle
+      { wide: [0.92, 0.3], tall: [0.9, 0.22], k: 0.75, warm: 1 },     // dusk: low on the right, golden
       { wide: [0.97, 0.62], tall: [0.95, 0.32], k: 0, warm: 1 },      // night: set
     ],
   },
@@ -445,7 +447,8 @@ const SUN_PATH = {
 SUN_PATH.cloudy = SUN_PATH.rainy = SUN_PATH.stormy = SUN_PATH.sunny; // Cloudy has the same sun, softer (designer, 2026-12-09)
 // The hills behind the tree: once in the world, the sun's light in front of the scene only shows once it's above them, so
 // it rises from behind the hills instead of in front of them (designer, 2026-12-09). Share of the screen's height.
-const HILLS = { wide: 0.5, tall: 0.46 };
+// (2026-12-10) measured on the brushstroke mountains (layer 4's hills4): crest ≈ 0.35–0.43 wide, 0.30–0.38 tall (was 0.5 / 0.46)
+const HILLS = { wide: 0.4, tall: 0.33 };
 // one eased sun per effect: call each frame with dt; returns { x, y, k, warm } in px
 function sunPath(kind) {
   const P = SUN_PATH[kind];
@@ -465,6 +468,24 @@ function sunPath(kind) {
     cur.up = calm() ? upWant : cur.up + (upWant - cur.up) * Math.min(1, dt * 2);
     return cur;
   };
+}
+
+const SHADE = new Image();
+SHADE.src = 'assets/props/sun_shade_mask.webp';
+function shadeTree(ctx) {
+  if (!SHADE.complete || !SHADE.naturalWidth) return;
+  const el = [...document.querySelectorAll('#scene .paper[data-id="art4"]')].find((e) => e.offsetParent !== null);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.width < 1) return;
+  let op = 1;
+  for (let n = el; n && n !== document.body; n = n.parentElement) op *= parseFloat(getComputedStyle(n).opacity) || 0;
+  if (op < 0.01) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = op;
+  ctx.drawImage(SHADE, r.left, r.top, r.width, r.height);
+  ctx.restore();
 }
 
 function sun() {
@@ -606,6 +627,10 @@ function sun() {
         const a = d.a * (0.35 + 0.65 * inBeam);
         glow(f, px, py, d.r * 3, a, '255, 250, 235');
       }
+      // (designer, 2026-12-10) the light in front doesn't fall on the upper trunk and the big branch on layer 4 (it reads as
+      // the sun shining through the tree): erase it over that part of the tree. props/sun_shade_mask is the tree picture's
+      // own silhouette above the line under the branch (same canvas as outside.webp), laid exactly over the picture.
+      shadeTree(f);
     },
   };
 }
